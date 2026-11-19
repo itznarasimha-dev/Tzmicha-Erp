@@ -5,7 +5,7 @@
   "type": "module",
   "description": "HR and Marketing backend API for Totally ERP",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",

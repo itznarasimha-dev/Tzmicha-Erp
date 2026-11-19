@@ -1,8 +1,16 @@
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Express } from 'express'
 import { closePool } from './db/pool.js'
 import { resetConfigCache } from './config.js'
+
+vi.mock('./db/pool.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./db/pool.js')>()
+  return {
+    ...actual,
+    queryAsOwner: vi.fn().mockResolvedValue([{ ok: 1 }]),
+  }
+})
 
 let app: Express
 
