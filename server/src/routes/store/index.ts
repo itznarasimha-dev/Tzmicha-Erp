@@ -6,11 +6,21 @@ import { sendData, validateBody, validatedBody } from '../../http.js'
 import { authenticate } from '../../middleware/auth.js'
 import { optionalText, uuidSchema, dateOnlySchema } from '../../lib/validation.js'
 import { storeChargesRouter } from './charges.js'
+import { storeDispatchesRouter } from './dispatches.js'
+import { storeTransfersRouter } from './transfers.js'
+import { storeServiceSparesRouter } from './service-spares.js'
+import { storeInventoryRouter } from './inventory.js'
+import { storeOverviewRouter } from './overview.js'
 
 export const storeRouter = Router()
 
 storeRouter.use(authenticate)
 storeRouter.use('/charges', storeChargesRouter)
+storeRouter.use('/dispatches', storeDispatchesRouter)
+storeRouter.use('/transfers', storeTransfersRouter)
+storeRouter.use('/service-spares', storeServiceSparesRouter)
+storeRouter.use('/inventory', storeInventoryRouter)
+storeRouter.use('/overview', storeOverviewRouter)
 
 /**
  * Helper to enforce Store Manager warehouse isolation.

@@ -141,22 +141,97 @@ export async function postDispatch(dispatchId: string): Promise<{ success: boole
     (o) => o.id === dispatchId || o.orderNumber === dispatchId || o.status === 'picking' || o.status === 'reserved'
   );
   if (order) {
-    store.allocateAndDispatchOrder(
-      order.id,
-      [],
-      order.warehouseId || store.warehouses[0]?.id || 'wh-delhi-main',
-      `TRK-${Math.floor(10000000 + Math.random() * 90000000)}`
-    );
+    const tracking = `TRK-${Math.floor(10000000 + Math.random() * 90000000)}`;
+    const warehouseId = order.warehouseId || store.warehouses[0]?.id || 'wh-delhi-main';
+    store.allocateAndDispatchOrder(order.id, [], warehouseId, tracking);
+
+    // Also register in customerDispatches so Logistics view reflects it immediately
+    const dispatchNum = `DSP-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newDispatch = {
+      id: `dsp-${Date.now()}`,
+      dispatchNumber: dispatchNum,
+      orderNumber: order.orderNumber,
+      salesOrderId: order.id,
+      customerId: order.customerId,
+      customerName: order.customerName,
+      regionId: order.regionId,
+      warehouseId,
+      dispatchDate: new Date().toISOString(),
+      expectedDeliveryDate: new Date(Date.now() + 86400000 * 2).toISOString(),
+      transporterName: 'Express Fleet Logistics',
+      trackingNumber: tracking,
+      vehicleNumber: 'DL-01-AB-4021',
+      driverName: 'Ramesh Singh',
+      driverPhone: '+91-98765-43210',
+      totalWeightKg: 85,
+      totalPackages: order.items.length || 1,
+      deliveryStatus: 'dispatched' as const,
+      status: 'Handed Over' as const,
+      paymentCollectionStatus: 'pending' as const,
+      items: order.items.map((it) => ({
+        productId: it.productId,
+        productName: it.productName,
+        productSku: it.productSku,
+        quantity: it.quantity,
+        unit: it.unit || 'units',
+        batchNumber: 'BT-LIVE-01',
+      })),
+      createdAt: new Date().toISOString(),
+    };
+
+    useErpStore.setState((s) => ({
+      customerDispatches: [newDispatch as any, ...s.customerDispatches],
+    }));
+
+    // If API client is active, sync with backend
+    try {
+      const { isApiConfigured, hasApiToken } = await import('../../../../lib/api/client');
+      if (isApiConfigured() && hasApiToken()) {
+        const { confirmOrderDispatch } = await import('../../../../lib/api/store');
+        await confirmOrderDispatch(order.id, {
+          warehouseId,
+          trackingNumber: tracking,
+          carrierName: 'Express Fleet Logistics',
+          vehicleNumber: 'DL-01-AB-4021',
+          lines: order.items.map((it) => ({
+            productId: it.productId,
+            quantity: it.quantity,
+          })),
+        });
+      }
+    } catch {
+      // Fallback to local store persistence
+    }
   }
   return { success: true };
 }
 
 export async function fetchDispatches(_warehouseId: string): Promise<DispatchRecord[]> {
-  return [
+  const store = useErpStore.getState();
+  const liveDispatches: DispatchRecord[] = (store.customerDispatches || []).map((d) => ({
+    id: d.id,
+    dispatchNumber: d.dispatchNumber,
+    orderId: d.orderNumber || d.salesOrderId || 'SO-LIVE',
+    warehouseId: (d as any).warehouseId || d.originatingWarehouseId || 'WH-002',
+    dispatchDate: d.dispatchDate,
+    carrier: d.transporterName || 'Express Logistics',
+    trackingNumber: d.trackingNumber || 'TRK-PENDING',
+    status: d.deliveryStatus === 'delivered' ? 'Delivered' : 'Handed Over',
+    packages: (d as any).totalPackages || d.items?.length || 1,
+    lines: (d.items || []).map((i) => ({
+      productId: i.productId,
+      sku: i.productSku,
+      qty: i.quantity,
+      uom: i.unit || 'units',
+      batchNumber: i.batchNumber,
+    })),
+  }));
+
+  const defaultMock: DispatchRecord[] = [
     {
       id: 'dsp-001',
       dispatchNumber: 'DSP-2026-001',
-      orderId: 'so-000',
+      orderId: 'SO-2026-1000',
       warehouseId: 'WH-002',
       dispatchDate: '2026-10-22T09:00:00Z',
       carrier: 'FedEx',
@@ -168,6 +243,8 @@ export async function fetchDispatches(_warehouseId: string): Promise<DispatchRec
       ],
     },
   ];
+
+  return liveDispatches.length > 0 ? liveDispatches : defaultMock;
 }
 
 export async function fetchCustomerReturns(_warehouseId: string): Promise<CustomerReturn[]> {

@@ -121,6 +121,92 @@ describe('Store Incoming Orders & GRN HTTP Routes', () => {
       expect(res.status).toBe(401)
       expect(res.body.error.code).toBe('unauthorized')
     })
+
+    it('rejects GET /api/store/dispatches/queue without auth (401)', async () => {
+      const res = await request(app).get('/api/store/dispatches/queue')
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects POST /api/store/dispatches/queue/:orderId/dispatch without auth (401)', async () => {
+      const res = await request(app)
+        .post('/api/store/dispatches/queue/a0000000-0000-0000-0000-000000000001/dispatch')
+        .send({ lines: [{ productId: 'b0000000-0000-0000-0000-000000000001', quantity: 5 }] })
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects GET /api/store/transfers without auth (401)', async () => {
+      const res = await request(app).get('/api/store/transfers')
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects POST /api/store/transfers without auth (401)', async () => {
+      const res = await request(app)
+        .post('/api/store/transfers')
+        .send({
+          sourceWarehouseId: 'a0000000-0000-0000-0000-000000000001',
+          destinationWarehouseId: 'b0000000-0000-0000-0000-000000000002',
+          lines: [{ productId: 'c0000000-0000-0000-0000-000000000003', requestedQty: 10 }],
+        })
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects GET /api/store/service-spares without auth (401)', async () => {
+      const res = await request(app).get('/api/store/service-spares')
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects POST /api/store/service-spares/:id/issue without auth (401)', async () => {
+      const res = await request(app)
+        .post('/api/store/service-spares/a0000000-0000-0000-0000-000000000001/issue')
+        .send({
+          lines: [{ productId: 'b0000000-0000-0000-0000-000000000001', quantity: 2 }],
+        })
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects GET /api/store/inventory without auth (401)', async () => {
+      const res = await request(app).get('/api/store/inventory')
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects GET /api/store/inventory/batches without auth (401)', async () => {
+      const res = await request(app).get('/api/store/inventory/batches')
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects GET /api/store/inventory/movements without auth (401)', async () => {
+      const res = await request(app).get('/api/store/inventory/movements')
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects POST /api/store/inventory/adjustments without auth (401)', async () => {
+      const res = await request(app)
+        .post('/api/store/inventory/adjustments')
+        .send({
+          warehouseId: 'a0000000-0000-0000-0000-000000000001',
+          productId: 'b0000000-0000-0000-0000-000000000001',
+          adjustmentType: 'damage',
+          varianceQuantity: -3,
+          reason: 'Damaged during handling',
+        })
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
+
+    it('rejects GET /api/store/overview without auth (401)', async () => {
+      const res = await request(app).get('/api/store/overview')
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('unauthorized')
+    })
   })
 
   describe('Route Parameter & Payload Validation', () => {
