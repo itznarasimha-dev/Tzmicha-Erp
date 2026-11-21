@@ -58,3 +58,13 @@ This document records all architectural, database, security, and operational dec
 - **Reason**: Prevents orphaned session exploits, protects against credential compromise, and guarantees immediate access cutoff upon employee offboarding.
 - **Alternative Considered**: Periodic session polling or cron cleanup was rejected due to latency vulnerability windows between HR termination and token expiration.
 
+---
+
+### DEC-009: Procurement Receiving, Discrepancy Settlements & 3-Way Match Tolerances
+- **Decision**: 
+  1. Implemented two-tiered discrepancy handling: physical receiving variances create `erp.receiving_discrepancies` immediately on GRN generation, and formal supplier claims are managed via `erp.supplier_discrepancy_cases` (`DISC-2026-xxxxx`).
+  2. Return-to-Vendor records (`erp.supplier_returns` / `RTV-2026-xxxxx`) automatically generate an official Gate Pass (`GP-2026-xxxxx`) and post physical stock deductions (`movement_type = 'outward'`, `reference_type = 'rtv'`) only upon physical warehouse dispatch (`status = 'dispatched'`).
+  3. 3-Way Matching (`erp.supplier_bills`) compares Supplier Bill amount against GRN accepted value (not original PO quantity), flagging any variance exceeding ₹1.00 as `'variance_flagged'`.
+- **Reason**: Guarantees accounting parity between physical stock movements and financial payables while preventing overbilling for short or damaged goods.
+- **Alternative Considered**: Matching bills directly to PO total was rejected because it ignores receiving shortages and causes erroneous supplier payouts.
+

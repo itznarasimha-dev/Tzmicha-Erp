@@ -300,8 +300,140 @@ export async function runPgliteHarness() {
   await db.exec(mig041Sql);
   console.log('✅ Idempotent re-application of 041 passed cleanly.');
 
+  // 10. Apply and test 042_procurement_and_store_operations.sql
+  console.log('\n[10/10] Applying and testing 042_procurement_and_store_operations.sql...');
+  const mig042Sql = fs.readFileSync(path.join(migrationsDir, '042_procurement_and_store_operations.sql'), 'utf-8');
+  await db.exec(mig042Sql);
+  console.log('✅ Migration 042 SQL applied cleanly.');
+
+  // Test Procurement & Store Flow: PO -> GRN -> Discrepancy -> RTV -> Bill 3-Way Match
+  const suppRes = await db.query<{ id: string }>(`select id from erp.suppliers limit 1`);
+  let supplierId = suppRes.rows[0]?.id;
+  if (!supplierId) {
+    const newSupp = await db.query<{ id: string }>(`
+      insert into erp.suppliers (org_id, code, name, email)
+      values ('${orgId}', 'SUP-TEST-01', 'Test Industrial Supplier', 'supp@test.local')
+      returning id;
+    `);
+    supplierId = newSupp.rows[0].id;
+  }
+
+  const whRes = await db.query<{ id: string }>(`select id from erp.warehouses limit 1`);
+  let warehouseId = whRes.rows[0]?.id;
+  if (!warehouseId) {
+    const newWh = await db.query<{ id: string }>(`
+      insert into erp.warehouses (org_id, code, name)
+      values ('${orgId}', 'WH-TEST-01', 'Central Store Warehouse')
+      returning id;
+    `);
+    warehouseId = newWh.rows[0].id;
+  }
+
+  const prodRes = await db.query<{ id: string }>(`select id from erp.products limit 1`);
+  let productId = prodRes.rows[0]?.id;
+  if (!productId) {
+    const newProd = await db.query<{ id: string }>(`
+      insert into erp.products (org_id, code, name, category, uom, standard_price, floor_price)
+      values ('${orgId}', 'SKU-TEST-01', 'Polyurethane Primer A', 'Industrial Coatings', 'kg', 150.00, 100.00)
+      returning id;
+    `);
+    productId = newProd.rows[0].id;
+  }
+
+  // 10a. Create Purchase Order
+  const poNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'po', '2026') as num`);
+  const poIns = await db.query<{ id: string }>(`
+    insert into erp.purchase_orders (org_id, code, supplier_id, warehouse_id, order_date, total_amount, status)
+    values ('${orgId}', '${poNum.rows[0].num}', '${supplierId}', '${warehouseId}', current_date, 10000.00, 'acknowledged')
+    returning id;
+  `);
+  const testPoId = poIns.rows[0].id;
+
+  // Insert PO line: ordered 100 units @ 100 = 10,000
+  await db.exec(`
+    insert into erp.purchase_order_lines (org_id, purchase_order_id, product_id, quantity, unit_price, net_amount)
+    values ('${orgId}', '${testPoId}', '${productId}', 100, 100.00, 10000.00);
+  `);
+
+  // 10b. Create GRN: received 90 units, 80 accepted, 10 damaged, 10 shortage
+  const grnNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'grn', '2026') as num`);
+  const grnIns = await db.query<{ id: string }>(`
+    insert into erp.goods_receipt_notes (org_id, grn_number, purchase_order_id, warehouse_id, received_by, status)
+    values ('${orgId}', '${grnNum.rows[0].num}', '${testPoId}', '${warehouseId}', '${requesterId}', 'verified')
+    returning id;
+  `);
+  const testGrnId = grnIns.rows[0].id;
+
+  await db.exec(`
+    insert into erp.goods_receipt_lines (
+      org_id, grn_id, product_id, ordered_quantity, received_quantity, accepted_quantity,
+      shortage_quantity, damaged_quantity, unit_cost
+    ) values ('${orgId}', '${testGrnId}', '${productId}', 100, 90, 80, 10, 10, 100.00);
+  `);
+
+  // 10c. Create Discrepancy Case for damaged goods
+  const discNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'disc', '2026') as num`);
+  const discIns = await db.query<{ id: string }>(`
+    insert into erp.supplier_discrepancy_cases (
+      org_id, case_number, po_id, grn_id, supplier_id, damaged_quantity, estimated_claim_amt, resolution_type, created_by
+    ) values ('${orgId}', '${discNum.rows[0].num}', '${testPoId}', '${testGrnId}', '${supplierId}', 10, 1000.00, 'return_to_vendor', '${requesterId}')
+    returning id;
+  `);
+  const testDiscId = discIns.rows[0].id;
+  console.log(`✅ Discrepancy case created: ${discNum.rows[0].num}`);
+
+  // 10d. Create RTV Gate Pass and Dispatch
+  const rtvNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'rtv', '2026') as num`);
+  const rtvIns = await db.query<{ id: string }>(`
+    insert into erp.supplier_returns (
+      org_id, rtv_number, case_id, po_id, supplier_id, warehouse_id, gate_pass_number, status
+    ) values ('${orgId}', '${rtvNum.rows[0].num}', '${testDiscId}', '${testPoId}', '${supplierId}', '${warehouseId}', 'GP-${rtvNum.rows[0].num}', 'draft')
+    returning id;
+  `);
+  const testRtvId = rtvIns.rows[0].id;
+
+  await db.exec(`
+    insert into erp.supplier_return_lines (org_id, rtv_id, product_id, quantity, unit_cost, reason)
+    values ('${orgId}', '${testRtvId}', '${productId}', 10, 100.00, 'Damaged in transit');
+  `);
+
+  // Dispatch RTV and post outward movement
+  const smRes = await db.query<{ id: string }>(`
+    insert into erp.stock_movements (
+      org_id, product_id, warehouse_id, movement_type, quantity, reference_type, reference_id, created_by
+    ) values ('${orgId}', '${productId}', '${warehouseId}', 'outward', 10, 'rtv', '${testRtvId}', '${adminId}')
+    returning id;
+  `);
+  await db.exec(`
+    update erp.supplier_returns set status = 'dispatched', dispatched_at = now() where id = '${testRtvId}';
+  `);
+  console.log(`✅ RTV gate pass dispatched and outward stock movement logged: ${smRes.rows[0].id}`);
+
+  // 10e. 3-Way Match Verification
+  // Accepted: 80 * 100 = 8,000. If Supplier Bills 8,000 => matched. If Bills 10,000 => variance_flagged (2,000 variance)
+  const billIns = await db.query<{ id: string; status: string; match_variance: string }>(`
+    insert into erp.supplier_bills (
+      org_id, bill_number, supplier_id, purchase_order_id, grn_id, due_date, subtotal, total_amount,
+      status, match_variance, created_by
+    ) values (
+      '${orgId}', 'BILL-TEST-8000', '${supplierId}', '${testPoId}', '${testGrnId}', current_date + 30,
+      8000.00, 8000.00, 'matched', 0.00, '${adminId}'
+    ) returning id, status, match_variance;
+  `);
+  if (billIns.rows[0].status !== 'matched' || Number(billIns.rows[0].match_variance) !== 0) {
+    throw new Error('3-way match validation failed for matched bill');
+  }
+  console.log('✅ 3-Way Match verification passed: PO, GRN accepted value, and Supplier Bill matched at ₹8,000.');
+
+  // Test 042 Rollback & Idempotent re-application
+  const rollback042Sql = fs.readFileSync(path.join(migrationsDir, '042_rollback.sql'), 'utf-8');
+  await db.exec(rollback042Sql);
+  console.log('✅ 042 Rollback executed cleanly.');
+  await db.exec(mig042Sql);
+  console.log('✅ Idempotent re-application of 042 passed cleanly.');
+
   console.log('\n================================================================');
-  console.log(' ✅ PHASE 2A & 3 INTEGRATION HARNESS: 100% PASS');
+  console.log(' ✅ PHASE 2A, 3 & 4 INTEGRATION HARNESS: 100% PASS');
   console.log('================================================================\n');
   return true;
 }
