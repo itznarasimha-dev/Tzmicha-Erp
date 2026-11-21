@@ -194,7 +194,7 @@ storeDispatchesRouter.post('/queue/:orderId/dispatch', validateBody(confirmDispa
         [auth.orgId, line.productId, warehouseId, line.quantity, dispatch.id, auth.userId]
       )
 
-      // Update product batch if batch number provided
+      // Update product batch if batch number provided or auto-allocate via FEFO/FIFO
       if (line.batchNumber) {
         await client.query(
           `update erp.product_batches
@@ -204,6 +204,23 @@ storeDispatchesRouter.post('/queue/:orderId/dispatch', validateBody(confirmDispa
            where org_id = $2 and batch_number = $3 and warehouse_id = $4`,
           [line.quantity, auth.orgId, line.batchNumber, warehouseId]
         )
+      } else {
+        // Auto-allocate via FEFO/FIFO engine
+        const allocated = await many<{ batch_id: string; batch_number: string; allocated_quantity: number }>(
+          client,
+          `select batch_id, batch_number, allocated_quantity from erp.allocate_product_batches($1, $2, $3, $4)`,
+          [auth.orgId, warehouseId, line.productId, line.quantity]
+        )
+        for (const ab of allocated) {
+          await client.query(
+            `update erp.product_batches
+             set quantity_on_hand = greatest(0, quantity_on_hand - $1),
+                 quantity_dispatched = quantity_dispatched + $1,
+                 updated_at = now()
+             where id = $2 and org_id = $3`,
+            [ab.allocated_quantity, ab.batch_id, auth.orgId]
+          )
+        }
       }
     }
 

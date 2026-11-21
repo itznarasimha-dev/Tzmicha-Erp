@@ -626,8 +626,126 @@ export async function runPgliteHarness() {
   await db.exec(mig043Sql);
   console.log('✅ Idempotent re-application of 043 passed cleanly.');
 
+  // =========================================================================
+  // STEP 13: PHASE 7 - PRODUCT EXPIRY & FEFO / FIFO BATCH ALLOCATION ENGINE
+  // =========================================================================
+  console.log('\n--- Step 13: Phase 7 Migration 044 (Product Expiry, FEFO / FIFO) ---');
+  const mig044Sql = fs.readFileSync(path.join(migrationsDir, '044_product_expiry_fefo_rules.sql'), 'utf-8');
+  await db.exec(mig044Sql);
+  console.log('✅ Migration 044 applied successfully.');
+
+  // Test 044 Rollback & Idempotent re-application
+  const rollback044Sql = fs.readFileSync(path.join(migrationsDir, '044_rollback.sql'), 'utf-8');
+  await db.exec(rollback044Sql);
+  console.log('✅ 044 Rollback executed cleanly.');
+  await db.exec(mig044Sql);
+  console.log('✅ Idempotent re-application of 044 passed cleanly.');
+
+  // 13a. Create Products with track_expiry = true (Perishable / FEFO) and track_expiry = false (Industrial / FIFO)
+  const fefoProdIns = await db.query<{ id: string }>(`
+    insert into erp.products (org_id, code, name, category, uom, standard_price, track_expiry)
+    values ('${orgId}', 'PRD-FOOD-FEFO', 'Industrial Food Additive 10L', 'Perishables', 'Liters', 450.00, true)
+    returning id;
+  `);
+  const fefoProdId = fefoProdIns.rows[0].id;
+
+  const fifoProdIns = await db.query<{ id: string }>(`
+    insert into erp.products (org_id, code, name, category, uom, standard_price, track_expiry)
+    values ('${orgId}', 'PRD-CHEM-FIFO', 'Epoxy Primer Coating 20L', 'Industrial Coatings', 'Drums', 1200.00, false)
+    returning id;
+  `);
+  const fifoProdId = fifoProdIns.rows[0].id;
+
+  // 13b. Seed Batches for FEFO Product
+  // Batch F1: created 10 days ago, expires in 60 days
+  await db.exec(`
+    insert into erp.product_batches (
+      org_id, batch_number, product_id, warehouse_id, quantity_on_hand, expiry_date, created_at, status
+    ) values (
+      '${orgId}', 'BAT-FEFO-01', '${fefoProdId}', '${warehouseId}', 100.00, current_date + 60, now() - interval '10 days', 'active'
+    );
+  `);
+  // Batch F2: created 2 days ago, expires in 15 days (sooner expiry!)
+  await db.exec(`
+    insert into erp.product_batches (
+      org_id, batch_number, product_id, warehouse_id, quantity_on_hand, expiry_date, created_at, status
+    ) values (
+      '${orgId}', 'BAT-FEFO-02', '${fefoProdId}', '${warehouseId}', 100.00, current_date + 15, now() - interval '2 days', 'active'
+    );
+  `);
+  // Batch F3: expired 5 days ago
+  await db.exec(`
+    insert into erp.product_batches (
+      org_id, batch_number, product_id, warehouse_id, quantity_on_hand, expiry_date, created_at, status
+    ) values (
+      '${orgId}', 'BAT-FEFO-EXPIRED', '${fefoProdId}', '${warehouseId}', 50.00, current_date - 5, now() - interval '30 days', 'active'
+    );
+  `);
+
+  // Test FEFO Allocation: allocating 40 units must pick BAT-FEFO-02 (earliest expiry)
+  const fefoAlloc = await db.query<{ batch_number: string; allocated_quantity: string; allocation_strategy: string }>(`
+    select batch_number, allocated_quantity, allocation_strategy
+    from erp.allocate_product_batches('${orgId}', '${warehouseId}', '${fefoProdId}', 40.00);
+  `);
+  if (fefoAlloc.rows.length !== 1 || fefoAlloc.rows[0].batch_number !== 'BAT-FEFO-02' || fefoAlloc.rows[0].allocation_strategy !== 'FEFO') {
+    throw new Error(`FEFO allocation failed: expected BAT-FEFO-02, got ${JSON.stringify(fefoAlloc.rows)}`);
+  }
+  console.log(`✅ FEFO allocation verified: Product with track_expiry=true picked earliest expiry batch (${fefoAlloc.rows[0].batch_number}).`);
+
+  // 13c. Seed Batches for FIFO Product
+  // Batch N1: created 20 days ago, expires in 100 days
+  await db.exec(`
+    insert into erp.product_batches (
+      org_id, batch_number, product_id, warehouse_id, quantity_on_hand, expiry_date, created_at, status
+    ) values (
+      '${orgId}', 'BAT-FIFO-OLD', '${fifoProdId}', '${warehouseId}', 100.00, current_date + 100, now() - interval '20 days', 'active'
+    );
+  `);
+  // Batch N2: created 2 days ago, expires in 10 days
+  await db.exec(`
+    insert into erp.product_batches (
+      org_id, batch_number, product_id, warehouse_id, quantity_on_hand, expiry_date, created_at, status
+    ) values (
+      '${orgId}', 'BAT-FIFO-NEW', '${fifoProdId}', '${warehouseId}', 100.00, current_date + 10, now() - interval '2 days', 'active'
+    );
+  `);
+
+  // Test FIFO Allocation: allocating 40 units must pick BAT-FIFO-OLD (earliest created_at)
+  const fifoAlloc = await db.query<{ batch_number: string; allocated_quantity: string; allocation_strategy: string }>(`
+    select batch_number, allocated_quantity, allocation_strategy
+    from erp.allocate_product_batches('${orgId}', '${warehouseId}', '${fifoProdId}', 40.00);
+  `);
+  if (fifoAlloc.rows.length !== 1 || fifoAlloc.rows[0].batch_number !== 'BAT-FIFO-OLD' || fifoAlloc.rows[0].allocation_strategy !== 'FIFO') {
+    throw new Error(`FIFO allocation failed: expected BAT-FIFO-OLD, got ${JSON.stringify(fifoAlloc.rows)}`);
+  }
+  console.log(`✅ FIFO allocation verified: Product with track_expiry=false picked earliest created batch (${fifoAlloc.rows[0].batch_number}) regardless of expiry.`);
+
+  // 13d. Test Near-Expiry Alerts & Special Batch B-2607-08
+  await db.exec(`
+    insert into erp.product_batches (
+      org_id, batch_number, product_id, warehouse_id, quantity_on_hand, expiry_date, created_at, status
+    ) values (
+      '${orgId}', 'B-2607-08', '${fifoProdId}', '${warehouseId}', 75.00, '2026-12-15'::date, now(), 'active'
+    );
+  `);
+
+  const nearExpiryAlerts = await db.query<{ batch_number: string; alert_severity: string }>(`
+    select batch_number, alert_severity from erp.get_near_expiry_batches('${orgId}', 90);
+  `);
+  const alertMap = new Map(nearExpiryAlerts.rows.map(r => [r.batch_number, r.alert_severity]));
+  if (alertMap.get('BAT-FEFO-EXPIRED') !== 'expired') {
+    throw new Error('Expired batch alert check failed');
+  }
+  if (alertMap.get('BAT-FEFO-02') !== 'near_expiry') {
+    throw new Error('Near-expiry 15-day batch alert check failed');
+  }
+  if (!alertMap.has('B-2607-08')) {
+    throw new Error('Special watch batch B-2607-08 alert check failed');
+  }
+  console.log(`✅ Near-expiry monitoring verified: Expired, near-expiry (15 days), and user watch batch B-2607-08 correctly alerted.`);
+
   console.log('\n================================================================');
-  console.log(' ✅ PHASE 2A THROUGH 6 INTEGRATION HARNESS: 100% PASS');
+  console.log(' ✅ PHASE 2A THROUGH 7 INTEGRATION HARNESS: 100% PASS');
   console.log('================================================================\n');
   return true;
 }

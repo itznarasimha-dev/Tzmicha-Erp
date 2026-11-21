@@ -19,10 +19,10 @@ storeInventoryRouter.get('/', async (req, res) => {
         p.id as product_id,
         p.code as product_code,
         p.name as product_name,
-        p.sku as product_sku,
-        p.unit as uom,
-        p.cost_price,
-        p.selling_price,
+        p.code as product_sku,
+        p.uom as uom,
+        coalesce(p.standard_price, 0) as cost_price,
+        coalesce(p.standard_price, 0) as selling_price,
         w.id as warehouse_id,
         w.name as warehouse_name,
         coalesce(sum(case when sm.movement_type in ('inward', 'transfer_in') then sm.quantity else 0 end), 0) as total_inward,
@@ -48,7 +48,7 @@ storeInventoryRouter.get('/', async (req, res) => {
       sql += ` and w.id = $${params.length}`
     }
 
-    sql += ` group by p.id, p.code, p.name, p.sku, p.unit, p.cost_price, p.selling_price, w.id, w.name`
+    sql += ` group by p.id, p.code, p.name, p.uom, p.standard_price, w.id, w.name`
     sql += ` order by p.name asc limit 150`
     return many(client, sql, params)
   }, { readOnly: true })
@@ -67,9 +67,12 @@ storeInventoryRouter.get('/batches', async (req, res) => {
       select 
         b.*,
         p.name as product_name,
-        p.sku as product_sku,
-        p.unit as uom,
-        w.name as warehouse_name
+        p.code as product_code,
+        p.category as product_category,
+        coalesce(p.track_expiry, false) as track_expiry,
+        p.uom as uom,
+        w.name as warehouse_name,
+        (b.expiry_date - current_date)::int as days_until_expiry
       from erp.product_batches b
       join erp.products p on p.id = b.product_id
       join erp.warehouses w on w.id = b.warehouse_id
@@ -90,6 +93,130 @@ storeInventoryRouter.get('/batches', async (req, res) => {
 })
 
 // -----------------------------------------------------------------------------
+// 2a. Near-Expiry & Expired Batches (FEFO Monitoring & 90-Day Warning)
+// -----------------------------------------------------------------------------
+storeInventoryRouter.get('/batches/near-expiry', async (req, res) => {
+  const auth = req.auth!
+  const days = req.query.days ? parseInt(String(req.query.days), 10) : 90
+
+  const batches = await withRls(auth, async (client) => {
+    return many(
+      client,
+      `select * from erp.get_near_expiry_batches($1, $2)`,
+      [auth.orgId, days]
+    )
+  }, { readOnly: true })
+
+  sendData(res, batches)
+})
+
+// -----------------------------------------------------------------------------
+// 2b. Batch Detail Audit Trail (Movements, Inward, Dispatches)
+// -----------------------------------------------------------------------------
+storeInventoryRouter.get('/batches/:batchId/audit', async (req, res) => {
+  const auth = req.auth!
+  const batchId = uuidSchema.parse(req.params.batchId)
+
+  const result = await withRls(auth, async (client) => {
+    const batch = await one<any>(
+      client,
+      `select 
+         b.*,
+         p.code as product_code,
+         p.name as product_name,
+         p.category as product_category,
+         coalesce(p.track_expiry, false) as track_expiry,
+         p.uom,
+         w.name as warehouse_name,
+         (b.expiry_date - current_date)::int as days_until_expiry
+       from erp.product_batches b
+       join erp.products p on p.id = b.product_id
+       join erp.warehouses w on w.id = b.warehouse_id
+       where b.id = $1 and b.org_id = $2`,
+      [batchId, auth.orgId]
+    )
+    if (!batch) throw AppError.notFound('Batch not found')
+
+    const movements = await many<any>(
+      client,
+      `select sm.*, u.name as performed_by_name
+       from erp.stock_movements sm
+       left join erp.users u on u.id = sm.created_by
+       where sm.product_id = $1 and sm.warehouse_id = $2 and sm.org_id = $3
+       order by sm.occurred_at desc limit 50`,
+      [batch.product_id, batch.warehouse_id, auth.orgId]
+    )
+
+    return { batch, movements }
+  }, { readOnly: true })
+
+  sendData(res, result)
+})
+
+// -----------------------------------------------------------------------------
+// 2c. FEFO / FIFO Auto-Allocation Engine
+// -----------------------------------------------------------------------------
+const allocateBatchSchema = z.object({
+  warehouseId: uuidSchema,
+  productId: uuidSchema,
+  quantity: z.number().positive('Quantity must be greater than 0'),
+})
+
+storeInventoryRouter.post('/allocate', validateBody(allocateBatchSchema), async (req, res) => {
+  const auth = req.auth!
+  const body = validatedBody<z.infer<typeof allocateBatchSchema>>(req)
+
+  const allocations = await withRls(auth, async (client) => {
+    return many(
+      client,
+      `select * from erp.allocate_product_batches($1, $2, $3, $4)`,
+      [auth.orgId, body.warehouseId, body.productId, body.quantity]
+    )
+  }, { readOnly: true })
+
+  sendData(res, allocations)
+})
+
+// -----------------------------------------------------------------------------
+// 2d. Per-Product Expiry Tracking Flag Toggle
+// -----------------------------------------------------------------------------
+const trackExpirySchema = z.object({
+  trackExpiry: z.boolean(),
+})
+
+storeInventoryRouter.patch('/products/:productId/track-expiry', validateBody(trackExpirySchema), async (req, res) => {
+  const auth = req.auth!
+  const productId = uuidSchema.parse(req.params.productId)
+  const body = validatedBody<z.infer<typeof trackExpirySchema>>(req)
+
+  const updated = await withRls(auth, async (client) => {
+    const prod = await one<any>(
+      client,
+      `update erp.products 
+       set track_expiry = $1, updated_at = now() 
+       where id = $2 and org_id = $3 
+       returning id, code, name, category, track_expiry`,
+      [body.trackExpiry, productId, auth.orgId]
+    )
+    if (!prod) throw AppError.notFound('Product not found')
+
+    await audit(
+      client,
+      'product.track_expiry_update',
+      'product',
+      productId,
+      `Updated track_expiry to ${body.trackExpiry} for product ${prod.code} (${prod.name})`,
+      null,
+      { code: prod.code, trackExpiry: body.trackExpiry }
+    )
+
+    return prod
+  })
+
+  sendData(res, updated)
+})
+
+// -----------------------------------------------------------------------------
 // 3. Stock Movements Audit Ledger
 // -----------------------------------------------------------------------------
 storeInventoryRouter.get('/movements', async (req, res) => {
@@ -100,8 +227,9 @@ storeInventoryRouter.get('/movements', async (req, res) => {
       select 
         sm.*,
         p.name as product_name,
-        p.sku as product_sku,
-        p.unit as uom,
+        p.code as product_code,
+        p.code as product_sku,
+        p.uom as uom,
         w.name as warehouse_name,
         u.name as performed_by_name
       from erp.stock_movements sm
@@ -135,7 +263,9 @@ storeInventoryRouter.get('/adjustments', async (req, res) => {
       select 
         adj.*,
         p.name as product_name,
-        p.sku as product_sku,
+        p.code as product_code,
+        p.code as product_sku,
+        p.uom as uom,
         w.name as warehouse_name,
         u1.name as adjusted_by_name,
         u2.name as approved_by_name

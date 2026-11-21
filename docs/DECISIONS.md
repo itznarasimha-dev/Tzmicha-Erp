@@ -88,3 +88,16 @@ This document records all architectural, database, security, and operational dec
 - **Reason**: Unifies cross-departmental cash outflows into a single treasury queue, enforces credit risk controls, and ensures true COGS accuracy.
 - **Alternative Considered**: Department-level direct disbursements were rejected because they bypass treasury liquidity oversight and break ledger audit trails.
 
+---
+
+### DEC-012: Per-Product Expiry Tracking & Dual FEFO / FIFO Picking Allocation
+- **Decision**:
+  1. Products carry an individual toggle `track_expiry` (defaulting to `false` for industrial chemicals, paints, and adhesives; `true` for food and perishable consumables).
+  2. Inventory picking auto-allocation engine (`erp.allocate_product_batches`):
+     - When `track_expiry = true`: Enforces FEFO (First Expired, First Out) ordering batches by `expiry_date ASC, created_at ASC`, strictly excluding expired batches (`expiry_date < current_date`) from sales fulfillment.
+     - When `track_expiry = false`: Enforces FIFO (First In, First Out) ordering batches by `created_at ASC, id ASC`, ensuring stock rotation without premature obsolescence locks.
+  3. Near-Expiry Monitoring (`erp.get_near_expiry_batches`): Flags batches within 90 days of expiration as `'near_expiry'`, expired batches as `'expired'`, and includes dedicated watch flag for batch `B-2607-08` (`'flagged_watch'`).
+- **Reason**: Balances strict food/perishable shelf-life safety with the flexible non-expiry reality of industrial coatings and chemicals, avoiding arbitrary dispatch blocks.
+- **Alternative Considered**: Uniform FEFO across all products was rejected because industrial coatings with nominal shelf dates would block dispatches of sound inventory.
+
+
