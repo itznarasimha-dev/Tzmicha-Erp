@@ -122,7 +122,7 @@ drop policy if exists approval_limits_org_isolation on erp.approval_limits;
 create policy approval_limits_org_isolation on erp.approval_limits
   for all using (org_id = erp.current_org_id());
 
--- Maker-checker trigger: blocks self-approval in database
+-- Maker-checker trigger: blocks self-approval on both INSERT and UPDATE
 create or replace function erp.enforce_maker_checker()
 returns trigger
 language plpgsql
@@ -130,9 +130,10 @@ security definer
 set search_path = pg_catalog, erp
 as $$
 begin
-  if new.status in ('Approved', 'Rejected') and new.decided_by is not null then
+  if new.status in ('Approved', 'Rejected', 'Changes Requested') and new.decided_by is not null then
     if new.decided_by = new.requested_by then
-      raise exception 'Maker-checker violation: requester (%) cannot approve their own request', new.requested_by
+      raise exception 'Maker-checker violation: requester (%) cannot approve or decide their own request (%)', 
+        new.requested_by, coalesce(new.id, '00000000-0000-0000-0000-000000000000'::uuid)
         using errcode = '42501';
     end if;
   end if;
@@ -142,7 +143,7 @@ $$;
 
 drop trigger if exists trg_maker_checker on erp.approval_requests;
 create trigger trg_maker_checker
-  before update of status, decided_by on erp.approval_requests
+  before insert or update of status, decided_by on erp.approval_requests
   for each row execute function erp.enforce_maker_checker();
 
 -- -----------------------------------------------------------------------------

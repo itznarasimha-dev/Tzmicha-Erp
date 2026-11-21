@@ -1,0 +1,45 @@
+# Architectural and Implementation Decisions Log
+
+This document records all architectural, database, security, and operational decisions taken across Phases 2A through 9.
+
+---
+
+### DEC-001: Target Codebase and Isolation of Legacy Systems
+- **Decision**: Target **Codebase B (`c:\Users\HP\OneDrive\Desktop\ERP System`)** and Supabase project `rajvoyfumzdkuqmrnjig` (pure `erp.*` schema). Codebase A (`tzmicha_dashboard` / `gowhmdwzixxypjlkadeh`) is strictly off-limits.
+- **Reason**: Codebase B is the unified enterprise repository containing the complete role-based architecture, full test suites, and modern Supabase migrations.
+- **Alternative Considered**: Migrating Codebase A's Prisma tables was rejected to prevent mixing legacy schema conventions into the clean `erp.*` domain.
+
+---
+
+### DEC-002: Local PostgreSQL Integration Harness via PGlite
+- **Decision**: Adopted `@electric-sql/pglite` (official PostgreSQL engine compiled to WebAssembly) for local throwaway integration testing, migrations, race-condition safety tests, and rollbacks.
+- **Reason**: Neither Docker nor a native Windows PostgreSQL service was installed or running on the development machine. PGlite executes authentic PostgreSQL C-code (PostgreSQL 16+), supports PL/pgSQL, triggers, constraints, sequences, and row-level locks without external network dependencies.
+- **Alternative Considered**: Mocking SQL queries was rejected because Phase 2A mandates verifying race conditions and trigger violations against an actual PostgreSQL engine.
+
+---
+
+### DEC-003: Document Numbering Sequence Offsets
+- **Decision**: Initialize document sequences from **1** (e.g. `SO-2026-00001`, `QT-2026-00001`, `INV-2026-00001`, `PO-2026-00001`, `GRN-2026-00001`).
+- **Reason**: The database of record (`rajvoyfumzdkuqmrnjig`) currently contains 0 issued document rows. Previous numbers (89, 42, 112, 810) came from frontend mock data and are completely discarded.
+- **Alternative Considered**: Continuing from mock data numbers was explicitly rejected to ensure strict chronological and audit integrity for production documents.
+
+---
+
+### DEC-004: Approval Deadlock Prevention & Maker-Checker Trigger
+- **Decision**: Enforce maker-checker validation via database trigger `trg_maker_checker` on `erp.approval_requests` (`before insert or update of status, decided_by`) blocking self-approval (`decided_by = requested_by`). For single-user roles, the request escalates to Admin with step-up re-authentication and audit logging.
+- **Reason**: Eliminates deadlock in single-user setups while maintaining cryptographic and referential non-repudiation.
+- **Alternative Considered**: Allowing self-approval for low-value requests was rejected because it violates corporate governance and audit requirements.
+
+---
+
+### DEC-005: Strict Migration Dependency Sequence
+- **Decision**: Bundle and execute migrations in strict dependency order: `035` &rarr; `036` &rarr; `037` &rarr; `038` &rarr; `039` &rarr; `040`.
+- **Reason**: Migration `040` contains foreign keys referencing tables introduced in `037` (`goods_receipt_notes`) and `038` (`customer_refunds`).
+- **Alternative Considered**: Inlining dependencies into `040` was rejected to preserve clean, modular migration history.
+
+---
+
+### DEC-006: Product Expiry Flag Default Rules
+- **Decision**: Industrial Primers, Thinners, and Coatings default to `track_expiry = false` (FIFO). PU Sealant and Adhesives are marked pending confirmation. Any future Food category defaults to `track_expiry = true` (FEFO).
+- **Reason**: Non-perishable industrial chemical goods do not require strict expiration batch gating unless mandated by chemical stability.
+- **Alternative Considered**: Globally disabling expiry was rejected because perishable categories must enforce FEFO.
