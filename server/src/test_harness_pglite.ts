@@ -248,7 +248,7 @@ export async function runPgliteHarness() {
   }
 
   // 8. Test Rollback & Idempotent Re-apply
-  console.log('\n[8/8] Testing 040_rollback.sql and idempotent re-application...');
+  console.log('\n[8/9] Testing 040_rollback.sql and idempotent re-application...');
   const rollbackSql = fs.readFileSync(path.join(migrationsDir, '040_rollback.sql'), 'utf-8');
   await db.exec(rollbackSql);
   console.log('✅ Rollback executed cleanly.');
@@ -269,8 +269,39 @@ export async function runPgliteHarness() {
   await db.exec(mig040Sql);
   console.log('✅ Idempotent re-application of 040 passed cleanly.');
 
+  // 9. Apply and test 041_auth_mfa_and_security.sql
+  console.log('\n[9/9] Applying and testing 041_auth_mfa_and_security.sql...');
+  const mig041Sql = fs.readFileSync(path.join(migrationsDir, '041_auth_mfa_and_security.sql'), 'utf-8');
+  await db.exec(mig041Sql);
+  console.log('✅ Migration 041 SQL applied cleanly.');
+
+  // Test trigger: Deactivating a user automatically revokes active sessions
+  const testSessionUser = userRows[0].id;
+  await db.exec(`
+    insert into erp.user_sessions (org_id, user_id, token_hash, ip_address)
+    values ('${orgId}', '${testSessionUser}', 'test-token-hash-12345', '127.0.0.1');
+  `);
+  // Deactivate user
+  await db.exec(`
+    update erp.users set status = 'inactive' where id = '${testSessionUser}';
+  `);
+  const sessionCheck = await db.query<{ revoked_at: string | null }>(`
+    select revoked_at from erp.user_sessions where token_hash = 'test-token-hash-12345';
+  `);
+  if (!sessionCheck.rows[0].revoked_at) {
+    throw new Error('Automatic session revocation trigger trg_user_offboarding failed!');
+  }
+  console.log('✅ Offboarding trigger verified: user deactivation automatically revoked active session.');
+
+  // Test 041 Rollback & Idempotent re-application
+  const rollback041Sql = fs.readFileSync(path.join(migrationsDir, '041_rollback.sql'), 'utf-8');
+  await db.exec(rollback041Sql);
+  console.log('✅ 041 Rollback executed cleanly.');
+  await db.exec(mig041Sql);
+  console.log('✅ Idempotent re-application of 041 passed cleanly.');
+
   console.log('\n================================================================');
-  console.log(' ✅ PHASE 2A INTEGRATION HARNESS: 100% PASS');
+  console.log(' ✅ PHASE 2A & 3 INTEGRATION HARNESS: 100% PASS');
   console.log('================================================================\n');
   return true;
 }

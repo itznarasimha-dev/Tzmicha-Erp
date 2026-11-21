@@ -51,3 +51,10 @@ This document records all architectural, database, security, and operational dec
 - **Reason**: Disparate roles previously had disconnected identifiers; this provides immediate end-to-end traceability across Sales, Store Keeper, Finance, and Service.
 - **Alternative Considered**: Embedding static links in tables was rejected because users need interactive stage status, amounts, and copy-paste capabilities.
 
+---
+
+### DEC-008: Step-Up Re-Authentication & Automatic User Offboarding Session Invalidation
+- **Decision**: Sensitive administrative and financial actions (credit note issuance, journal reversal, supplier bank-detail edits, salary updates) require step-up re-authentication (`requireStepUpAuth`) valid for 15 minutes. Furthermore, database trigger `trg_user_offboarding` automatically invalidates all active sessions (`revoked_at = now()`) and clears active delegations whenever a user status transitions to `'inactive'`, `'suspended'`, or `'terminated'`.
+- **Reason**: Prevents orphaned session exploits, protects against credential compromise, and guarantees immediate access cutoff upon employee offboarding.
+- **Alternative Considered**: Periodic session polling or cron cleanup was rejected due to latency vulnerability windows between HR termination and token expiration.
+
