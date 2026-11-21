@@ -43,3 +43,11 @@ This document records all architectural, database, security, and operational dec
 - **Decision**: Industrial Primers, Thinners, and Coatings default to `track_expiry = false` (FIFO). PU Sealant and Adhesives are marked pending confirmation. Any future Food category defaults to `track_expiry = true` (FEFO).
 - **Reason**: Non-perishable industrial chemical goods do not require strict expiration batch gating unless mandated by chemical stability.
 - **Alternative Considered**: Globally disabling expiry was rejected because perishable categories must enforce FEFO.
+
+---
+
+### DEC-007: Universal Document Chain Breadcrumb Architecture
+- **Decision**: Implemented `DocumentChainPanel` and `documentChainService` as the unified cross-role audit and lifecycle visualizer, supporting both commercial chains (`LED` -> `QT` -> `SO` -> `DSP` -> `INV` -> `RCP` -> `CRN` -> `RFD`) and procurement chains (`PO` -> `GRN` -> `DISC` -> `RTV`).
+- **Reason**: Disparate roles previously had disconnected identifiers; this provides immediate end-to-end traceability across Sales, Store Keeper, Finance, and Service.
+- **Alternative Considered**: Embedding static links in tables was rejected because users need interactive stage status, amounts, and copy-paste capabilities.
+
