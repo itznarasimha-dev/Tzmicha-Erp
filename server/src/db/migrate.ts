@@ -51,7 +51,7 @@ async function runMigrations() {
 
     const files = fs
       .readdirSync(migrationsDir)
-      .filter((file) => file.endsWith('.sql'))
+      .filter((file) => file.endsWith('.sql') && !file.includes('rollback'))
       .sort()
 
     for (const file of files) {

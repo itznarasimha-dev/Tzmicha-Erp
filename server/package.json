@@ -13,6 +13,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
+    "db:seed:dev": "tsx src/db/seed-dev.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },
