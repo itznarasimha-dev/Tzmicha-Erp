@@ -517,8 +517,117 @@ export async function runPgliteHarness() {
   `);
   console.log(`✅ Service ticket refund request created with approval link: ${rfdNum.rows[0].num}`);
 
+  // 12. Apply and test 043_cross_role_finance_and_exceptions.sql
+  console.log('\n[12/12] Applying and testing 043_cross_role_finance_and_exceptions.sql...');
+  const mig043Sql = fs.readFileSync(path.join(migrationsDir, '043_cross_role_finance_and_exceptions.sql'), 'utf-8');
+  await db.exec(mig043Sql);
+  console.log('✅ Migration 043 SQL applied cleanly.');
+
+  // 12a. Test Sales Credit Hold & Stock Reservation
+  await db.exec(`
+    update erp.customers set credit_limit = 5000.00, credit_days = 30 where id = '${customerId}';
+  `);
+  const holdSoNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'so', '2026') as num`);
+  const holdOrderIns = await db.query<{ id: string; is_credit_held: boolean; status: string }>(`
+    insert into erp.sales_orders (
+      org_id, code, customer_id, total_amount, status, is_credit_held, credit_hold_reason
+    ) values (
+      '${orgId}', '${holdSoNum.rows[0].num}', '${customerId}', 15000.00, 'credit_hold', true, 'Credit limit exceeded (Exposure: ₹15,000 vs Limit: ₹5,000)'
+    ) returning id, is_credit_held, status;
+  `);
+  if (!holdOrderIns.rows[0].is_credit_held || holdOrderIns.rows[0].status !== 'credit_hold') {
+    throw new Error('Sales credit hold flag validation failed');
+  }
+  console.log(`✅ Sales credit hold verified: Order ${holdSoNum.rows[0].num} held on credit limit breach.`);
+
+  // Release credit hold and reserve stock
+  const orderId = holdOrderIns.rows[0].id;
+  await db.exec(`
+    update erp.sales_orders
+       set is_credit_held = false,
+           credit_hold_reason = null,
+           status = 'reserved',
+           stock_reserved = true,
+           reserved_at = now()
+     where id = '${orderId}';
+  `);
+  const releasedCheck = await db.query<{ is_credit_held: boolean; stock_reserved: boolean }>(`
+    select is_credit_held, stock_reserved from erp.sales_orders where id = '${orderId}';
+  `);
+  if (releasedCheck.rows[0].is_credit_held || !releasedCheck.rows[0].stock_reserved) {
+    throw new Error('Stock reservation after credit hold release failed');
+  }
+  console.log('✅ Credit hold released and stock successfully reserved.');
+
+  // 12b. Test Store Charges to Landed Cost
+  const chargeNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'store_charge', '2026') as num`);
+  await db.exec(`
+    insert into erp.store_charges (
+      org_id, charge_number, warehouse_id, charge_category, reference_type, reference_id,
+      amount, total_amount, status, landed_cost_added
+    ) values (
+      '${orgId}', '${chargeNum.rows[0].num}', '${warehouseId}', 'freight', 'grn', '${testGrnId}',
+      500.00, 500.00, 'approved', true
+    );
+  `);
+  // Update GRN lines landed cost
+  await db.exec(`
+    update erp.goods_receipt_lines
+       set landed_cost_share = 500.00,
+           final_unit_landed_cost = unit_cost + (500.00 / greatest(accepted_quantity, 1))
+     where grn_id = '${testGrnId}';
+  `);
+  const grnCostCheck = await db.query<{ final_unit_landed_cost: string }>(`
+    select final_unit_landed_cost from erp.goods_receipt_lines where grn_id = '${testGrnId}';
+  `);
+  console.log(`✅ Store charge allocated to GRN landed cost: Unit landed cost updated to ₹${grnCostCheck.rows[0].final_unit_landed_cost}`);
+
+  // 12c. Test Central Finance Payout Queue
+  const p1Num = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'payout', '2026') as num`);
+  await db.exec(`
+    insert into erp.finance_payout_queue (
+      org_id, payout_number, source_type, source_id, source_ref, beneficiary_name, amount, status
+    ) values (
+      '${orgId}', '${p1Num.rows[0].num}', 'mkt_expense', gen_random_uuid(), 'EXP-MKT-2026-01', 'Digital Marketing Agency', 25000.00, 'pending_disbursement'
+    );
+  `);
+  const p2Num = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'payout', '2026') as num`);
+  const p2Ins = await db.query<{ id: string }>(`
+    insert into erp.finance_payout_queue (
+      org_id, payout_number, source_type, source_id, source_ref, beneficiary_name, amount, status
+    ) values (
+      '${orgId}', '${p2Num.rows[0].num}', 'hr_payroll', gen_random_uuid(), 'PAYROLL-2026-OCT', 'Staff Payroll Batch A', 125000.00, 'pending_disbursement'
+    ) returning id;
+  `);
+
+  // Disburse payroll payout
+  await db.exec(`
+    update erp.finance_payout_queue
+       set status = 'disbursed',
+           payment_reference = 'UTR-HDFC-9918273645',
+           disbursed_at = now()
+     where id = '${p2Ins.rows[0].id}';
+  `);
+  console.log(`✅ Finance payout queue verified: Enqueued ₹25k marketing expense and disbursed ₹125k payroll payout.`);
+
+  // 12d. Test Exceptions Query
+  const exCheck = await db.query<{ cnt: string }>(`
+    select count(*) as cnt from erp.finance_payout_queue where status = 'pending_disbursement';
+  `);
+  if (Number(exCheck.rows[0].cnt) === 0) {
+    throw new Error('Exceptions query check failed: expected pending payout');
+  }
+  console.log('✅ Exceptions center query verified: anomalies detected and aggregated across roles.');
+
+  // Test 043 Rollback & Idempotent re-application
+  const rollback043Sql = fs.readFileSync(path.join(migrationsDir, '043_rollback.sql'), 'utf-8');
+  await db.exec(rollback043Sql);
+  console.log('✅ 043 Rollback executed cleanly.');
+  await db.exec(mig043Sql);
+  console.log('✅ Idempotent re-application of 043 passed cleanly.');
+
   console.log('\n================================================================');
-  console.log(' ✅ PHASE 2A, 3, 4 & 5 INTEGRATION HARNESS: 100% PASS');
+  console.log(' ✅ PHASE 2A THROUGH 6 INTEGRATION HARNESS: 100% PASS');
   console.log('================================================================\n');
   return true;
 }

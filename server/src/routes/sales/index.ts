@@ -475,23 +475,66 @@ salesRouter.get('/orders', async (req, res) => {
 salesRouter.post('/orders', async (req, res) => {
   const auth = req.auth!
   const body = req.body || {}
-  const code = body.code || `SO-${Date.now().toString().slice(-6)}`
+  const customerId = body.partyId || body.customerId || null
+  const totalAmount = Number(body.totalAmount || 0)
 
   const created = await withRls(auth, async (client) => {
+    const code = body.code || (await nextDocNumber(client, auth.orgId, 'so'))
+
+    // Credit limit check
+    let isCreditHeld = false
+    let creditHoldReason: string | null = null
+    let orderStatus = body.status || 'confirmed'
+
+    if (customerId) {
+      const cust = await one<{ credit_limit: number; status: string }>(
+        client,
+        `select credit_limit, status from erp.customers where id = $1 and org_id = $2`,
+        [customerId, auth.orgId]
+      )
+
+      if (cust) {
+        if (cust.status === 'on_hold') {
+          isCreditHeld = true
+          creditHoldReason = 'Customer account is on credit hold'
+          orderStatus = 'credit_hold'
+        } else if (Number(cust.credit_limit) > 0) {
+          // Check outstanding invoices + current order amount
+          const outstanding = await one<{ total: string }>(
+            client,
+            `select coalesce(sum(total_amount), 0) as total
+             from erp.invoices
+             where customer_id = $1 and org_id = $2 and status in ('issued', 'partially_paid', 'overdue')`,
+            [customerId, auth.orgId]
+          )
+          const totalExposure = Number(outstanding?.total || 0) + totalAmount
+          if (totalExposure > Number(cust.credit_limit)) {
+            isCreditHeld = true
+            creditHoldReason = `Credit limit exceeded (Exposure: ₹${totalExposure.toFixed(2)} vs Limit: ₹${Number(cust.credit_limit).toFixed(2)})`
+            orderStatus = 'credit_hold'
+          }
+        }
+      }
+    }
+
     const order = await one<{ id: string; code: string; total_amount: number }>(
       client,
-      `insert into erp.sales_orders (org_id, code, customer_id, quotation_id, sales_user_id, status, discount_percent, total_amount)
-       values ($1, $2, $3, $4, $5, coalesce($6, 'draft'), coalesce($7, 0), coalesce($8, 0))
-       returning *`,
+      `insert into erp.sales_orders (
+        org_id, code, customer_id, quotation_id, sales_user_id, status,
+        discount_percent, total_amount, is_credit_held, credit_hold_reason
+      ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      returning *`,
       [
         auth.orgId,
         code,
-        body.partyId || body.customerId || null,
+        customerId,
         body.quotationId || null,
         auth.userId,
-        body.status || 'draft',
+        orderStatus,
         body.discountPercent || 0,
-        body.totalAmount || 0,
+        totalAmount,
+        isCreditHeld,
+        creditHoldReason,
       ]
     )
     if (!order) throw new AppError(500, 'internal_error', 'Failed to create sales order')
@@ -499,12 +542,89 @@ salesRouter.post('/orders', async (req, res) => {
       action: 'sales_order.create',
       entityType: 'sales_order',
       entityId: order.id,
-      details: { code: order.code, totalAmount: order.total_amount },
+      details: { code: order.code, totalAmount: order.total_amount, isCreditHeld, creditHoldReason },
     })
     return order
   })
 
   sendData(res, created, 201)
+})
+
+salesRouter.post('/orders/:id/reserve-stock', async (req, res) => {
+  const auth = req.auth!
+  const id = uuidSchema.parse(req.params.id)
+
+  const updated = await withRls(auth, async (client) => {
+    const order = await one<any>(
+      client,
+      `select id, code, status, is_credit_held from erp.sales_orders where id = $1 and org_id = $2 for update`,
+      [id, auth.orgId]
+    )
+    if (!order) throw AppError.notFound('Sales order not found')
+    if (order.is_credit_held) {
+      throw AppError.badRequest('Cannot reserve stock for an order on credit hold')
+    }
+
+    const result = await one<any>(
+      client,
+      `update erp.sales_orders
+       set stock_reserved = true,
+           reserved_at = now(),
+           status = 'reserved',
+           updated_at = now()
+       where id = $1 and org_id = $2
+       returning *`,
+      [id, auth.orgId]
+    )
+
+    await logAudit(client, auth, {
+      action: 'sales_order.reserve_stock',
+      entityType: 'sales_order',
+      entityId: id,
+      details: { code: order.code },
+    })
+
+    return result
+  })
+
+  sendData(res, updated)
+})
+
+salesRouter.post('/orders/:id/release-credit-hold', async (req, res) => {
+  const auth = req.auth!
+  const id = uuidSchema.parse(req.params.id)
+
+  const updated = await withRls(auth, async (client) => {
+    const order = await one<any>(
+      client,
+      `select id, code, is_credit_held from erp.sales_orders where id = $1 and org_id = $2 for update`,
+      [id, auth.orgId]
+    )
+    if (!order) throw AppError.notFound('Sales order not found')
+
+    const result = await one<any>(
+      client,
+      `update erp.sales_orders
+       set is_credit_held = false,
+           credit_hold_reason = null,
+           status = 'confirmed',
+           updated_at = now()
+       where id = $1 and org_id = $2
+       returning *`,
+      [id, auth.orgId]
+    )
+
+    await logAudit(client, auth, {
+      action: 'sales_order.release_credit_hold',
+      entityType: 'sales_order',
+      entityId: id,
+      details: { code: order.code, releasedBy: auth.name },
+    })
+
+    return result
+  })
+
+  sendData(res, updated)
 })
 
 salesRouter.post('/orders/:id/cancel', async (req, res) => {

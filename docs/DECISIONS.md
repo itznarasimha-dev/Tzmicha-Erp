@@ -78,3 +78,13 @@ This document records all architectural, database, security, and operational dec
 - **Reason**: Bridges the operational chasm between field engineering, warehouse spare inventory, and finance disbursements under strict auditability.
 - **Alternative Considered**: Allowing field technicians to write off spare parts directly was rejected to preserve warehouse segregation of duties.
 
+---
+
+### DEC-011: Cross-Role Payout Queue, Sales Credit Hold & Landed Cost Integration
+- **Decision**:
+  1. All manager-approved outbound disbursements across HR (payroll batches, expense claims), Marketing (campaign vendor costs), Service (customer claim refunds), and Warehouse (freight & handling charges) funnel into a unified append-only `erp.finance_payout_queue`. Finance dispatches payments with recorded bank transaction UTR references.
+  2. Sales order credit hold is automatically evaluated on creation: if open overdue invoices or total exposure exceeds `credit_limit`, `is_credit_held` is set to `true`, preventing inventory reservation until Finance or Admin releases the hold.
+  3. Approved warehouse store charges referencing a GRN dynamically update the final unit landed cost (`final_unit_landed_cost = unit_cost + (charge_amount / accepted_quantity)`) and post double-entry ledger entries.
+- **Reason**: Unifies cross-departmental cash outflows into a single treasury queue, enforces credit risk controls, and ensures true COGS accuracy.
+- **Alternative Considered**: Department-level direct disbursements were rejected because they bypass treasury liquidity oversight and break ledger audit trails.
+

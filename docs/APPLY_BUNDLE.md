@@ -21,6 +21,7 @@
 | **040** | `040_universal_numbering_and_approvals.sql` | PENDING | `erp.*` | `approval_limits`, `supplier_discrepancy_cases`, `supplier_returns`, `customer_machinery`, `erp.next_document_number()`, `trg_maker_checker` | 001–039 |
 | **041** | `041_auth_mfa_and_security.sql` | PENDING | `erp.*` | `user_security_profiles`, `user_sessions`, `trg_user_offboarding` | 001–040 |
 | **042** | `042_procurement_and_store_operations.sql` | PENDING | `erp.*` | `supplier_return_lines`, `supplier_bills` | 001–041 |
+| **043** | `043_cross_role_finance_and_exceptions.sql` | PENDING | `erp.*` | `finance_payout_queue`, `sales_orders.is_credit_held`, `sales_orders.stock_reserved` | 001–042 |
 
 ---
 
@@ -88,3 +89,5 @@ Sample generated codes: [
 - **041 Rollback**: [supabase/migrations/041_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/041_rollback.sql)
 - **042 Migration**: [supabase/migrations/042_procurement_and_store_operations.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/042_procurement_and_store_operations.sql)
 - **042 Rollback**: [supabase/migrations/042_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/042_rollback.sql)
+- **043 Migration**: [supabase/migrations/043_cross_role_finance_and_exceptions.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/043_cross_role_finance_and_exceptions.sql)
+- **043 Rollback**: [supabase/migrations/043_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/043_rollback.sql)

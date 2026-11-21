@@ -17,6 +17,8 @@ import { payrollRouter } from './payroll.js'
 import { refundsRouter } from './refunds.js'
 import { financeStoreChargesRouter } from './store-charges.js'
 import { ledgerRouter } from './ledger.js'
+import { payoutsRouter } from './payouts.js'
+import { exceptionsRouter } from './exceptions.js'
 
 export const financeRouter = Router()
 
@@ -45,6 +47,8 @@ financeRouter.use('/payroll', payrollRouter)
 financeRouter.use('/refunds', refundsRouter)
 financeRouter.use('/store-charges', financeStoreChargesRouter)
 financeRouter.use('/ledger', ledgerRouter)
+financeRouter.use('/payouts', payoutsRouter)
+financeRouter.use('/exceptions', exceptionsRouter)
 
 // -----------------------------------------------------------------------------
 // Invoices

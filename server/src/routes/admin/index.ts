@@ -9,10 +9,12 @@ import {
 } from '../../http.js'
 import { authenticate } from '../../middleware/auth.js'
 import { optionalText, optionalUuid, uuidSchema } from '../../lib/validation.js'
+import { exceptionsRouter } from '../finance/exceptions.js'
 
 export const adminRouter = Router()
 
 adminRouter.use(authenticate)
+adminRouter.use('/exceptions', exceptionsRouter)
 
 function assertAdmin(req: any) {
   const auth = req.auth!
