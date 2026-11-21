@@ -68,3 +68,13 @@ This document records all architectural, database, security, and operational dec
 - **Reason**: Guarantees accounting parity between physical stock movements and financial payables while preventing overbilling for short or damaged goods.
 - **Alternative Considered**: Matching bills directly to PO total was rejected because it ignores receiving shortages and causes erroneous supplier payouts.
 
+---
+
+### DEC-010: Field Service Machinery Asset Installed Base & SPR Store Handoff
+- **Decision**:
+  1. Customer machine assets (`erp.customer_machinery`) serve as the single source of truth for field service warranty coverage and AMC status. A service ticket is flagged `billable: false` only if `warranty_end_date >= current_date` OR (`amc_status = 'active'` AND `amc_end_date >= current_date`).
+  2. Spare parts required by field technicians generate formal `erp.service_spare_parts_requests` records (`SPR-2026-xxxxx`) directly routed to the Store Keeper receiving/inventory queue, eliminating informal stock leakage.
+  3. Service satisfaction refunds (`RFD-2026-xxxxx`) exceeding ₹50,000 create a mandatory Maker-Checker approval request in `erp.approval_requests` before financial payout execution.
+- **Reason**: Bridges the operational chasm between field engineering, warehouse spare inventory, and finance disbursements under strict auditability.
+- **Alternative Considered**: Allowing field technicians to write off spare parts directly was rejected to preserve warehouse segregation of duties.
+

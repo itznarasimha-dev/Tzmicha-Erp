@@ -1,10 +1,10 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { withRls, one, many, count, audit } from '../../db/transaction.js'
+import { withRls, one, many, count, audit, nextDocNumber } from '../../db/transaction.js'
 import { AppError } from '../../errors.js'
-import { sendData, validateBody } from '../../http.js'
+import { sendData, validateBody, validatedBody } from '../../http.js'
 import { authenticate } from '../../middleware/auth.js'
-import { uuidSchema } from '../../lib/validation.js'
+import { uuidSchema, optionalText, dateOnlySchema } from '../../lib/validation.js'
 
 export const serviceRouter = Router()
 
@@ -400,4 +400,375 @@ serviceRouter.post('/preventive-visits', async (req, res) => {
   const body = req.body || {}
 
   sendData(res, { id: `pv-${Date.now()}`, ...body, status: 'scheduled' }, 201)
+})
+
+// -----------------------------------------------------------------------------
+// Machinery Installed Base & Warranty / AMC Registry
+// -----------------------------------------------------------------------------
+serviceRouter.get('/machinery', async (req, res) => {
+  const auth = req.auth!
+  const machines = await withRls(auth, async (client) => {
+    const sql = `
+      select 
+        m.*,
+        c.name as customer_name,
+        c.company as customer_company,
+        c.phone as customer_phone,
+        case 
+          when m.warranty_end_date >= current_date then true 
+          else false 
+        end as is_warranty_active,
+        case
+          when m.amc_status = 'active' and m.amc_end_date >= current_date then true
+          else false
+        end as is_amc_active
+      from erp.customer_machinery m
+      join erp.customers c on c.id = m.customer_id
+      where m.org_id = $1
+      order by m.created_at desc limit 100
+    `
+    return many(client, sql, [auth.orgId])
+  }, { readOnly: true })
+
+  sendData(res, machines)
+})
+
+const createMachinerySchema = z.object({
+  customerId: uuidSchema,
+  machineSerialNumber: z.string().trim().min(2, 'Serial number is required'),
+  modelName: z.string().trim().min(2, 'Model name is required'),
+  manufacturer: optionalText(),
+  installationDate: dateOnlySchema.default(() => new Date().toISOString().split('T')[0]),
+  warrantyStartDate: dateOnlySchema.default(() => new Date().toISOString().split('T')[0]),
+  warrantyEndDate: dateOnlySchema,
+  amcStatus: z.enum(['none', 'active', 'expired', 'renewed']).default('none'),
+  amcStartDate: dateOnlySchema.optional(),
+  amcEndDate: dateOnlySchema.optional(),
+  operatingLocation: optionalText(),
+  notes: optionalText(),
+})
+
+serviceRouter.post('/machinery', validateBody(createMachinerySchema), async (req, res) => {
+  const auth = req.auth!
+  const body = validatedBody<z.infer<typeof createMachinerySchema>>(req)
+
+  const created = await withRls(auth, async (client) => {
+    const isUnderWarranty = new Date(body.warrantyEndDate) >= new Date()
+
+    const machine = await one<any>(
+      client,
+      `insert into erp.customer_machinery (
+        org_id, customer_id, machine_serial_number, model_name, manufacturer,
+        installation_date, warranty_start_date, warranty_end_date, is_under_warranty,
+        amc_status, amc_start_date, amc_end_date, operating_location, notes
+      ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+      returning *`,
+      [
+        auth.orgId,
+        body.customerId,
+        body.machineSerialNumber,
+        body.modelName,
+        body.manufacturer || 'Tzmicha Machinery',
+        body.installationDate,
+        body.warrantyStartDate,
+        body.warrantyEndDate,
+        isUnderWarranty,
+        body.amcStatus,
+        body.amcStartDate || null,
+        body.amcEndDate || null,
+        body.operatingLocation || null,
+        body.notes || null,
+      ]
+    )
+
+    await logAudit(client, auth, {
+      action: 'machinery.register',
+      entityType: 'customer_machinery',
+      entityId: machine.id,
+      details: { serialNumber: body.machineSerialNumber, model: body.modelName },
+    })
+
+    return machine
+  })
+
+  sendData(res, created, 201)
+})
+
+serviceRouter.get('/machinery/:identifier/warranty-status', async (req, res) => {
+  const auth = req.auth!
+  const identifier = req.params.identifier
+
+  const status = await withRls(auth, async (client) => {
+    const machine = await one<any>(
+      client,
+      `select m.*, c.name as customer_name
+       from erp.customer_machinery m
+       join erp.customers c on c.id = m.customer_id
+       where (m.id::text = $1 or m.machine_serial_number = $1) and m.org_id = $2`,
+      [identifier, auth.orgId]
+    )
+    if (!machine) throw AppError.notFound('Customer machine not found')
+
+    const today = new Date().toISOString().split('T')[0]
+    const isWarrantyActive = Boolean(machine.warranty_end_date && machine.warranty_end_date >= today)
+    const isAmcActive = Boolean(machine.amc_status === 'active' && machine.amc_end_date && machine.amc_end_date >= today)
+    const isCovered = isWarrantyActive || isAmcActive
+    const coverageType = isWarrantyActive ? 'Standard Warranty' : isAmcActive ? 'Active AMC Contract' : 'Out of Coverage'
+
+    return {
+      machineId: machine.id,
+      serialNumber: machine.machine_serial_number,
+      customerName: machine.customer_name,
+      modelName: machine.model_name,
+      isCovered,
+      coverageType,
+      isWarrantyActive,
+      warrantyEndDate: machine.warranty_end_date,
+      isAmcActive,
+      amcEndDate: machine.amc_end_date,
+      billable: !isCovered,
+      coverageDetails: isCovered
+        ? `Service covered under ${coverageType}. Parts & labour covered per service agreement.`
+        : 'Machine warranty/AMC has lapsed. All parts, consumables, and engineering hours are chargeable.',
+    }
+  }, { readOnly: true })
+
+  sendData(res, status)
+})
+
+const renewAmcContractSchema = z.object({
+  amcStartDate: dateOnlySchema,
+  amcEndDate: dateOnlySchema,
+  contractCost: z.number().nonnegative().optional(),
+  notes: optionalText(),
+})
+
+serviceRouter.post('/machinery/:id/amc-renew', validateBody(renewAmcContractSchema), async (req, res) => {
+  const auth = req.auth!
+  const id = uuidSchema.parse(req.params.id)
+  const body = validatedBody<z.infer<typeof renewAmcContractSchema>>(req)
+
+  const updated = await withRls(auth, async (client) => {
+    const machine = await one<any>(
+      client,
+      `select id, machine_serial_number from erp.customer_machinery where id = $1 and org_id = $2 for update`,
+      [id, auth.orgId]
+    )
+    if (!machine) throw AppError.notFound('Customer machine not found')
+
+    const result = await one<any>(
+      client,
+      `update erp.customer_machinery
+       set amc_status = 'active',
+           amc_start_date = $1,
+           amc_end_date = $2,
+           notes = coalesce(notes || E'\n' || $3, notes, $3),
+           updated_at = now()
+       where id = $4 and org_id = $5
+       returning *`,
+      [body.amcStartDate, body.amcEndDate, body.notes || 'AMC Contract renewed', id, auth.orgId]
+    )
+
+    await logAudit(client, auth, {
+      action: 'machinery.amc_renew',
+      entityType: 'customer_machinery',
+      entityId: id,
+      details: { amcStartDate: body.amcStartDate, amcEndDate: body.amcEndDate },
+    })
+
+    return result
+  })
+
+  sendData(res, updated)
+})
+
+// -----------------------------------------------------------------------------
+// Spare Parts Requisition (SPR) Flow to Store
+// -----------------------------------------------------------------------------
+const createSpareRequisitionSchema = z.object({
+  serviceTicketId: z.string().trim().min(1, 'Service ticket identifier is required'),
+  technicianName: z.string().trim().min(1, 'Technician name is required'),
+  warehouseId: uuidSchema,
+  urgency: z.enum(['Low', 'Medium', 'High', 'Critical']).default('Medium'),
+  notes: optionalText(),
+  lines: z.array(
+    z.object({
+      productId: uuidSchema,
+      quantityRequested: z.number().positive('Quantity must be greater than zero'),
+    })
+  ).min(1, 'At least one spare part item is required'),
+})
+
+serviceRouter.post('/spare-parts/requisition', validateBody(createSpareRequisitionSchema), async (req, res) => {
+  const auth = req.auth!
+  const body = validatedBody<z.infer<typeof createSpareRequisitionSchema>>(req)
+
+  const result = await withRls(auth, async (client) => {
+    // Generate SPR document number
+    const requestNumber = await nextDocNumber(client, auth.orgId, 'spr')
+
+    const reqRecord = await one<any>(
+      client,
+      `insert into erp.service_spare_parts_requests (
+        org_id, request_number, service_ticket_id, technician_name, warehouse_id,
+        status, urgency, notes, requested_by
+      ) values ($1, $2, $3, $4, $5, 'pending', $6, $7, $8)
+      returning *`,
+      [
+        auth.orgId,
+        requestNumber,
+        body.serviceTicketId,
+        body.technicianName,
+        body.warehouseId,
+        body.urgency,
+        body.notes || null,
+        auth.userId,
+      ]
+    )
+
+    for (const line of body.lines) {
+      await client.query(
+        `insert into erp.service_spare_parts_lines (
+          org_id, request_id, product_id, quantity_requested, quantity_issued
+        ) values ($1, $2, $3, $4, 0)`,
+        [auth.orgId, reqRecord.id, line.productId, line.quantityRequested]
+      )
+    }
+
+    await logAudit(client, auth, {
+      action: 'spare_parts.requisition_created',
+      entityType: 'service_spare_parts_request',
+      entityId: reqRecord.id,
+      details: { requestNumber, ticketId: body.serviceTicketId, linesCount: body.lines.length },
+    })
+
+    return {
+      requisitionId: reqRecord.id,
+      requestNumber,
+      serviceTicketId: body.serviceTicketId,
+      status: reqRecord.status,
+      warehouseId: body.warehouseId,
+      linesCount: body.lines.length,
+    }
+  })
+
+  sendData(res, result, 201)
+})
+
+serviceRouter.get('/spare-parts/requests', async (req, res) => {
+  const auth = req.auth!
+  const requests = await withRls(auth, async (client) => {
+    const sql = `
+      select 
+        r.*,
+        w.name as warehouse_name,
+        u.name as requested_by_name,
+        coalesce(
+          (
+            select jsonb_agg(
+              jsonb_build_object(
+                'id', l.id,
+                'productId', l.product_id,
+                'productName', p.name,
+                'productSku', p.sku,
+                'quantityRequested', l.quantity_requested,
+                'quantityIssued', l.quantity_issued,
+                'binLocation', l.bin_location,
+                'batchNumber', l.batch_number
+              ) order by l.created_at asc
+            )
+            from erp.service_spare_parts_lines l
+            join erp.products p on p.id = l.product_id
+            where l.request_id = r.id
+          ),
+          '[]'::jsonb
+        ) as lines
+      from erp.service_spare_parts_requests r
+      left join erp.warehouses w on w.id = r.warehouse_id
+      left join erp.users u on u.id = r.requested_by
+      where r.org_id = $1
+      order by r.created_at desc limit 100
+    `
+    return many(client, sql, [auth.orgId])
+  }, { readOnly: true })
+
+  sendData(res, requests)
+})
+
+// -----------------------------------------------------------------------------
+// Service Ticket Refund Request (RFD)
+// -----------------------------------------------------------------------------
+const createRefundRequestSchema = z.object({
+  customerId: uuidSchema,
+  invoiceId: uuidSchema.optional(),
+  refundAmount: z.number().positive('Refund amount must be greater than zero'),
+  reason: z.string().trim().min(5, 'A clear reason for the refund is required'),
+  idempotencyKey: z.string().optional(),
+})
+
+serviceRouter.post('/tickets/:ticketId/refund-request', validateBody(createRefundRequestSchema), async (req, res) => {
+  const auth = req.auth!
+  const ticketId = req.params.ticketId
+  const body = validatedBody<z.infer<typeof createRefundRequestSchema>>(req)
+  const idemp = body.idempotencyKey || `rfd-idemp-${ticketId}-${Date.now()}`
+
+  const result = await withRls(auth, async (client) => {
+    const refundNumber = await nextDocNumber(client, auth.orgId, 'rfd')
+
+    // Create approval request if amount >= threshold (50,000)
+    let approvalReqId: string | null = null
+    const needsApproval = body.refundAmount >= 50000.00
+
+    if (needsApproval) {
+      const appr = await one<any>(
+        client,
+        `insert into erp.approval_requests (
+          org_id, entity_type, entity_id, title, requested_by, status
+        ) values ($1, 'customer_refund', gen_random_uuid(), $2, $3, 'Pending')
+        returning id`,
+        [
+          auth.orgId,
+          `Customer Refund ${refundNumber} for Service Ticket ${ticketId} (₹${body.refundAmount})`,
+          auth.userId,
+        ]
+      )
+      approvalReqId = appr?.id || null
+    }
+
+    const refund = await one<any>(
+      client,
+      `insert into erp.customer_refunds (
+        org_id, refund_number, customer_id, invoice_id,
+        reason, amount, status
+      ) values ($1, $2, $3, $4, $5, $6, $7)
+      returning *`,
+      [
+        auth.orgId,
+        refundNumber,
+        body.customerId,
+        body.invoiceId || null,
+        body.reason,
+        body.refundAmount,
+        needsApproval ? 'pending_review' : 'approved',
+      ]
+    )
+
+    await logAudit(client, auth, {
+      action: 'service.refund_requested',
+      entityType: 'customer_refund',
+      entityId: refund.id,
+      details: { refundNumber, ticketId, refundAmount: body.refundAmount, needsApproval },
+    })
+
+    return {
+      refundId: refund.id,
+      refundNumber,
+      serviceTicketId: ticketId,
+      refundAmount: body.refundAmount,
+      status: refund.status,
+      approvalRequestId: approvalReqId,
+    }
+  })
+
+  sendData(res, result, 201)
 })

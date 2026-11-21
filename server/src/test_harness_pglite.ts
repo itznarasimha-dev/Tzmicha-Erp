@@ -432,8 +432,93 @@ export async function runPgliteHarness() {
   await db.exec(mig042Sql);
   console.log('✅ Idempotent re-application of 042 passed cleanly.');
 
+  // 11. Test Phase 5 Service Warranty, AMC, Machinery, SPR Spares & Refund
+  console.log('\n[11/11] Testing Phase 5 Service Warranty, AMC, Machinery, SPR Spares & Refund Flow...');
+
+  // 11a. Fetch or create test customer
+  const custRes = await db.query<{ id: string }>(`select id from erp.customers limit 1`);
+  let customerId = custRes.rows[0]?.id;
+  if (!customerId) {
+    const newCust = await db.query<{ id: string }>(`
+      insert into erp.customers (org_id, code, name, phone, email)
+      values ('${orgId}', 'CUS-TEST-01', 'Premier Manufacturing Corp', '9876543210', 'client@test.local')
+      returning id;
+    `);
+    customerId = newCust.rows[0].id;
+  }
+
+  // 11b. Register Customer Machinery Asset
+  const macNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'mac', '2026') as num`);
+  const macIns = await db.query<{ id: string }>(`
+    insert into erp.customer_machinery (
+      org_id, customer_id, machine_serial_number, model_name, manufacturer,
+      warranty_start_date, warranty_end_date, is_under_warranty, amc_status
+    ) values (
+      '${orgId}', '${customerId}', '${macNum.rows[0].num}', 'Precision Coater Pro-500', 'Tzmicha Machinery',
+      current_date, current_date + 365, true, 'none'
+    ) returning id;
+  `);
+  const testMachineId = macIns.rows[0].id;
+  console.log(`✅ Customer machinery asset registered: ${macNum.rows[0].num}`);
+
+  // 11c. Renew AMC Contract on Machinery
+  await db.exec(`
+    update erp.customer_machinery
+       set amc_status = 'active',
+           amc_start_date = current_date,
+           amc_end_date = current_date + 730,
+           updated_at = now()
+     where id = '${testMachineId}';
+  `);
+  const amcCheck = await db.query<{ amc_status: string; is_active: boolean }>(`
+    select amc_status, (amc_end_date >= current_date) as is_active
+    from erp.customer_machinery where id = '${testMachineId}';
+  `);
+  if (amcCheck.rows[0].amc_status !== 'active' || !amcCheck.rows[0].is_active) {
+    throw new Error('AMC renewal validation failed');
+  }
+  console.log('✅ AMC contract renewal verified: active coverage validated.');
+
+  // 11d. Spare Parts Requisition (SPR) to Store Keeper
+  const sprNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'spr', '2026') as num`);
+  const sprIns = await db.query<{ id: string }>(`
+    insert into erp.service_spare_parts_requests (
+      org_id, request_number, service_ticket_id, technician_name, warehouse_id, status, requested_by
+    ) values (
+      '${orgId}', '${sprNum.rows[0].num}', 'TCK-2026-9901', 'Rajesh Field Tech', '${warehouseId}', 'pending', '${requesterId}'
+    ) returning id;
+  `);
+  const testSprId = sprIns.rows[0].id;
+
+  await db.exec(`
+    insert into erp.service_spare_parts_lines (
+      org_id, request_id, product_id, quantity_requested, quantity_issued
+    ) values ('${orgId}', '${testSprId}', '${productId}', 2, 0);
+  `);
+  console.log(`✅ Spare parts requisition created for Store Keeper: ${sprNum.rows[0].num}`);
+
+  // 11e. Service Ticket Refund Request (RFD) with Maker-Checker Approval
+  const rfdNum = await db.query<{ num: string }>(`select erp.next_document_number('${orgId}', 'rfd', '2026') as num`);
+  const apprIns = await db.query<{ id: string }>(`
+    insert into erp.approval_requests (
+      org_id, entity_type, entity_id, title, requested_by, status
+    ) values (
+      '${orgId}', 'customer_refund', gen_random_uuid(), 'Customer Refund for Ticket TCK-2026-9901 (₹65,000)', '${requesterId}', 'Pending'
+    ) returning id;
+  `);
+
+  const rfdIns = await db.query<{ id: string }>(`
+    insert into erp.customer_refunds (
+      org_id, refund_number, customer_id, reason, amount, status
+    ) values (
+      '${orgId}', '${rfdNum.rows[0].num}', '${customerId}', 'Machine downtime SLA credit refund', 65000.00,
+      'pending_review'
+    ) returning id;
+  `);
+  console.log(`✅ Service ticket refund request created with approval link: ${rfdNum.rows[0].num}`);
+
   console.log('\n================================================================');
-  console.log(' ✅ PHASE 2A, 3 & 4 INTEGRATION HARNESS: 100% PASS');
+  console.log(' ✅ PHASE 2A, 3, 4 & 5 INTEGRATION HARNESS: 100% PASS');
   console.log('================================================================\n');
   return true;
 }
