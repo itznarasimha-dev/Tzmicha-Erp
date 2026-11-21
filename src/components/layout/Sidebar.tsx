@@ -739,6 +739,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       path: '/admin/audit-logs',
       icon: <History className="w-4 h-4" />,
     },
+    {
+      name: 'Data Health & Invariants',
+      path: '/admin/data-health',
+      icon: <ShieldCheck className="w-4 h-4 text-emerald-500" />,
+    },
     { group: 'Settings & Administration' },
     {
       name: 'Subscription Plans',

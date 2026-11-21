@@ -31,6 +31,7 @@ import { AdminOrganizationsOverview } from './features/admin/AdminOrganizationsO
 import { SubscriptionBillingView } from './features/admin/SubscriptionBillingView';
 import { AdminAttendanceLeaveView } from './features/admin/AdminAttendanceLeaveView';
 import { AdminInvoicesView } from './features/admin/AdminInvoicesView';
+import { AdminDataHealthView } from './features/admin/AdminDataHealthView';
 import { CustomersDirectoryView } from './features/shared/CustomersDirectoryView';
 import { FinanceComingSoonView } from './features/shared/FinanceComingSoonView';
 import { ServicePortalLayout } from './features/service/ServicePortalLayout';
@@ -326,6 +327,9 @@ export const App: React.FC = () => {
           <Route path="admin/activity" element={<AllRolesActivityTracking />} />
           <Route path="admin/activity-tracking" element={<Navigate to="/admin/activity" replace />} />
           <Route path="activity" element={<Navigate to="/admin/activity" replace />} />
+          <Route path="admin/data-health" element={<RoleGuard allowedRoles={['admin']}><AdminDataHealthView /></RoleGuard>} />
+          <Route path="admin/health" element={<Navigate to="/admin/data-health" replace />} />
+          <Route path="data-health" element={<Navigate to="/admin/data-health" replace />} />
           <Route path="admin/audit-logs" element={<RoleGuard allowedRoles={['admin']}><AuditLogsView /></RoleGuard>} />
           <Route path="admin/subscription" element={<RoleGuard allowedRoles={['admin']}><SubscriptionBillingView /></RoleGuard>} />
           <Route path="subscription" element={<Navigate to="/admin/subscription" replace />} />

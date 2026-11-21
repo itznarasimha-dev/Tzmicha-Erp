@@ -100,4 +100,15 @@ This document records all architectural, database, security, and operational dec
 - **Reason**: Balances strict food/perishable shelf-life safety with the flexible non-expiry reality of industrial coatings and chemicals, avoiding arbitrary dispatch blocks.
 - **Alternative Considered**: Uniform FEFO across all products was rejected because industrial coatings with nominal shelf dates would block dispatches of sound inventory.
 
+---
+
+### DEC-013: Admin Operational Oversight Parity & Automated Data Health Engine
+- **Decision**:
+  1. Unified Metric Dictionary (`docs/METRIC_DICTIONARY.md`): Defined one canonical SQL formula and source table for every KPI across Finance, Store Keeper, Sales, Marketing, Service, and HR, guaranteeing 100% parity between department views and Executive Oversight.
+  2. Admin Oversight Endpoints (`/api/admin/oversight/:role`): Serves live, non-cached queries matching exact department figures.
+  3. Continuous Data Health Engine (`/api/admin/data-health` and `<AdminDataHealthView />`): Scans database ledgers for 6 critical integrity invariants (orphan invoices, credit-hold reservation breaches, unanchored stock ledger entries, negative/over-reserved batches, unreferenced disbursements, and 3-way match variances).
+- **Reason**: Eliminates discrepancies where executive figures diverge from department views and provides real-time detection of data corruption.
+- **Alternative Considered**: Asynchronous nightly aggregation was rejected because real-time operational decisions require up-to-the-minute consistency across roles.
+
+
 

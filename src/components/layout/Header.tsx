@@ -178,6 +178,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (pathname.startsWith('/admin/targets')) return { section: 'Governance', title: 'Quota & Targets' };
     if (pathname.startsWith('/admin/activity')) return { section: 'Governance', title: 'All Roles Activity' };
     if (pathname.startsWith('/admin/audit-logs')) return { section: 'Security', title: 'System Audit Logs' };
+    if (pathname.startsWith('/admin/data-health')) return { section: 'Security', title: 'Data Health & Invariant Scans' };
     if (pathname.startsWith('/admin/subscription')) return { section: 'Settings', title: 'Subscription & Plan Recharge' };
     if (pathname.startsWith('/sales')) return { section: 'Portal', title: 'Field Sales Workspace' };
     if (pathname.startsWith('/store-manager') || pathname.startsWith('/store')) return { section: 'Portal', title: 'Store Keeper Hub' };
