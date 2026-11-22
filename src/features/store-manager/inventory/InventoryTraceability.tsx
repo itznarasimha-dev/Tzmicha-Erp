@@ -16,6 +16,7 @@ import { ProductTraceabilityTab } from './tabs/ProductTraceabilityTab';
 import { BarcodeLookupTab } from './tabs/BarcodeLookupTab';
 import { MovementHistoryTab } from './tabs/MovementHistoryTab';
 import { StockAlertsTab } from './tabs/StockAlertsTab';
+import { useErpStore } from '../../../store/useErpStore';
 
 interface InventoryTraceabilityProps {
   onMobileMenuOpen: () => void;
@@ -23,6 +24,12 @@ interface InventoryTraceabilityProps {
 
 export function InventoryTraceability({ onMobileMenuOpen }: InventoryTraceabilityProps) {
   const navigate = useNavigate();
+  const storeWarehouses = useErpStore((s) => s.warehouses) || [];
+  const warehousesList = [
+    { id: 'ALL', name: 'All Assigned Warehouses' },
+    ...storeWarehouses.map((w: any) => ({ id: w.id, name: w.name })),
+  ];
+
   const [activeTab, setActiveTab] = useState<InventoryTab>('stock');
   const [filters, setFilters] = useState<InventoryFilters>({
     warehouseId: 'ALL',
@@ -100,10 +107,9 @@ export function InventoryTraceability({ onMobileMenuOpen }: InventoryTraceabilit
                 id="inv-warehouse-select"
                 aria-label="Select warehouse"
               >
-                <option value="ALL">All Warehouses</option>
-                <option value="WH-001">Main Production Warehouse</option>
-                <option value="WH-002">Finished Goods Store</option>
-                <option value="WH-003">Raw Materials Store</option>
+                {warehousesList.map((w) => (
+                  <option key={w.id} value={w.id}>{w.name}</option>
+                ))}
               </select>
             </div>
 

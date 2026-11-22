@@ -89,7 +89,7 @@ export function StoreManagerOverview({ onMobileMenuOpen }: { onMobileMenuOpen?: 
   const defaultDepot =
     isStorekeeper && currentUser?.assignedWarehouseIds && currentUser.assignedWarehouseIds.length > 0
       ? currentUser.assignedWarehouseIds[0]
-      : 'wh-north-01';
+      : (warehouses[0]?.id || 'all');
 
   const [selectedDepot, setSelectedDepot] = useState<string>(defaultDepot);
   const [activeOperationalTab, setActiveOperationalTab] = useState<'dispatches' | 'inbound_pos' | 'batches'>('dispatches');

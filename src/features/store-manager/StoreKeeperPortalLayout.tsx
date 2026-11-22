@@ -84,7 +84,7 @@ export const StoreKeeperPortalLayout: React.FC = () => {
       label: 'Receiving Centre',
       path: '/store-manager/receiving',
       icon: PackageCheck,
-      badge: receivingDiscrepancies.length > 0 ? `${receivingDiscrepancies.length} QC` : '7 Due',
+      badge: receivingDiscrepancies.length > 0 ? `${receivingDiscrepancies.length} QC` : undefined,
       badgeVariant: 'warning',
     },
     {
@@ -92,7 +92,7 @@ export const StoreKeeperPortalLayout: React.FC = () => {
       label: 'Inventory & Traceability',
       path: '/store-manager/inventory',
       icon: Boxes,
-      badge: `${batches.length} Lots`,
+      badge: batches.length > 0 ? `${batches.length} Lots` : undefined,
       badgeVariant: 'warning',
     },
     {
@@ -100,7 +100,7 @@ export const StoreKeeperPortalLayout: React.FC = () => {
       label: 'Production Materials',
       path: '/store-manager/production-materials',
       icon: Layers,
-      badge: '4 BOM',
+      badge: undefined,
       badgeVariant: 'neutral',
     },
     {
@@ -108,7 +108,7 @@ export const StoreKeeperPortalLayout: React.FC = () => {
       label: 'Finished Goods & QC',
       path: '/store-manager/finished-goods',
       icon: ShieldCheck,
-      badge: '3 QC',
+      badge: undefined,
       badgeVariant: 'purple',
     },
     {
@@ -116,7 +116,7 @@ export const StoreKeeperPortalLayout: React.FC = () => {
       label: 'Transfers & Count',
       path: '/store-manager/transfers',
       icon: ArrowRightLeft,
-      badge: '3 Transit',
+      badge: undefined,
       badgeVariant: 'neutral',
     },
     {
@@ -124,7 +124,7 @@ export const StoreKeeperPortalLayout: React.FC = () => {
       label: 'Fulfilment & Returns',
       path: '/store-manager/sales-fulfilment',
       icon: Truck,
-      badge: `${customerDispatches.length || 9} Orders`,
+      badge: customerDispatches.length > 0 ? `${customerDispatches.length} Orders` : undefined,
       badgeVariant: 'critical',
     },
     {
@@ -132,7 +132,7 @@ export const StoreKeeperPortalLayout: React.FC = () => {
       label: 'Tasks & Reports',
       path: '/store-manager/tasks',
       icon: ClipboardList,
-      badge: '7 Tasks',
+      badge: undefined,
       badgeVariant: 'neutral',
     },
     {
