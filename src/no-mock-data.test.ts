@@ -25,12 +25,16 @@ function findSourceFiles(dir: string): string[] {
 
 describe('Phase 3 Rule: Zero Mock Data Imports in Production UI Components and Pages', () => {
   it('enforces that no production page, modal, view, or chart imports mock-data or mockData', { timeout: 30000 }, () => {
-    const featureFiles = findSourceFiles(path.resolve(process.cwd(), 'src/features'))
-    expect(featureFiles.length).toBeGreaterThan(100)
+    const allFiles = [
+      ...findSourceFiles(path.resolve(process.cwd(), 'src/features')),
+      ...findSourceFiles(path.resolve(process.cwd(), 'src/components')),
+      ...findSourceFiles(path.resolve(process.cwd(), 'src/services')),
+    ]
+    expect(allFiles.length).toBeGreaterThan(150)
 
     const violations: Array<{ file: string; line: number; text: string }> = []
 
-    for (const file of featureFiles) {
+    for (const file of allFiles) {
       // Exclude Context definitions which handle offline demo fallbacks
       const normalizedPath = file.replace(/\\/g, '/')
       if (normalizedPath.endsWith('/context/SalesContext.jsx')) continue
