@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { SignInPage } from './features/shared/SignInPage';
 import { RegisterOrganizationPage } from './features/shared/RegisterOrganizationPage';
+import { VerifyEmailPage } from './features/shared/VerifyEmailPage';
 import { AccessDeniedPage } from './features/shared/AccessDeniedPage';
 
 // Admin Views (Core Production Module)
@@ -135,6 +136,7 @@ export const App: React.FC = () => {
         <Route path="/register-team" element={<RegisterOrganizationPage />} />
         <Route path="/create-organization" element={<RegisterOrganizationPage />} />
         <Route path="/create-team" element={<RegisterOrganizationPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/access-denied" element={<AccessDeniedPage />} />
 
         {/* Authenticated Application Shell (All Roles: Admin, Sales, Store Keeper, Marketing, Finance, Service, HR) */}

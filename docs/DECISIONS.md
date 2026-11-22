@@ -112,3 +112,42 @@ This document records all architectural, database, security, and operational dec
 
 
 
+
+---
+
+### DEC-014: Data-Driven Subscription Plan Tiers & Resource Quota Schema
+- **Decision**: Established `erp.subscription_plans` with 3 core tiers:
+  1. **Standard**: 10 active personnel seats, 2 warehouse hubs, 5 regional territories, 25 GB storage, 10,000 daily API calls.
+  2. **Professional**: 50 active personnel seats, 10 warehouse hubs, 25 regional territories, 100 GB storage, 100,000 daily API calls.
+  3. **Enterprise**: 999,999 active personnel seats, 999,999 warehouse hubs, 999,999 regional territories, 10,000 GB storage, 10,000,000 daily API calls.
+  All limits are strictly enforced on the server (`enforceUserLimit`, `enforceWarehouseLimit`, `enforceRegionLimit`, `enforceApiQuota`).
+- **Reason**: Decouples plan parameters from code into a relational table, enabling runtime upgrades, dynamic quota adjustments, and multi-tenant billing enforcement without application redeployments.
+- **Alternative Considered**: Hardcoding limits in application middleware was rejected because enterprise contracts frequently customize user counts and API burst quotas.
+
+---
+
+### DEC-015: Atomic Multi-Tenant Organization Provisioning Stored Procedure
+- **Decision**: Implemented `erp.provision_organization(...)` as a single, all-or-nothing transactional database function that provisions:
+  1. Dedicated tenant organization in `erp.organizations` with unique `team_id`, plan, and `status = 'pending_verification'`.
+  2. Standard enterprise roles (`admin`, `sales`, `store_manager`, `marketing`, `finance`, `service`, `hr`) in `erp.roles`.
+  3. Standard enterprise departments (`Executive Management`, `Sales & Business Development`, `Warehouse & Logistics`, `Field Marketing`, `Finance & Accounts`, `Field Service & Maintenance`, `Human Resources`) in `erp.departments`.
+  4. Isolated document sequences initialized to 1 for all 11 core document types (`SO`, `PO`, `INV`, `GRN`, `PAY`, `CRN`, `ADJ`, `EXP`, `WRO`, `JRN`, `DIS`).
+  5. Configurable approval limits initialized in report-only mode.
+  6. Primary executive administrator account with salted password hash and user security profile.
+  7. Company profile shell and email verification security token in `erp.organization_invitations`.
+- **Reason**: Guarantees zero partial provisioning states. If any constraint fails (e.g. duplicate team ID, duplicate email), PostgreSQL rolls back the entire transaction cleanly.
+- **Alternative Considered**: Multi-step application-level provisioning was rejected because network drops or server restarts between steps produce broken or orphaned tenant records.
+
+---
+
+### DEC-016: Active Seat Accounting and Depleted Seat Recycling
+- **Decision**: Personnel seat consumption counts users with `status IN ('active', 'invited')`. Deactivated, suspended, or archived users (`status IN ('inactive', 'suspended', 'terminated')`) do not consume a seat quota. Deactivating an employee immediately recycles the seat for re-allocation.
+- **Reason**: Enterprises routinely offboard seasonal or departing staff; billing must reflect active authorized personnel rather than cumulative historical records.
+- **Alternative Considered**: Counting all historical rows in `erp.users` was rejected because it penalizes organizations for normal staff turnover.
+
+---
+
+### DEC-017: Tenant Suspension Lifecycle & Cryptographic Compliance Preservation
+- **Decision**: Suspended organizations (`status = 'suspended'`) are blocked at authentication (`403 organization_suspended`) across all APIs and web sessions, providing the suspended reason to administrators. Operational records, posted ledgers, and audit logs are immutably preserved in the database to satisfy statutory compliance, tax audits, and seamless reactivation upon billing settlement.
+- **Reason**: Commercial ERP compliance mandates preserving audit trails and financial ledgers; hard deletion on non-payment or contractual dispute is strictly prohibited by accounting standards.
+- **Alternative Considered**: Cascade deleting tenant data upon suspension was rejected as a catastrophic regulatory violation.

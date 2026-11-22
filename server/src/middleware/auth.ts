@@ -4,6 +4,7 @@ import { getConfig } from '../config.js'
 import { queryAsOwner } from '../db/pool.js'
 import { AppError } from '../errors.js'
 import { logger } from '../logger.js'
+import { enforceApiQuota } from './api-quota.js'
 
 export interface AuthContext {
   authUserId: string
@@ -43,6 +44,8 @@ interface IdentityRow {
   org_currency: string
   org_timezone: string
   org_active: boolean
+  org_status?: string
+  org_suspended_reason?: string | null
   hr_employee_id: string | null
   warehouse_id: string | null
   permissions: string[] | null
@@ -134,6 +137,8 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
         o.currency as org_currency,
         o.timezone as org_timezone,
         o.is_active as org_active,
+        coalesce(o.status, 'active') as org_status,
+        o.suspended_reason as org_suspended_reason,
         e.id    as hr_employee_id,
         coalesce(array(
           select rp.permission_code
@@ -163,8 +168,16 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
     throw new AppError(403, 'forbidden', `Your ERP account is ${row.status}.`)
   }
 
-  if (!row.org_active) {
-    throw new AppError(403, 'forbidden', 'This organization is inactive.')
+  if (row.org_status === 'suspended') {
+    throw new AppError(
+      403,
+      'organization_suspended',
+      `This organization has been suspended by the platform administrator.${row.org_suspended_reason ? ` Reason: ${row.org_suspended_reason}` : ''} Please contact support.`,
+    )
+  }
+
+  if (row.org_status === 'archived' || !row.org_active) {
+    throw new AppError(403, 'forbidden', 'This organization is no longer active.')
   }
 
   const context: AuthContext = {
@@ -203,7 +216,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   if (!authUserId) throw AppError.unauthorized('Access token is missing a subject')
 
   req.auth = await loadIdentity(authUserId)
-  next()
+  await enforceApiQuota(req, _res, next)
 }
 
 export function hasPermission(context: AuthContext, permission: string): boolean {

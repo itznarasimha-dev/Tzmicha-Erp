@@ -93,3 +93,5 @@ Sample generated codes: [
 - **043 Rollback**: [supabase/migrations/043_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/043_rollback.sql)
 - **044 Migration**: [supabase/migrations/044_product_expiry_fefo_rules.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/044_product_expiry_fefo_rules.sql)
 - **044 Rollback**: [supabase/migrations/044_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/044_rollback.sql)
+- **045 Migration**: [supabase/migrations/045_plans_organization_provisioning_and_limits.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/045_plans_organization_provisioning_and_limits.sql)
+- **045 Rollback**: [supabase/migrations/045_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/045_rollback.sql)

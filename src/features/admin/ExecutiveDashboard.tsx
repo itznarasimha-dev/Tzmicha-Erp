@@ -29,6 +29,8 @@ import {
   MapPin,
 } from 'lucide-react';
 
+import { SetupWizardBanner } from './components/SetupWizardBanner';
+
 export const ExecutiveDashboard: React.FC = () => {
   const navigate = useNavigate();
   const {
@@ -191,6 +193,9 @@ export const ExecutiveDashboard: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* ─── ONBOARDING & SETUP PROGRESS CHECKLIST ─── */}
+      <SetupWizardBanner />
 
       {/* ─── ROW 1: 4 KEY ADMIN METRIC CARDS ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">

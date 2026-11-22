@@ -10,6 +10,7 @@ import {
 import { authenticate } from '../../middleware/auth.js'
 import { optionalText, optionalUuid, uuidSchema } from '../../lib/validation.js'
 import { exceptionsRouter } from '../finance/exceptions.js'
+import { enforceUserLimit, enforceWarehouseLimit, enforceRegionLimit, getPlanUsageReport } from '../../lib/plan-limits.js'
 
 export const adminRouter = Router()
 
@@ -186,6 +187,8 @@ adminRouter.post('/warehouses', validateBody(createWarehouseSchema), async (req,
   const body = validatedBody<z.infer<typeof createWarehouseSchema>>(req)
 
   const created = await withRls(auth, async (client) => {
+    await enforceWarehouseLimit(client, auth.orgId)
+
     const wh = await one(
       client,
       `insert into erp.warehouses (
@@ -226,6 +229,71 @@ adminRouter.get('/users', async (req, res) => {
   sendData(res, users)
 })
 
+const createUserSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email(),
+  roleCode: z.string().trim().default('sales'),
+  warehouseId: optionalUuid,
+  phone: optionalText(25),
+})
+
+adminRouter.post('/users', validateBody(createUserSchema), async (req, res) => {
+  assertAdmin(req)
+  const auth = req.auth!
+  const body = validatedBody<z.infer<typeof createUserSchema>>(req)
+
+  const created = await withRls(auth, async (client) => {
+    // Enforce active + invited user seat limit with row lock
+    await enforceUserLimit(client, auth.orgId)
+
+    const existing = await one<{ id: string }>(
+      client,
+      `select id from erp.users where lower(email) = lower($1) and org_id = $2`,
+      [body.email, auth.orgId]
+    )
+    if (existing) {
+      throw AppError.conflict('A user with this email already exists in your organization.')
+    }
+
+    const role = await one<{ id: string }>(
+      client,
+      `select id from erp.roles where code = $1 and org_id = $2`,
+      [body.roleCode, auth.orgId]
+    )
+    const roleId = role?.id || null
+    const empCode = `EMP-${Math.floor(1000 + Math.random() * 9000)}`
+
+    const user = await one<any>(
+      client,
+      `insert into erp.users (
+        org_id, name, email, role, role_id, warehouse_id, phone, employee_code, status
+      ) values ($1, $2, $3, $4, $5, $6, $7, $8, 'active')
+      returning id, name, email, role, status, employee_code`,
+      [
+        auth.orgId,
+        body.name,
+        body.email.toLowerCase(),
+        body.roleCode,
+        roleId,
+        body.warehouseId || null,
+        body.phone || null,
+        empCode,
+      ]
+    )
+
+    await client.query(
+      `insert into erp.user_security_profiles (user_id, org_id, mfa_enabled, must_change_password)
+       values ($1, $2, false, false) on conflict do nothing`,
+      [user.id, auth.orgId]
+    )
+
+    await audit(client, 'user.create', 'user', user.id, `Created user ${user.name} (${user.email})`)
+    return user
+  })
+
+  sendData(res, created, 201)
+})
+
 const updateUserSchema = z.object({
   warehouseId: optionalUuid,
   status: z.enum(['active', 'inactive', 'suspended']).optional(),
@@ -238,6 +306,11 @@ adminRouter.patch('/users/:id', validateBody(updateUserSchema), async (req, res)
   const body = validatedBody<z.infer<typeof updateUserSchema>>(req)
 
   const updated = await withRls(auth, async (client) => {
+    if (body.status === 'active') {
+      // Re-activating a user counts towards seat limit
+      await enforceUserLimit(client, auth.orgId)
+    }
+
     const user = await one(
       client,
       `update erp.users
@@ -255,6 +328,145 @@ adminRouter.patch('/users/:id', validateBody(updateUserSchema), async (req, res)
   })
 
   sendData(res, updated)
+})
+
+// -----------------------------------------------------------------------------
+// Territories & Regions Management
+// -----------------------------------------------------------------------------
+adminRouter.get('/regions', async (req, res) => {
+  assertAdmin(req)
+  const auth = req.auth!
+
+  const regions = await withRls(auth, async (client) => {
+    return many(
+      client,
+      `select r.*, u.name as manager_name
+       from erp.regions r
+       left join erp.users u on u.id = r.manager_user_id
+       where r.org_id = $1
+       order by r.name asc`,
+      [auth.orgId]
+    )
+  }, { readOnly: true })
+
+  sendData(res, regions)
+})
+
+const createRegionSchema = z.object({
+  code: z.string().min(2).max(20),
+  name: z.string().min(2).max(100),
+  managerUserId: optionalUuid,
+  parentRegionId: optionalUuid,
+  isActive: z.boolean().default(true),
+})
+
+adminRouter.post('/regions', validateBody(createRegionSchema), async (req, res) => {
+  assertAdmin(req)
+  const auth = req.auth!
+  const body = validatedBody<z.infer<typeof createRegionSchema>>(req)
+
+  const created = await withRls(auth, async (client) => {
+    await enforceRegionLimit(client, auth.orgId)
+
+    const region = await one(
+      client,
+      `insert into erp.regions (
+        org_id, code, name, manager_user_id, parent_region_id, is_active
+      ) values ($1, $2, $3, $4, $5, $6)
+      returning *`,
+      [auth.orgId, body.code, body.name, body.managerUserId || null, body.parentRegionId || null, body.isActive]
+    )
+
+    await audit(client, 'region.create', 'region', (region as any).id, `Created territory/region ${body.code}`)
+    return region
+  })
+
+  sendData(res, created, 201)
+})
+
+const updateRegionSchema = z.object({
+  name: z.string().min(2).max(100).optional(),
+  managerUserId: optionalUuid,
+  isActive: z.boolean().optional(),
+})
+
+adminRouter.patch('/regions/:id', validateBody(updateRegionSchema), async (req, res) => {
+  assertAdmin(req)
+  const auth = req.auth!
+  const id = uuidSchema.parse(req.params.id)
+  const body = validatedBody<z.infer<typeof updateRegionSchema>>(req)
+
+  const updated = await withRls(auth, async (client) => {
+    if (body.isActive === true) {
+      // Re-activating a region counts towards the region limit
+      await enforceRegionLimit(client, auth.orgId)
+    }
+
+    const region = await one(
+      client,
+      `update erp.regions
+       set name = coalesce($1, name),
+           manager_user_id = coalesce($2, manager_user_id),
+           is_active = coalesce($3, is_active),
+           updated_at = now()
+       where id = $4 and org_id = $5
+       returning *`,
+      [body.name || null, body.managerUserId || null, body.isActive, id, auth.orgId]
+    )
+    if (!region) throw AppError.notFound('Region not found')
+
+    await audit(client, 'region.update', 'region', id, `Updated region ${id}`)
+    return region
+  })
+
+  sendData(res, updated)
+})
+
+// -----------------------------------------------------------------------------
+// Subscription Plan Limits & Usage Meters
+// -----------------------------------------------------------------------------
+adminRouter.get('/subscription/usage', async (req, res) => {
+  assertAdmin(req)
+  const auth = req.auth!
+
+  const report = await withRls(auth, async (client) => {
+    return getPlanUsageReport(client, auth.orgId)
+  }, { readOnly: true })
+
+  sendData(res, report)
+})
+
+const upgradeReqSchema = z.object({
+  targetPlan: z.enum(['Standard', 'Professional', 'Enterprise']),
+  reason: optionalText(500),
+})
+
+adminRouter.post('/subscription/upgrade-request', validateBody(upgradeReqSchema), async (req, res) => {
+  assertAdmin(req)
+  const auth = req.auth!
+  const body = validatedBody<z.infer<typeof upgradeReqSchema>>(req)
+
+  const created = await withRls(auth, async (client) => {
+    const current = await one<{ plan_code: string }>(
+      client,
+      `select plan_code from erp.organizations where id = $1`,
+      [auth.orgId]
+    )
+
+    const reqRecord = await one<any>(
+      client,
+      `insert into erp.plan_change_requests (
+        org_id, requested_by, from_plan, to_plan, reason
+      ) values ($1, $2, $3, $4, $5)
+      returning *`,
+      [auth.orgId, auth.userId, current?.plan_code || 'Standard', body.targetPlan, body.reason || null]
+    )
+
+    await audit(client, 'subscription.upgrade_requested', 'plan_change_request', reqRecord.id, `Upgrade request to ${body.targetPlan} submitted`)
+    return reqRecord
+  })
+
+  sendData(res, created, 201)
 })
 
 // -----------------------------------------------------------------------------

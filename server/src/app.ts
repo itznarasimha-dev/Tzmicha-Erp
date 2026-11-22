@@ -18,6 +18,8 @@ import { financeRouter } from './routes/finance/index.js'
 import { notificationsRouter } from './routes/notifications.js'
 import { storeRouter } from './routes/store/index.js'
 import { adminRouter } from './routes/admin/index.js'
+import { authRouter } from './routes/auth/index.js'
+import { platformRouter } from './routes/platform/index.js'
 
 export function createApp() {
   const config = getConfig()
@@ -117,6 +119,8 @@ export function createApp() {
   app.use(`${config.API_PREFIX}/approvals`, approvalsRouter)
   app.use(`${config.API_PREFIX}/store`, storeRouter)
   app.use(`${config.API_PREFIX}/admin`, adminRouter)
+  app.use(`${config.API_PREFIX}/auth`, authRouter)
+  app.use(`${config.API_PREFIX}/platform`, platformRouter)
 
   app.use(notFoundHandler)
   app.use(errorHandler)

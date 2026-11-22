@@ -211,11 +211,11 @@ export const AdminDataHealthView: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-3">
                       {check.count === 0 ? (
-                        <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">
+                        <Badge variant="success" className="text-emerald-700 bg-emerald-50 border-emerald-200">
                           0 Violations (Clean)
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className={check.severity === 'critical' ? 'text-red-700 bg-red-50 border-red-200' : 'text-amber-700 bg-amber-50 border-amber-200'}>
+                        <Badge variant={check.severity === 'critical' ? 'danger' : 'warning'} className={check.severity === 'critical' ? 'text-red-700 bg-red-50 border-red-200' : 'text-amber-700 bg-amber-50 border-amber-200'}>
                           {check.count} Anomaly Detected
                         </Badge>
                       )}
@@ -240,7 +240,7 @@ export const AdminDataHealthView: React.FC = () => {
               <h3 className="font-semibold text-neutral-900 flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-emerald-600" /> Finance Oversight
               </h3>
-              <Badge variant="outline">1:1 Parity</Badge>
+              <Badge variant="neutral">1:1 Parity</Badge>
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">
@@ -268,7 +268,7 @@ export const AdminDataHealthView: React.FC = () => {
               <h3 className="font-semibold text-neutral-900 flex items-center gap-2">
                 <Package className="h-4 w-4 text-blue-600" /> Store Keeper Oversight
               </h3>
-              <Badge variant="outline">1:1 Parity</Badge>
+              <Badge variant="neutral">1:1 Parity</Badge>
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">
@@ -296,7 +296,7 @@ export const AdminDataHealthView: React.FC = () => {
               <h3 className="font-semibold text-neutral-900 flex items-center gap-2">
                 <ShoppingCart className="h-4 w-4 text-indigo-600" /> Sales Oversight
               </h3>
-              <Badge variant="outline">1:1 Parity</Badge>
+              <Badge variant="neutral">1:1 Parity</Badge>
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">
@@ -324,7 +324,7 @@ export const AdminDataHealthView: React.FC = () => {
               <h3 className="font-semibold text-neutral-900 flex items-center gap-2">
                 <Wrench className="h-4 w-4 text-orange-600" /> Field Service Oversight
               </h3>
-              <Badge variant="outline">1:1 Parity</Badge>
+              <Badge variant="neutral">1:1 Parity</Badge>
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">
@@ -352,7 +352,7 @@ export const AdminDataHealthView: React.FC = () => {
               <h3 className="font-semibold text-neutral-900 flex items-center gap-2">
                 <Users className="h-4 w-4 text-teal-600" /> HR Oversight
               </h3>
-              <Badge variant="outline">1:1 Parity</Badge>
+              <Badge variant="neutral">1:1 Parity</Badge>
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">

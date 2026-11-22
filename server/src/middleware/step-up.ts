@@ -11,7 +11,7 @@ export function requireStepUpAuth(actionPurpose: string = 'sensitive_action') {
 
     // Check for step-up grant timestamp on request or header
     const stepUpHeader = req.headers['x-step-up-grant'];
-    const stepUpTimestamp = req.stepUpAt ? new Date(req.stepUpAt).getTime() : 0;
+    const stepUpTimestamp = (req as any).stepUpAt ? new Date((req as any).stepUpAt).getTime() : 0;
     const now = Date.now();
 
     const isHeaderValid = Boolean(stepUpHeader && stepUpHeader === 'verified');

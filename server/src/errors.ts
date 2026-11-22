@@ -9,6 +9,8 @@ export type ErrorCode =
   | 'internal_error'
   | 'account_not_provisioned'
   | 'idempotency_conflict'
+  | 'organization_suspended'
+  | 'step_up_required'
 
 /**
  * Operational error with an HTTP status and a stable machine-readable code.
@@ -56,6 +58,10 @@ export class AppError extends Error {
 
   static idempotency(message: string, details?: unknown) {
     return new AppError(409, 'idempotency_conflict', message, details)
+  }
+
+  static internal(message = 'An unexpected internal error occurred') {
+    return new AppError(500, 'internal_error', message)
   }
 }
 
