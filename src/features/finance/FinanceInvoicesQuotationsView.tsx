@@ -39,6 +39,7 @@ import { formatINR, numberToIndianWords, maskAccountNumber } from '../../service
 import { calculateGstTaxes } from '../../services/gstService';
 import { BulkImportModal } from './BulkImportModal';
 import { DocumentPrintPreviewModal } from '../../components/documents/DocumentPrintPreviewModal';
+import { SendDocumentModal } from '../../components/documents/SendDocumentModal';
 
 export const FinanceInvoicesQuotationsView: React.FC = () => {
   const {
@@ -64,6 +65,7 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [selectedCreditNote, setSelectedCreditNote] = useState<CreditNote | null>(null);
   const [printModalDoc, setPrintModalDoc] = useState<{ docType: 'INV' | 'QT' | 'CRN'; data: any } | null>(null);
+  const [sendModalDoc, setSendModalDoc] = useState<{ docType: 'INV' | 'QT'; data: any } | null>(null);
 
   // Bulk Import Modal
   const [bulkImportModalOpen, setBulkImportModalOpen] = useState(false);
@@ -1113,6 +1115,15 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
                 <Button
                   variant="outline"
                   size="sm"
+                  onClick={() => setSendModalDoc({ docType: 'INV', data: selectedInvoice })}
+                  className="text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                >
+                  <Send className="w-3.5 h-3.5 mr-1" />
+                  Send / Share
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     sendInvoiceEmail(selectedInvoice.id);
                     setNoticeMessage(`Simulated Tax Invoice email sent to ${selectedInvoice.customerEmail || 'client@firm.com'}`);
@@ -1250,6 +1261,15 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
                 >
                   <Printer className="w-3.5 h-3.5 mr-1" />
                   Print Quotation
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSendModalDoc({ docType: 'QT', data: selectedQuotation })}
+                  className="text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                >
+                  <Send className="w-3.5 h-3.5 mr-1" />
+                  Send / Share
                 </Button>
               </div>
               {selectedQuotation.status !== 'Converted' && (
@@ -1662,6 +1682,29 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
           grandTotal={printModalDoc.data.totalAmount || printModalDoc.data.grandTotal || 0}
           paidAmount={printModalDoc.data.paidAmount || 0}
           balanceDue={printModalDoc.data.outstandingBalance || 0}
+        />
+      )}
+
+      {/* ─── MULTI-CHANNEL DOCUMENT TRANSMISSION MODAL ─── */}
+      {sendModalDoc && (
+        <SendDocumentModal
+          isOpen={Boolean(sendModalDoc)}
+          onClose={() => setSendModalDoc(null)}
+          documentType={sendModalDoc.docType === 'INV' ? 'Invoice' : 'Quotation'}
+          documentNumber={sendModalDoc.data.invoiceNumber || sendModalDoc.data.quotationNo || sendModalDoc.data.quotationNumber}
+          customerName={sendModalDoc.data.customerName}
+          customerEmail={sendModalDoc.data.customerEmail}
+          customerPhone={sendModalDoc.data.customerPhone}
+          totalAmount={sendModalDoc.data.totalAmount || sendModalDoc.data.grandTotal || 0}
+          items={(sendModalDoc.data.items || []).map((it: any) => ({
+            name: it.productName || it.description || 'Item',
+            quantity: it.quantity || it.qty || 1,
+            uom: it.uom || 'PCS',
+            unitPrice: it.unitPrice || it.rate,
+            discount: it.discount || it.discountPercent,
+            batchNumber: it.batchNumber,
+          }))}
+          shareToken={sendModalDoc.docType === 'INV' ? `INV-${sendModalDoc.data.id}` : `QT-${sendModalDoc.data.id}`}
         />
       )}
     </div>

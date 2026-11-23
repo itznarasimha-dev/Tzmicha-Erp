@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { Invoice, InvoiceItem, InvoiceStatus, InvoicePaymentStatus, InvoiceSource, UserRole } from '../../types';
 import { DocumentPrintPreviewModal } from '../../components/documents/DocumentPrintPreviewModal';
+import { SendDocumentModal } from '../../components/documents/SendDocumentModal';
 
 export const AdminInvoicesView: React.FC = () => {
   const {
@@ -66,6 +67,7 @@ export const AdminInvoicesView: React.FC = () => {
   // Modals state
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [printModalInvoice, setPrintModalInvoice] = useState<Invoice | null>(null);
+  const [sendModalInvoice, setSendModalInvoice] = useState<Invoice | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentTargetInvoice, setPaymentTargetInvoice] = useState<Invoice | null>(null);
@@ -1331,6 +1333,14 @@ export const AdminInvoicesView: React.FC = () => {
                   <Printer size={14} />
                   <span>Print Document</span>
                 </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setSendModalInvoice(selectedInvoice)}
+                  className="font-bold flex items-center gap-1.5 text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                >
+                  <Send size={14} />
+                  <span>Send / Share</span>
+                </Button>
                 {selectedInvoice.outstandingBalance > 0 && (
                   <Button
                     variant="primary"
@@ -1393,6 +1403,29 @@ export const AdminInvoicesView: React.FC = () => {
           grandTotal={printModalInvoice.totalAmount}
           paidAmount={printModalInvoice.paidAmount || 0}
           balanceDue={printModalInvoice.outstandingBalance}
+        />
+      )}
+
+      {/* ─── MODAL: MULTI-CHANNEL TRANSMISSION (EMAIL, WHATSAPP, PUBLIC LINK, STORE QUEUE) ─── */}
+      {sendModalInvoice && (
+        <SendDocumentModal
+          isOpen={Boolean(sendModalInvoice)}
+          onClose={() => setSendModalInvoice(null)}
+          documentType="Invoice"
+          documentNumber={sendModalInvoice.invoiceNumber}
+          customerName={sendModalInvoice.customerName}
+          customerEmail={sendModalInvoice.customerEmail}
+          customerPhone={sendModalInvoice.customerPhone}
+          totalAmount={sendModalInvoice.totalAmount}
+          items={(sendModalInvoice.items || []).map((it) => ({
+            name: it.productName,
+            quantity: it.quantity,
+            uom: 'PCS',
+            unitPrice: it.unitPrice,
+            discount: it.discount,
+            batchNumber: it.batchNumber,
+          }))}
+          shareToken={`INV-${sendModalInvoice.id}`}
         />
       )}
     </div>

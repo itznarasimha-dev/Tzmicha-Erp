@@ -1408,12 +1408,14 @@ export interface JournalEntry {
 
 export interface CompanyBankAccount {
   id: string;
-  companyProfileId: string;
+  companyProfileId?: string;
   bankName: string;
   accountName: string;
   accountNumber: string;
   ifsc: string;
+  ifscCode?: string;
   branch?: string;
+  accountType?: string;
   currentBalance?: number;
   upiId?: string;
   qrCodeUrl?: string;

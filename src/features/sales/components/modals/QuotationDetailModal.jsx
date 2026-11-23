@@ -23,7 +23,9 @@ import {
   Mail,
   Eye,
   Layers,
+  Send,
 } from 'lucide-react';
+import { SendDocumentModal } from '../../../../components/documents/SendDocumentModal';
 
 export default function QuotationDetailModal({ isOpen, onClose, quotation, onEditQuotation }) {
   const {
@@ -48,6 +50,7 @@ export default function QuotationDetailModal({ isOpen, onClose, quotation, onEdi
   const [rejectModalConfig, setRejectModalConfig] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [isSendModalOpen, setIsSendModalOpen] = useState(false);
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
   const [isPreviewDocOpen, setIsPreviewDocOpen] = useState(false);
 
@@ -247,6 +250,16 @@ export default function QuotationDetailModal({ isOpen, onClose, quotation, onEdi
                   >
                     <Mail size={14} />
                     <span>Send Email</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-icon-text"
+                    onClick={() => setIsSendModalOpen(true)}
+                    title="Transmit quotation via Email, WhatsApp, Client Share Link, or Store queue"
+                    style={{ background: '#4f46e5', borderColor: '#4338ca', color: '#ffffff' }}
+                  >
+                    <Send size={14} />
+                    <span>Send / Share</span>
                   </button>
                 </>
               )}
@@ -831,6 +844,32 @@ export default function QuotationDetailModal({ isOpen, onClose, quotation, onEdi
         quotation={quotation}
         customer={customers.find((c) => c.id === quotation.customerId || c.name === quotation.customerName)}
       />
+
+      {/* Send Document Multi-Channel Modal */}
+      {quotation && (
+        <SendDocumentModal
+          isOpen={isSendModalOpen}
+          onClose={() => setIsSendModalOpen(false)}
+          documentType="Quotation"
+          documentNumber={quotation.quotationNo}
+          customerName={quotation.customerName}
+          customerEmail={quotation.customerEmail}
+          customerPhone={quotation.customerPhone}
+          totalAmount={quotation.grandTotal}
+          items={(quotation.items || []).map((it) => ({
+            name: it.productName || it.productCode || 'Item',
+            quantity: it.qty || 1,
+            uom: it.uom,
+            unitPrice: it.unitPrice,
+            discount: it.discountPercent,
+            marginPercent: it.marginPercent,
+          }))}
+          shareToken={quotation.shareToken || `QT-${quotation.id || quotation.quotationNo}`}
+          onSendSuccess={(rec) => {
+            showToast(`Document transmitted successfully via ${rec.channel}`, 'success');
+          }}
+        />
+      )}
 
       {/* Formal Quotation Document Preview Modal */}
       <QuotationDocumentPreviewModal

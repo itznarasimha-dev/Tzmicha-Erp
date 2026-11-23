@@ -5,6 +5,7 @@ import { SignInPage } from './features/shared/SignInPage';
 import { RegisterOrganizationPage } from './features/shared/RegisterOrganizationPage';
 import { VerifyEmailPage } from './features/shared/VerifyEmailPage';
 import { AccessDeniedPage } from './features/shared/AccessDeniedPage';
+import { PublicDocumentShareView } from './features/shared/PublicDocumentShareView';
 
 // Admin Views (Core Production Module)
 import { ExecutiveDashboard } from './features/admin/ExecutiveDashboard';
@@ -142,6 +143,8 @@ export const App: React.FC = () => {
         <Route path="/create-team" element={<RegisterOrganizationPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/access-denied" element={<AccessDeniedPage />} />
+        <Route path="/documents/share/:token" element={<PublicDocumentShareView />} />
+        <Route path="/share/:token" element={<PublicDocumentShareView />} />
 
         {/* Authenticated Application Shell (All Roles: Admin, Sales, Store Keeper, Marketing, Finance, Service, HR) */}
         <Route

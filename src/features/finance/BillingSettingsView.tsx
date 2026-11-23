@@ -363,6 +363,7 @@ export const BillingSettingsView: React.FC = () => {
         bankName: bankForm.bankName,
         accountName: bankForm.accountName || identityForm.legalName,
         accountNumber: bankForm.accountNumber,
+        ifsc: bankForm.ifscCode.toUpperCase(),
         ifscCode: bankForm.ifscCode.toUpperCase(),
         branch: bankForm.branch,
         upiId: bankForm.upiId,
@@ -694,7 +695,7 @@ export const BillingSettingsView: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">IFSC Code</span>
-                    <span className="font-mono font-bold text-slate-900">{b.ifscCode}</span>
+                    <span className="font-mono font-bold text-slate-900">{b.ifscCode || b.ifsc}</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">UPI VPA</span>
