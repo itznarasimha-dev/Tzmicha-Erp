@@ -54,6 +54,7 @@ import { FinanceReportsAuditView } from './features/finance/FinanceReportsAuditV
 import { FinanceCompanyProfilesView } from './features/finance/FinanceCompanyProfilesView';
 import { FinanceFixedAssetsView } from './features/finance/FinanceFixedAssetsView';
 import { UserSecuritySettingsView } from './features/shared/UserSecuritySettingsView';
+import { StandaloneDocumentPrintView } from './features/shared/StandaloneDocumentPrintView';
 import { useErpStore } from './store/useErpStore';
 
 import { RoleGuard } from './components/auth/RoleGuard';
@@ -373,6 +374,12 @@ export const App: React.FC = () => {
           <Route path="offboarding" element={<Navigate to="/hr/offboarding" replace />} />
           <Route path="payments" element={<PaymentsRedirect />} />
           <Route path="requests" element={<RequestsRedirect />} />
+
+          {/* Universal Document Printing & PDF Engine */}
+          <Route path="documents/print" element={<StandaloneDocumentPrintView />} />
+          <Route path="print" element={<StandaloneDocumentPrintView />} />
+          <Route path="print/:docType" element={<StandaloneDocumentPrintView />} />
+          <Route path="print/:docType/:docId" element={<StandaloneDocumentPrintView />} />
 
           {/* Role Queries & Helpdesk Chat Module (All Roles) */}
           <Route path="queries" element={<RoleQueriesChatView />} />
