@@ -144,11 +144,70 @@ export interface StorageLocation {
   zone: string;
 }
 
+export type ProductCategoryFamily =
+  | 'food_agro'
+  | 'electronics_machinery'
+  | 'industrial_chemicals'
+  | 'packaging_raw'
+  | 'safety_hardware';
+
 export interface ProductCategory {
   id: string;
   name: string;
   code: string;
+  family?: ProductCategoryFamily;
+  trackExpiry?: boolean;
+  requiresWarranty?: boolean;
+  requiresSerial?: boolean;
 }
+
+export const DEFAULT_PRODUCT_CATEGORIES: ProductCategory[] = [
+  {
+    id: 'cat-food-01',
+    name: 'Food & Agro-Consumables',
+    code: 'FOOD-AGRO',
+    family: 'food_agro',
+    trackExpiry: true,
+    requiresWarranty: false,
+    requiresSerial: false,
+  },
+  {
+    id: 'cat-elec-02',
+    name: 'Electronics, Machinery & Hardware',
+    code: 'ELEC-MACH',
+    family: 'electronics_machinery',
+    trackExpiry: false,
+    requiresWarranty: true,
+    requiresSerial: true,
+  },
+  {
+    id: 'cat-chem-03',
+    name: 'Industrial Resins & Chemicals',
+    code: 'IND-CHEM',
+    family: 'industrial_chemicals',
+    trackExpiry: true,
+    requiresWarranty: false,
+    requiresSerial: false,
+  },
+  {
+    id: 'cat-pack-04',
+    name: 'Packaging & Raw Materials',
+    code: 'PACK-RAW',
+    family: 'packaging_raw',
+    trackExpiry: false,
+    requiresWarranty: false,
+    requiresSerial: false,
+  },
+  {
+    id: 'cat-safe-05',
+    name: 'Safety Equipment & PPE Tools',
+    code: 'SAFE-PPE',
+    family: 'safety_hardware',
+    trackExpiry: false,
+    requiresWarranty: true,
+    requiresSerial: false,
+  },
+];
 
 export interface Supplier {
   id: string;
@@ -413,6 +472,13 @@ export interface Product {
   hsnCode: string;
   taxRatePercent: number; // e.g. 18% GST
   image?: string;
+  track_expiry?: boolean;
+  shelfLifeDays?: number;
+  warrantyPeriodMonths?: number;
+  isSerialized?: boolean;
+  hazardClass?: string;
+  categoryFamily?: ProductCategoryFamily;
+  attachments?: string[];
 }
 
 export interface SupplierCostBreakdown {
@@ -509,6 +575,13 @@ export interface InwardReceipt {
   supplierId?: string;
   supplierName: string;
   supplierInvoiceNumber: string;
+  supplierInvoiceDate?: string;
+  deliveryChallanNumber?: string;
+  deliveryChallanDate?: string;
+  unitCostPo?: number;
+  freightCharges?: number;
+  unloadingCharges?: number;
+  landingCostPerUnit?: number;
   regionId: string;
   warehouseId: string;
   storageLocationId: string;
@@ -560,8 +633,11 @@ export interface InwardReceipt {
   returnGatePassNumber?: string;
   stockPostedAt?: string;
   stockPostedByUserId?: string;
-  receivedByUserId: string;
-  receivedByUserName: string;
+  receivedByUserId?: string;
+  receivedByUserName?: string;
+  inspectedByUserId?: string;
+  inspectedByUserName?: string;
+  paymentTerms?: string;
   attachmentFileName?: string;
   notes?: string;
 }
@@ -601,8 +677,8 @@ export interface CustomerDispatch {
 export interface CustomerReturnRecord {
   id: string;
   returnNumber: string; // e.g. 'RET-2026-001'
-  salesOrderId: string;
-  salesOrderNumber: string;
+  salesOrderId?: string;
+  salesOrderNumber?: string;
   invoiceNumber?: string;
   customerId: string;
   customerName: string;
@@ -615,15 +691,38 @@ export interface CustomerReturnRecord {
   refundOrCreditAmount: number;
   returnReason: string;
   status:
-    | 'pending_service_inspection'
-    | 'inspected_approved'
+    | 'pending_admin_approval'
+    | 'admin_approved_awaiting_store'
     | 'restocked_to_inventory'
     | 'credit_note_issued'
-    | 'rejected_by_service';
+    | 'rejected_by_admin'
+    | 'scrapped_by_store';
+  raisedByRole?: 'service' | 'sales' | 'customer';
+  serviceTicketId?: string;
+  evidencePhotos?: string[];
+  adminApprovalNotes?: string;
+  adminApprovedAt?: string;
+  restockedRegionId?: string;
+  restockedRegionName?: string;
+  restockedAt?: string;
   serviceInspectionNotes?: string;
   inspectedByUserName?: string;
   creditNoteNumber?: string;
   creditNoteDate?: string;
+}
+
+export interface StoredDocumentAttachment {
+  id: string;
+  entityType: 'quotation' | 'invoice' | 'grn' | 'damage_claim' | 'customer_return' | 'profile_picture' | 'other';
+  entityId: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  fileDataUrl: string; // base64 data URL or external URL
+  uploadedByUserId: string;
+  uploadedByUserName: string;
+  uploadedAt: string;
+  notes?: string;
 }
 
 export interface Customer {
@@ -1621,6 +1720,9 @@ export interface CustomerRefundRequest {
   raisedByUserId: string;
   raisedByUserName: string;
   requiresAdminApproval: boolean;
+  serviceTicketId?: string;
+  adminApprovalNotes?: string;
+  adminApprovedAt?: string;
   status: 'pending_finance_review' | 'escalated_to_admin' | 'approved' | 'disbursed' | 'rejected';
   reviewedByUserId?: string;
   reviewedByUserName?: string;

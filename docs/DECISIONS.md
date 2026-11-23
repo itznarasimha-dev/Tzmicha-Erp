@@ -216,3 +216,23 @@ This document records all architectural, database, security, and operational dec
   5. **Regression Verification**: Added `renderAllFinanceRoutes.test.tsx` verifying that all 17 Finance sub-routes inside `AppLayout` render cleanly without errors.
 - **Reason**: Guarantees high availability, prevents fatal render crashes, eliminates mock data in fixed asset views, and enforces clean production builds with zero TypeScript errors.
 - **Alternative Considered**: Relying solely on local dev server hot reload was rejected because it failed to catch production build type discrepancies and allowed unhandled component errors to blank out the entire user viewport.
+
+### DEC-020: Regional Store Architecture, 4 Inward Dock Tabs & Cross-Role Returns/Refunds Workflow
+- **Date**: 2026-11-23
+- **Decision**: 
+  1. **Abolished Separate Warehouse Silos in Favor of Regional Stores**: Store Keeper / Store Manager operations and inventory are now managed strictly at the **Region** level (`assignedRegionId`, Regional Stores), eliminating artificial warehouse boundaries while preserving regional inventory accountability and smooth inter-regional stock transfers.
+  2. **Image-Matched 4-Tab Inward Receiving Dock**: Implemented identical 4-tab workflow across Admin and Store Keeper matching `media_1795413591110_fad03c23.jpg`:
+     - *Goods Receipt Notes (GRN Master)*: Filterable consignment register with single-click "Post to Regional Inventory".
+     - *Supplier Damage Approval Desk*: Dock damage logging with photographic evidence upload, live Admin ruling display (partial accept with preservation vs full batch return), Return Gate Pass generation, and 1-click execution to restock preserved units.
+     - *Shortage & Discrepancy Log*: Shortage tracking against supplier invoice with commercial resolution status.
+     - *Freight Transit Incidents*: Road travel and carrier damage logging with photo proof and carrier liability claim tracking.
+  3. **Universal Document & Profile Picture Storage**: Integrated `DocumentAttachmentModal` supporting camera capture, drag-and-drop file upload, thumbnail preview, full-res preview, and size validation for profile pictures, damage evidence, and commercial document attachments.
+  4. **Multi-Category Product Master**:
+     - *Food & Agro*: Mandatory expiry date, manufacturing date, shelf life in days, and FEFO allocation.
+     - *Electronics & Machinery*: Warranty in months, serial tracking, non-expiring.
+     - *Chemicals & Resins*: Batch lot tracking, expiry date, hazard classification, FEFO.
+     - *Packaging & Safety Hardware*: Standard specs and reorder thresholds.
+  5. **Cross-Role Customer Product Returns**: Service logs ticket -> Admin approves return -> Store Keeper physically inspects at regional dock and 1-clicks "Restock to Regional Inventory" or "Mark as Scrap".
+  6. **Cross-Role Customer Money Refunds**: Service logs refund request -> Admin approves commercial payout -> Finance disburses via Bank UTR.
+- **Reason**: Fulfills complete operational lifecycle requirements, unifies inward dock workflows between Admin and Store Keeper, eliminates disconnected warehouse concepts, and prevents blank/zero UI states.
+- **Alternative Considered**: Retaining isolated physical depot identifiers was rejected as it caused fragmentation between sales dispatches, store receipts, and regional stock allocations.

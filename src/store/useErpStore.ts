@@ -67,6 +67,8 @@ import {
   CustomerRefundRequest,
   BankStatement,
   BankStatementLine,
+  StoredDocumentAttachment,
+  DEFAULT_PRODUCT_CATEGORIES,
 } from '../types';
 import { calculateGstTaxes, INDIAN_GST_STATES } from '../services/gstService';
 import { numberToIndianWords, formatINR } from '../services/formatters';
@@ -74,6 +76,28 @@ import { generateDocumentNumber, getCurrentFiscalYear } from '../services/docume
 import {
   SEED_ORGANIZATIONS,
   SEED_USERS,
+  SEED_REGIONS,
+  SEED_WAREHOUSES,
+  SEED_CATEGORIES,
+  SEED_SUPPLIERS,
+  SEED_PURCHASE_ORDERS,
+  SEED_RECEIVING_DISCREPANCIES,
+  SEED_TRANSIT_INCIDENTS,
+  SEED_PRODUCTS,
+  SEED_BATCHES,
+  SEED_CUSTOMERS,
+  SEED_CUSTOMER_RETURNS,
+  SEED_SALES_ORDERS,
+  SEED_CUSTOMER_DISPATCHES,
+  SEED_INWARD_RECEIPTS,
+  SEED_STOCK_MOVEMENTS,
+  SEED_NOTIFICATIONS,
+  SEED_AUDIT_LOGS,
+  SEED_QUOTATIONS,
+  SEED_LEAVE_REQUESTS,
+  SEED_ATTENDANCE_RECORDS,
+  SEED_ROLE_QUERIES,
+  SEED_INVOICES,
 } from '../mock-data/seed';
 
 interface ErpState {
@@ -122,6 +146,7 @@ interface ErpState {
   incentiveSettlements: IncentiveSettlement[];
   chartOfAccounts: AccountHead[];
   journalEntries: JournalEntry[];
+  storedDocumentAttachments: StoredDocumentAttachment[];
   theme: 'light' | 'dark';
 
   // Role Queries & Helpdesk Chat Actions
@@ -233,6 +258,28 @@ interface ErpState {
     evidenceProofUrl?: string;
   }) => { success: boolean; discrepancyId: string; message: string };
   postGoodsReceiptToInventory: (receiptId: string) => { success: boolean; batchNumber?: string; message: string };
+  submitSupplierDamageClaim: (
+    receiptId: string,
+    params: {
+      damagedQuantity: number;
+      goodQuantity: number;
+      inspectionNotes: string;
+      damagePhotos: string[];
+    }
+  ) => { success: boolean; message: string };
+  approveServiceProductReturn: (returnId: string, notes: string) => { success: boolean; message: string };
+  receiveAndRestockCustomerReturn: (
+    returnId: string,
+    action: 'restock' | 'scrap',
+    regionId: string,
+    notes?: string
+  ) => { success: boolean; message: string };
+  createServiceMoneyRefund: (data: Partial<CustomerRefundRequest>) => CustomerRefundRequest;
+  approveServiceMoneyRefund: (refundId: string, approvedAmount?: number, notes?: string) => { success: boolean; message: string };
+  disburseCustomerRefund: (refundId: string, utr: string) => { success: boolean; message: string };
+  updateUserProfilePic: (userId: string, avatarDataUrl: string) => void;
+  addStoredDocumentAttachment: (attachment: StoredDocumentAttachment) => void;
+  removeStoredDocumentAttachment: (id: string) => void;
 
   // Transport & Firm Charges Policy
   configureTransportChargePolicy: (policy: Omit<TransportChargePolicy, 'id'>) => TransportChargePolicy;
@@ -337,6 +384,13 @@ interface ErpState {
     targetWarehouseId: string,
     quantity: number,
     notes: string
+  ) => { success: boolean; message: string };
+
+  transferStockBetweenRegions: (
+    sourceBatchId: string,
+    targetRegionId: string,
+    quantity: number,
+    notes?: string
   ) => { success: boolean; message: string };
   
   requestStockAdjustment: (
@@ -525,17 +579,17 @@ export const useErpStore = create<ErpState>()(
         maxWarehouses: PLAN_TIERS.Enterprise.maxWarehouses,
       },
       selectedRegionId: 'all',
-      users: [],
-      regions: [],
-      warehouses: [],
-      categories: [],
-      products: [],
-      batches: [],
-      customers: [],
-      salesOrders: [],
-      customerDispatches: [],
-      inwardReceipts: [],
-      stockMovements: [],
+      users: SEED_USERS,
+      regions: SEED_REGIONS,
+      warehouses: SEED_WAREHOUSES,
+      categories: DEFAULT_PRODUCT_CATEGORIES,
+      products: SEED_PRODUCTS,
+      batches: SEED_BATCHES,
+      customers: SEED_CUSTOMERS,
+      salesOrders: SEED_SALES_ORDERS,
+      customerDispatches: SEED_CUSTOMER_DISPATCHES,
+      inwardReceipts: SEED_INWARD_RECEIPTS,
+      stockMovements: SEED_STOCK_MOVEMENTS,
       fieldVisits: [],
       marketSurveys: [],
       expenseClaims: [],
@@ -543,28 +597,70 @@ export const useErpStore = create<ErpState>()(
       salesTargets: [],
       marketingTargets: [],
       stockAdjustments: [],
-      quotations: [],
+      quotations: SEED_QUOTATIONS,
       salesRemittances: [],
-      notifications: [],
-      auditLogs: [],
-      suppliers: [],
-      purchaseOrders: [],
+      notifications: SEED_NOTIFICATIONS,
+      auditLogs: SEED_AUDIT_LOGS,
+      suppliers: SEED_SUPPLIERS,
+      purchaseOrders: SEED_PURCHASE_ORDERS,
       transportPolicies: [],
-      receivingDiscrepancies: [],
-      transitDamageIncidents: [],
-      customerReturns: [],
-      attendanceRecords: [],
-      leaveRequests: [],
-      roleQueries: [],
-      invoices: [],
+      receivingDiscrepancies: SEED_RECEIVING_DISCREPANCIES,
+      transitDamageIncidents: SEED_TRANSIT_INCIDENTS,
+      customerReturns: SEED_CUSTOMER_RETURNS,
+      attendanceRecords: SEED_ATTENDANCE_RECORDS,
+      leaveRequests: SEED_LEAVE_REQUESTS,
+      roleQueries: SEED_ROLE_QUERIES,
+      invoices: SEED_INVOICES,
       budgetRequests: [],
       financeClaims: [],
       payrollRecords: [],
       incentiveSettlements: [],
       chartOfAccounts: [],
       journalEntries: [],
-      companyProfiles: [],
-      activeCompanyProfileId: '',
+      companyProfiles: [
+        {
+          id: 'cp-tzmicha-west',
+          legalName: 'Tzmicha Chemicals & Resins West Ltd',
+          tradeName: 'Tzmicha West',
+          gstin: '27AABCT1234F1ZA',
+          pan: 'AABCT1234F',
+          cin: 'U24290MH2022PTC150000',
+          addressLine1: 'Unit 14, Bhiwandi Logistics Industrial Park',
+          city: 'Thane',
+          state: 'Maharashtra',
+          stateCode: '27',
+          pincode: '421302',
+          phone: '+91 22 2844 1122',
+          email: 'billing@tzmicha.com',
+          website: 'https://tzmicha.com',
+          logoUrl: '',
+          signatureUrl: '',
+          defaultCurrency: 'INR',
+          bankAccounts: [
+            {
+              id: 'bank-01',
+              bankName: 'Kotak Mahindra Bank',
+              accountName: 'Tzmicha Chemicals & Resins West Ltd',
+              accountNumber: '441188220011',
+              ifscCode: 'KKBK0000642',
+              branch: 'Thane West Branch',
+              isDefault: true,
+            },
+          ],
+          gstAccounts: [
+            {
+              id: 'gst-01',
+              gstin: '27AABCT1234F1ZA',
+              legalName: 'Tzmicha Chemicals & Resins West Ltd',
+              state: 'Maharashtra',
+              stateCode: '27',
+              isDefault: true,
+            },
+          ],
+          isDefault: true,
+        },
+      ],
+      activeCompanyProfileId: 'cp-tzmicha-west',
       documentTemplates: [],
       numberingSeries: [],
       creditNotes: [],
@@ -573,6 +669,7 @@ export const useErpStore = create<ErpState>()(
       customerRefundRequests: [],
       bankStatements: [],
       bankStatementLines: [],
+      storedDocumentAttachments: [],
       theme: (typeof window !== 'undefined' && localStorage.getItem('apex_erp_theme') === 'dark') ? 'dark' : 'light',
 
       // Authentication & Session
@@ -1073,6 +1170,8 @@ export const useErpStore = create<ErpState>()(
           ...receiptData,
           id,
           receiptNumber,
+          receivedByUserId: receiptData.receivedByUserId || get().currentUser.id,
+          receivedByUserName: receiptData.receivedByUserName || get().currentUser.name,
           totalCost: receiptData.receivedQuantity * receiptData.actualUnitCost,
         };
 
@@ -1885,6 +1984,96 @@ export const useErpStore = create<ErpState>()(
         return {
           success: true,
           message: `Successfully transferred ${quantity} units to ${targetWarehouse.name}!`,
+        };
+      },
+
+      transferStockBetweenRegions: (sourceBatchId, targetRegionId, quantity, notes) => {
+        const state = get();
+        const sourceBatch = state.batches.find((b) => b.id === sourceBatchId);
+        const targetRegion = state.regions.find((r) => r.id === targetRegionId);
+        if (!sourceBatch) {
+          return { success: false, message: 'Invalid source batch' };
+        }
+        if (quantity > sourceBatch.availableQuantity) {
+          return { success: false, message: `Cannot transfer more than available quantity (${sourceBatch.availableQuantity})` };
+        }
+
+        let updatedBatches = state.batches.map((b) =>
+          b.id === sourceBatchId
+            ? { ...b, availableQuantity: b.availableQuantity - quantity }
+            : b
+        );
+
+        const destBatch = updatedBatches.find(
+          (b) => b.batchNumber === sourceBatch.batchNumber && b.regionId === targetRegionId
+        );
+
+        let destBatchId = '';
+        if (destBatch) {
+          destBatchId = destBatch.id;
+          updatedBatches = updatedBatches.map((b) =>
+            b.id === destBatch.id
+              ? { ...b, availableQuantity: b.availableQuantity + quantity }
+              : b
+          );
+        } else {
+          destBatchId = `batch-trf-${Date.now()}`;
+          const newBatch: Batch = {
+            ...sourceBatch,
+            id: destBatchId,
+            warehouseId: 'REGIONAL_STORE',
+            regionId: targetRegionId,
+            locationId: 'Bay 01 - Regional Store',
+            initialQuantity: quantity,
+            availableQuantity: quantity,
+            reservedQuantity: 0,
+            dispatchedQuantity: 0,
+          };
+          updatedBatches.push(newBatch);
+        }
+
+        const movement: StockMovement = {
+          id: `mov-trf-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          movementType: 'transfer_out',
+          productId: sourceBatch.productId,
+          productName: sourceBatch.productName,
+          productSku: sourceBatch.productSku,
+          batchId: sourceBatch.id,
+          batchNumber: sourceBatch.batchNumber,
+          regionId: sourceBatch.regionId,
+          warehouseId: 'REGIONAL_STORE',
+          quantity,
+          referenceType: 'transfer',
+          referenceId: destBatchId,
+          performedByUserId: state.currentUser.id,
+          performedByUserName: state.currentUser.name,
+          remarks: notes || `Inter-region transfer from ${sourceBatch.regionId} to ${targetRegion?.name || targetRegionId}`,
+        };
+
+        set({
+          batches: updatedBatches,
+          stockMovements: [movement, ...state.stockMovements],
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              timestamp: new Date().toISOString(),
+              userId: state.currentUser.id,
+              userName: state.currentUser.name,
+              userRole: state.currentUser.role,
+              action: 'STOCK_TRANSFER',
+              entityType: 'stock',
+              entityId: sourceBatch.batchNumber,
+              details: `Transferred ${quantity} units to region ${targetRegion?.name || targetRegionId}.`,
+              regionId: targetRegionId,
+            },
+            ...state.auditLogs,
+          ],
+        });
+
+        return {
+          success: true,
+          message: `Successfully transferred ${quantity} units to ${targetRegion?.name || targetRegionId}!`,
         };
       },
 
@@ -4303,6 +4492,322 @@ export const useErpStore = create<ErpState>()(
         });
 
         return { success: true, batchNumber, message: `Successfully posted ${eligibleQty} units to inventory!` };
+      },
+
+      submitSupplierDamageClaim: (receiptId, params) => {
+        const state = get();
+        const receipt = state.inwardReceipts.find(
+          (r) => r.id === receiptId || r.receiptNumber === receiptId
+        );
+        if (!receipt) {
+          return { success: false, message: 'Receipt not found.' };
+        }
+
+        const discId = `disc-dmg-${Date.now().toString().slice(-4)}`;
+        const newDisc: ReceivingDiscrepancy = {
+          id: discId,
+          receiptId: receipt.id,
+          receiptNumber: receipt.receiptNumber,
+          poId: receipt.purchaseOrderId,
+          poNumber: receipt.purchaseOrderNumber,
+          supplierId: receipt.supplierId,
+          supplierName: receipt.supplierName,
+          productId: receipt.productId,
+          productName: receipt.productName,
+          productSku: receipt.productSku,
+          expectedQuantity: receipt.expectedQuantity || receipt.receivedQuantity,
+          actualCountedQuantity: params.goodQuantity + params.damagedQuantity,
+          shortageQuantity: 0,
+          damagedQuantity: params.damagedQuantity,
+          excessQuantity: 0,
+          discrepancyType: 'damaged',
+          status: 'pending_review',
+          reportedByUserId: state.currentUser.id,
+          reportedByUserName: state.currentUser.name,
+          reportedAt: new Date().toISOString(),
+          reason: params.inspectionNotes || `Physical damage detected during dock inspection (${params.damagedQuantity} units).`,
+        };
+
+        set((s) => ({
+          inwardReceipts: s.inwardReceipts.map((r) =>
+            r.id === receipt.id
+              ? {
+                  ...r,
+                  damagedQuantity: params.damagedQuantity,
+                  goodQuantity: params.goodQuantity,
+                  acceptedQuantity: params.goodQuantity,
+                  inspectionNotes: params.inspectionNotes,
+                  damageEvidenceAttachments: params.damagePhotos,
+                  status: 'pending_admin_approval',
+                  discrepancyId: discId,
+                  discrepancyStatus: 'pending_review',
+                }
+              : r
+          ),
+          receivingDiscrepancies: [newDisc, ...s.receivingDiscrepancies],
+        }));
+
+        state.addNotification({
+          userId: 'role:admin',
+          title: `Supplier Cargo Damage Alert: ${receipt.receiptNumber}`,
+          message: `Store Keeper reported ${params.damagedQuantity} damaged units with photos from supplier ${receipt.supplierName}. Admin verification decision required.`,
+          type: 'alert',
+          actionUrl: '/admin/inward-receipts',
+        });
+
+        return {
+          success: true,
+          message: `Damage claim logged with ${params.damagePhotos.length} photo(s). Escalated to Admin & Finance for disposition decision.`,
+        };
+      },
+
+      approveServiceProductReturn: (returnId, notes) => {
+        const state = get();
+        const ret = state.customerReturns.find((r) => r.id === returnId || r.returnNumber === returnId);
+        if (!ret) return { success: false, message: 'Return record not found.' };
+
+        const now = new Date().toISOString();
+        set((s) => ({
+          customerReturns: s.customerReturns.map((r) =>
+            r.id === ret.id
+              ? {
+                  ...r,
+                  status: 'admin_approved_awaiting_store',
+                  adminApprovalNotes: notes,
+                  adminApprovedAt: now,
+                }
+              : r
+          ),
+        }));
+
+        state.addNotification({
+          userId: 'role:store_manager',
+          title: `Customer Return Approved: ${ret.returnNumber}`,
+          message: `Admin approved product return for ${ret.customerName} (${ret.productName} x ${ret.returnedQuantity}). Awaiting physical receipt at Regional Store.`,
+          type: 'info',
+          actionUrl: '/store-manager/customer-returns',
+        });
+
+        return { success: true, message: 'Customer return approved by Admin. Forwarded to Store Manager for physical check and restocking.' };
+      },
+
+      receiveAndRestockCustomerReturn: (returnId, action, regionId, notes) => {
+        const state = get();
+        const ret = state.customerReturns.find((r) => r.id === returnId || r.returnNumber === returnId);
+        if (!ret) return { success: false, message: 'Return record not found.' };
+
+        const now = new Date().toISOString();
+
+        if (action === 'restock') {
+          const batchNumber = `RET-BATCH-${Date.now().toString().slice(-4)}`;
+          const newBatch: Batch = {
+            id: `batch-ret-${Date.now().toString().slice(-4)}`,
+            batchNumber,
+            productId: ret.productId,
+            productSku: ret.productSku,
+            productName: ret.productName,
+            regionId,
+            warehouseId: 'wh-regional',
+            locationId: 'loc-returns-bay',
+            initialQuantity: ret.returnedQuantity,
+            availableQuantity: ret.returnedQuantity,
+            reservedQuantity: 0,
+            dispatchedQuantity: 0,
+            manufacturingDate: now.split('T')[0],
+            expiryDate: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
+            actualUnitCost: 0,
+            status: 'active',
+            batchValue: 0,
+            assignedStorekeeperId: state.currentUser.id,
+            inspectionStatus: 'accepted',
+          };
+
+          const movement: StockMovement = {
+            id: `mov-ret-${Date.now()}`,
+            timestamp: now,
+            movementType: 'return',
+            productId: ret.productId,
+            productSku: ret.productSku,
+            productName: ret.productName,
+            batchId: newBatch.id,
+            batchNumber,
+            regionId,
+            warehouseId: 'REGIONAL_STORE',
+            quantity: ret.returnedQuantity,
+            referenceType: 'return',
+            referenceId: ret.returnNumber,
+            performedByUserId: state.currentUser.id,
+            performedByUserName: state.currentUser.name,
+            remarks: notes || `Customer return ${ret.returnNumber} inspected and restocked into ${regionId} inventory.`,
+          };
+
+          set((s) => ({
+            batches: [newBatch, ...s.batches],
+            stockMovements: [movement, ...s.stockMovements],
+            customerReturns: s.customerReturns.map((r) =>
+              r.id === ret.id
+                ? {
+                    ...r,
+                    status: 'restocked_to_inventory',
+                    restockedRegionId: regionId,
+                    restockedAt: now,
+                    serviceInspectionNotes: notes,
+                  }
+                : r
+            ),
+          }));
+
+          return { success: true, message: `Successfully restocked ${ret.returnedQuantity} units of ${ret.productName} into Regional Store inventory.` };
+        } else {
+          set((s) => ({
+            customerReturns: s.customerReturns.map((r) =>
+              r.id === ret.id
+                ? {
+                    ...r,
+                    status: 'scrapped_by_store',
+                    restockedRegionId: regionId,
+                    restockedAt: now,
+                    serviceInspectionNotes: notes,
+                  }
+                : r
+            ),
+          }));
+
+          return { success: true, message: `Returned items marked as Damaged/Scrap. Quarantined without adding to sellable inventory.` };
+        }
+      },
+
+      createServiceMoneyRefund: (data) => {
+        const state = get();
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const refundNumber = `RFD-2026-${rand}`;
+        const newReq: CustomerRefundRequest = {
+          id: `rfd-${Date.now()}`,
+          refundNumber,
+          customerId: data.customerId || 'cust-01',
+          customerName: data.customerName || 'Customer',
+          originalInvoiceId: data.originalInvoiceId,
+          originalInvoiceNumber: data.originalInvoiceNumber,
+          amountPaidOriginal: data.amountPaidOriginal || data.requestedAmount || 5000,
+          priorRefundsTotal: 0,
+          maxRefundAllowed: data.amountPaidOriginal || 5000,
+          requestedAmount: data.requestedAmount || 5000,
+          approvedAmount: data.approvedAmount,
+          refundMode: data.refundMode || 'original_source_neft',
+          customerBankDetails: data.customerBankDetails || {
+            accountHolder: data.customerName || 'Customer',
+            accountNumber: 'XXXXXX4829',
+            ifscCode: 'HDFC0000123',
+            bankName: 'HDFC Bank',
+          },
+          reasonCategory: data.reasonCategory || 'defective_goods',
+          reasonDetails: data.reasonDetails || 'Service warranty resolution refund',
+          raisedByRole: 'service',
+          raisedByUserId: state.currentUser.id,
+          raisedByUserName: state.currentUser.name,
+          requiresAdminApproval: true,
+          status: 'escalated_to_admin',
+          serviceTicketId: data.serviceTicketId,
+          createdAt: new Date().toISOString(),
+        };
+
+        set((s) => ({
+          customerRefundRequests: [newReq, ...s.customerRefundRequests],
+        }));
+
+        state.addNotification({
+          userId: 'role:admin',
+          title: `Customer Money Refund Request: ${refundNumber}`,
+          message: `Service role requested ₹${newReq.requestedAmount.toLocaleString('en-IN')} refund for ${newReq.customerName}. Admin approval required before Finance disbursement.`,
+          type: 'alert',
+          actionUrl: '/admin/approvals',
+        });
+
+        return newReq;
+      },
+
+      approveServiceMoneyRefund: (refundId, approvedAmount, notes) => {
+        const state = get();
+        const rfd = state.customerRefundRequests.find((r) => r.id === refundId || r.refundNumber === refundId);
+        if (!rfd) return { success: false, message: 'Refund request not found.' };
+
+        const amt = approvedAmount !== undefined ? approvedAmount : rfd.requestedAmount;
+        const now = new Date().toISOString();
+
+        set((s) => ({
+          customerRefundRequests: s.customerRefundRequests.map((r) =>
+            r.id === rfd.id
+              ? {
+                  ...r,
+                  status: 'approved',
+                  approvedAmount: amt,
+                  adminApprovalNotes: notes,
+                  adminApprovedAt: now,
+                  reviewedByUserId: state.currentUser.id,
+                  reviewedByUserName: state.currentUser.name,
+                }
+              : r
+          ),
+        }));
+
+        state.addNotification({
+          userId: 'role:finance',
+          title: `Customer Refund Approved for Payout: ${rfd.refundNumber}`,
+          message: `Admin approved ₹${amt.toLocaleString('en-IN')} refund for ${rfd.customerName}. Ready for Finance desk disbursal.`,
+          type: 'info',
+          actionUrl: '/finance/refunds',
+        });
+
+        return { success: true, message: `Refund ${rfd.refundNumber} for ₹${amt.toLocaleString('en-IN')} approved by Admin. Forwarded to Finance for disbursal.` };
+      },
+
+      disburseCustomerRefund: (refundId, utr) => {
+        const state = get();
+        const rfd = state.customerRefundRequests.find((r) => r.id === refundId || r.refundNumber === refundId);
+        if (!rfd) return { success: false, message: 'Refund request not found.' };
+
+        const now = new Date().toISOString();
+
+        set((s) => ({
+          customerRefundRequests: s.customerRefundRequests.map((r) =>
+            r.id === rfd.id
+              ? {
+                  ...r,
+                  status: 'disbursed',
+                  disbursedDate: now,
+                  transactionReference: utr,
+                }
+              : r
+          ),
+        }));
+
+        state.addNotification({
+          userId: 'all',
+          title: `Refund Disbursed: ${rfd.refundNumber}`,
+          message: `Finance desk processed refund of ₹${(rfd.approvedAmount || rfd.requestedAmount).toLocaleString('en-IN')} via UTR: ${utr}.`,
+          type: 'info',
+        });
+
+        return { success: true, message: `Refund ${rfd.refundNumber} disbursed successfully. Transaction reference: ${utr}` };
+      },
+
+      updateUserProfilePic: (userId, avatarDataUrl) => {
+        set((s) => ({
+          currentUser: s.currentUser.id === userId ? { ...s.currentUser, avatar: avatarDataUrl } : s.currentUser,
+          users: s.users.map((u) => (u.id === userId ? { ...u, avatar: avatarDataUrl } : u)),
+        }));
+      },
+
+      addStoredDocumentAttachment: (attachment) => {
+        set((s) => ({
+          storedDocumentAttachments: [attachment, ...s.storedDocumentAttachments],
+        }));
+      },
+
+      removeStoredDocumentAttachment: (id) => {
+        set((s) => ({
+          storedDocumentAttachments: s.storedDocumentAttachments.filter((a) => a.id !== id),
+        }));
       },
 
       // Transport & Firm Charges Policy

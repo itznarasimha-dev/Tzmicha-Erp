@@ -1017,7 +1017,7 @@ export async function fetchReceivingData(_warehouseId: string): Promise<Receivin
     packagingCondition: 'Good',
     deliveryCondition: 'Intact',
     overallRemarks: inw.notes || 'Inward consignment processed',
-    createdBy: inw.receivedByUserName,
+    createdBy: inw.receivedByUserName || 'Store Manager',
     createdAt: inw.date,
     postedAt: inw.stockPostedAt || (inw.status === 'stock_available' ? inw.date : null),
     inspectionStatus: inw.status === 'stock_available' ? 'Approved' : 'Pending',

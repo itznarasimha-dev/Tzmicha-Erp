@@ -284,16 +284,16 @@ export const AdminInwardReceivingView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Depot Scope Selector */}
+          {/* Region Scope Selector */}
           <div className="flex items-center gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-xs shadow-xs">
             <Warehouse className="w-4 h-4 text-indigo-600" />
-            <span className="font-semibold text-slate-700">Depot:</span>
+            <span className="font-semibold text-slate-700">Region:</span>
             <select
               value={selectedRegionId}
               onChange={(e) => setSelectedRegionId(e.target.value)}
               className="bg-transparent text-indigo-700 font-bold focus:outline-none cursor-pointer"
             >
-              <option value="all">All Regional Depots</option>
+              <option value="all">All Operating Regions</option>
               {regions.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name}
@@ -498,7 +498,7 @@ export const AdminInwardReceivingView: React.FC = () => {
                   <th className="py-3 px-4">GRN Number</th>
                   <th className="py-3 px-4">Date &amp; Supplier</th>
                   <th className="py-3 px-4">Product &amp; Sourcing</th>
-                  <th className="py-3 px-4">Depot &amp; Location</th>
+                  <th className="py-3 px-4">Region &amp; Location</th>
                   <th className="py-3 px-4 text-right">Physical Count</th>
                   <th className="py-3 px-4 text-right">Damage &amp; Shortage</th>
                   <th className="py-3 px-4 text-right">Actual Landed Cost</th>
@@ -562,9 +562,9 @@ export const AdminInwardReceivingView: React.FC = () => {
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-medium text-slate-900">{getWarehouseName(r.warehouseId)}</div>
+                          <div className="font-medium text-slate-900">{getRegionName(r.regionId)}</div>
                           <div className="text-[11px] text-slate-500">
-                            Bay: {r.storageLocationId} • {getRegionName(r.regionId)}
+                            Bay: {r.storageLocationId || 'Dock Area'}
                           </div>
                         </td>
                         <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
@@ -697,7 +697,7 @@ export const AdminInwardReceivingView: React.FC = () => {
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-slate-900">{r.supplierName}</div>
                           <div className="text-[10px] text-slate-500 font-mono">
-                            Depot: {getWarehouseName(r.warehouseId)}
+                            Region: {getRegionName(r.regionId)}
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
@@ -1046,7 +1046,7 @@ export const AdminInwardReceivingView: React.FC = () => {
           isOpen={true}
           onClose={() => setDamageReviewReceipt(null)}
           title={`Supplier Damage & Rejection Approval: ${damageReviewReceipt.receiptNumber}`}
-          description={`PO: ${damageReviewReceipt.purchaseOrderNumber || 'N/A'} | Supplier: ${damageReviewReceipt.supplierName} | Destination: ${getWarehouseName(damageReviewReceipt.warehouseId)}`}
+          description={`PO: ${damageReviewReceipt.purchaseOrderNumber || 'N/A'} | Supplier: ${damageReviewReceipt.supplierName} | Destination Region: ${getRegionName(damageReviewReceipt.regionId)}`}
         >
           <div className="space-y-4 text-xs">
             {/* Critical Alert Banner */}
@@ -1091,18 +1091,44 @@ export const AdminInwardReceivingView: React.FC = () => {
               </div>
             </div>
 
-            {/* Store Keeper Notes & Evidence Mockup */}
+            {/* Store Keeper Notes & Damage Evidence Photos */}
             <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Store Keeper Dock Inspection Notes
+                Store Keeper Dock Inspection Notes &amp; Damage Photos
               </span>
               <p className="text-slate-800 italic text-[11px]">
-                "{damageReviewReceipt.notes || 'Damage discovered during pallet unloading. Leaking container rims observed.'}"
+                "{damageReviewReceipt.notes || damageReviewReceipt.inspectionNotes || 'Damage reported during physical dock inspection.'}"
               </p>
-              <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-500">
-                <Camera className="w-3.5 h-3.5 text-indigo-600" />
-                <span>3 Photo attachments uploaded by store keeper during physical dock inspection</span>
-              </div>
+              {damageReviewReceipt.damageEvidenceAttachments && damageReviewReceipt.damageEvidenceAttachments.length > 0 ? (
+                <div className="space-y-1 pt-1">
+                  <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                    <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                    {damageReviewReceipt.damageEvidenceAttachments.length} Photo Proof Attachment(s):
+                  </span>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {damageReviewReceipt.damageEvidenceAttachments.map((photo, pIdx) => (
+                      <a
+                        key={pIdx}
+                        href={photo}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 hover:border-indigo-400 transition-all block relative group"
+                        title="Click to view full photo"
+                      >
+                        <img src={photo} alt={`Damage Proof ${pIdx + 1}`} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold">
+                          View
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 pt-1 text-[11px] text-slate-400">
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>No photo attachments uploaded for this consignment.</span>
+                </div>
+              )}
             </div>
 
             {/* Admin Ruling Decision Notes */}
@@ -1374,8 +1400,8 @@ export const AdminInwardReceivingView: React.FC = () => {
                   <span className="font-semibold text-slate-900">{selectedReceipt.receivedByUserName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Depot / Warehouse:</span>
-                  <span className="font-semibold text-slate-900">{getWarehouseName(selectedReceipt.warehouseId)}</span>
+                  <span className="text-slate-400 block text-[10px]">Regional Store:</span>
+                  <span className="font-semibold text-slate-900">{getRegionName(selectedReceipt.regionId)}</span>
                 </div>
               </div>
 

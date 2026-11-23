@@ -26,8 +26,10 @@ import {
   CreditCard,
   Check,
   MessageSquare,
+  Camera,
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
+import { DocumentAttachmentModal } from '../common/DocumentAttachmentModal';
 
 interface UserAvatarProps {
   src?: string;
@@ -118,11 +120,13 @@ export const Header: React.FC<HeaderProps> = ({
     switchUser,
     theme,
     toggleTheme,
+    updateUserProfilePic,
   } = useErpStore();
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profilePicModalOpen, setProfilePicModalOpen] = useState(false);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
@@ -476,6 +480,18 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               <div className="py-1.5 space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    setProfilePicModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                >
+                  <Camera className="w-4 h-4 text-indigo-600" />
+                  <span>Update Profile Picture</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -855,6 +871,23 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
       </div>
+
+      {/* Profile Picture Upload Modal */}
+      {profilePicModalOpen && (
+        <DocumentAttachmentModal
+          isOpen={true}
+          onClose={() => setProfilePicModalOpen(false)}
+          title="Update Profile Picture"
+          subtitle="Upload or capture a new profile photo for your ERP account."
+          entityType="profile_picture"
+          entityId={currentUser.id}
+          onUpload={(att) => {
+            if (att.fileDataUrl) {
+              updateUserProfilePic(currentUser.id, att.fileDataUrl);
+            }
+          }}
+        />
+      )}
     </header>
   );
 };
