@@ -29,7 +29,11 @@ import {
 } from 'lucide-react';
 import { formatINR, numberToIndianWords } from '../../services/formatters';
 
-export const FinanceReportsAuditView: React.FC = () => {
+export interface FinanceReportsAuditViewProps {
+  initialTab?: 'financial_statements' | 'gst_tax_center' | 'audit_trail';
+}
+
+export const FinanceReportsAuditView: React.FC<FinanceReportsAuditViewProps> = ({ initialTab = 'financial_statements' }) => {
   const {
     auditLogs,
     invoices,
@@ -41,7 +45,13 @@ export const FinanceReportsAuditView: React.FC = () => {
     expenseClaims,
   } = useErpStore();
 
-  const [activeTab, setActiveTab] = useState<'financial_statements' | 'gst_tax_center' | 'audit_trail'>('financial_statements');
+  const [activeTab, setActiveTab] = useState<'financial_statements' | 'gst_tax_center' | 'audit_trail'>(initialTab);
+
+  React.useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [statementType, setStatementType] = useState<'pnl' | 'balance_sheet' | 'trial_balance'>('pnl');
   const [searchTerm, setSearchTerm] = useState('');
   const [exportNotice, setExportNotice] = useState<string | null>(null);
