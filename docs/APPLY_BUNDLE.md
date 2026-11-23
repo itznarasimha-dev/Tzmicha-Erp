@@ -22,6 +22,9 @@
 | **041** | `041_auth_mfa_and_security.sql` | PENDING | `erp.*` | `user_security_profiles`, `user_sessions`, `trg_user_offboarding` | 001–040 |
 | **042** | `042_procurement_and_store_operations.sql` | PENDING | `erp.*` | `supplier_return_lines`, `supplier_bills` | 001–041 |
 | **043** | `043_cross_role_finance_and_exceptions.sql` | PENDING | `erp.*` | `finance_payout_queue`, `sales_orders.is_credit_held`, `sales_orders.stock_reserved` | 001–042 |
+| **044** | `044_product_expiry_fefo_rules.sql` | PENDING | `erp.*` | `erp.products.track_expiry`, FEFO/FIFO allocation procedures | 001–043 |
+| **045** | `045_plans_organization_provisioning_and_limits.sql` | PENDING | `erp.*` | `erp.subscription_plans`, `erp.provision_organization()` procedure | 001–044 |
+| **046** | `046_billing_settings_and_gst_registrations.sql` | PENDING | `erp.*` | `erp.billing_identities`, `erp.gst_registrations`, `erp.terms_templates`, `erp.document_shares` | 001–045 |
 
 ---
 

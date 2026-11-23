@@ -31,11 +31,21 @@ import {
   Sparkles,
   HelpCircle,
   AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 import { formatINR, numberToIndianWords, maskAccountNumber } from '../../services/formatters';
+import { useFinanceDashboardLive } from '../../hooks/useFinanceLiveQuery';
 
 export const FinanceDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const {
+    kpis,
+    exceptions,
+    loading: liveLoading,
+    error: liveError,
+    lastUpdated,
+    refresh,
+  } = useFinanceDashboardLive();
   const {
     invoices,
     customers,
@@ -77,14 +87,14 @@ export const FinanceDashboard: React.FC = () => {
     const totalCashOut = supplierOut + refundOut + expenseOut;
 
     // 3. Receivables & Overdue
-    const totalReceivables = (customers || []).reduce((sum, c) => sum + (c.currentOutstanding || 0), 0);
+    const totalReceivables = kpis?.outstandingReceivables ?? (customers || []).reduce((sum, c) => sum + (c.currentOutstanding || 0), 0);
     const overdueInvoices = (invoices || []).filter(
-      (i) => i.paymentStatus !== 'paid' && new Date(i.dueDate) < new Date('2026-11-12')
+      (i) => i.paymentStatus !== 'paid' && new Date(i.dueDate) < new Date()
     );
-    const totalOverdue = overdueInvoices.reduce((sum, i) => sum + i.outstandingBalance, 0);
+    const totalOverdue = exceptions?.summary?.totalOverdueReceivableValue ?? overdueInvoices.reduce((sum, i) => sum + i.outstandingBalance, 0);
 
     // 4. Payables Due This Week
-    const totalPayables = (supplierBills || []).reduce((sum, b) => sum + b.outstandingBalance, 0);
+    const totalPayables = kpis?.pendingDisbursementsSum ?? (supplierBills || []).reduce((sum, b) => sum + b.outstandingBalance, 0);
     const payablesDueThisWeek = (supplierBills || [])
       .filter((b) => b.outstandingBalance > 0)
       .reduce((sum, b) => sum + b.outstandingBalance, 0);
@@ -106,19 +116,19 @@ export const FinanceDashboard: React.FC = () => {
     const pendingBills = (supplierBills || []).filter((b) => b.status === 'pending_approval');
     const pendingExpenses = (expenseClaims || []).filter((e) => e.status === 'submitted');
     const totalPendingApprovals =
-      pendingRefunds.length + pendingBudgets.length + pendingBills.length + pendingExpenses.length;
+      (exceptions?.summary?.openDiscrepanciesCount || 0) +
+      (exceptions?.summary?.matchVariancesCount || 0) +
+      (exceptions?.summary?.pendingPayoutsCount || 0) ||
+      (pendingRefunds.length + pendingBudgets.length + pendingBills.length + pendingExpenses.length);
 
     // 7. Bank Balances
-    const bankAccounts = activeCompany?.bankAccounts || [
-      { id: 'cba-01', bankName: 'HDFC Bank Ltd', accountNumber: '91802003881921', accountType: 'Current', ifscCode: 'HDFC0001211', currentBalance: 1785000 },
-      { id: 'cba-02', bankName: 'ICICI Bank Ltd', accountNumber: '001205008891', accountType: 'Current', ifscCode: 'ICIC0000012', currentBalance: 840000 },
-    ];
-    const totalBankBalance = bankAccounts.reduce((sum, b) => sum + (b.currentBalance || 0), 0);
+    const bankAccounts = activeCompany?.bankAccounts || [];
+    const totalBankBalance = kpis?.cashBankBalance ?? bankAccounts.reduce((sum, b) => sum + (b.currentBalance || 0), 0);
 
-    // 8. Corporate Budget Usage
-    const totalBudget = 3350000;
-    const spentBudget = 2402000;
-    const budgetUsagePercent = Math.round((spentBudget / totalBudget) * 100);
+    // 8. Corporate Budget Usage (Derived from actual budget requests)
+    const totalBudget = (budgetRequests || []).reduce((sum, b) => sum + (b.amountRequested || b.approvedAmount || 0), 0);
+    const spentBudget = (budgetRequests || []).filter((b) => b.status === 'approved').reduce((sum, b) => sum + (b.approvedAmount || 0), 0);
+    const budgetUsagePercent = totalBudget > 0 ? Math.round((spentBudget / totalBudget) * 100) : 0;
 
     return {
       totalCashIn,
@@ -216,8 +226,42 @@ export const FinanceDashboard: React.FC = () => {
             <Download className="w-3.5 h-3.5 mr-1" />
             Export Snapshot
           </Button>
+
+          {/* Live Data Indicator & Refresh */}
+          <div className="flex items-center gap-1.5 pl-1 border-l border-slate-200">
+            {lastUpdated && (
+              <span className="text-[11px] text-slate-500 font-mono flex items-center gap-1 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Live • {lastUpdated}
+              </span>
+            )}
+            <button
+              onClick={() => refresh()}
+              disabled={liveLoading}
+              className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-all cursor-pointer"
+              title="Refresh live metrics from PostgreSQL database"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${liveLoading ? 'animate-spin text-indigo-600' : ''}`} />
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Live Error Notice */}
+      {liveError && (
+        <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs flex items-center justify-between animate-fadeIn">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Live Database Notice: {liveError}</span>
+          </div>
+          <button
+            onClick={() => refresh()}
+            className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer"
+          >
+            Retry Connection
+          </button>
+        </div>
+      )}
 
       {downloadNotice && (
         <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-2xl flex items-center justify-between animate-in fade-in">

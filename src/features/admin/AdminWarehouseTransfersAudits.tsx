@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useErpStore } from '../../store/useErpStore';
 import { StockAdjustment } from '../../types';
+import { fetchTransfers } from '../../lib/api/store';
 import { Card, CardHeader, CardTitle, CardDescription } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -23,7 +24,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 
-interface MockInTransit {
+export interface WarehouseTransferRecord {
   id: string;
   transferNumber: string;
   sourceWarehouse: string;
@@ -40,57 +41,6 @@ interface MockInTransit {
   totalValue: number;
 }
 
-const SEED_IN_TRANSIT: MockInTransit[] = [
-  {
-    id: 'trf-01',
-    transferNumber: 'TRF-2026-0081',
-    sourceWarehouse: 'Delhi Central Depot (North)',
-    destWarehouse: 'Bhiwandi Hub (West)',
-    productName: 'UltraCoat Epoxy Primer 500',
-    sku: 'PRM-EPX-500',
-    batchNumber: 'B-2610-01',
-    quantity: 25,
-    carrier: 'BlueDart Express Cargo',
-    trackingNumber: 'BD-EXP-88912304',
-    dispatchedAt: '2026-10-24 10:30 AM',
-    eta: '2026-10-27',
-    status: 'in_transit',
-    totalValue: 305000,
-  },
-  {
-    id: 'trf-02',
-    transferNumber: 'TRF-2026-0084',
-    sourceWarehouse: 'Bhiwandi Hub (West)',
-    destWarehouse: 'Peenya Central Depot (South)',
-    productName: 'HydroShield Slurry Membrane 2K',
-    sku: 'WPF-HSD-050',
-    batchNumber: 'B-2609-W4',
-    quantity: 40,
-    carrier: 'TCI Freight Logistics',
-    trackingNumber: 'TCI-FR-450912',
-    dispatchedAt: '2026-10-23 04:15 PM',
-    eta: '2026-10-26',
-    status: 'in_transit',
-    totalValue: 43200,
-  },
-  {
-    id: 'trf-03',
-    transferNumber: 'TRF-2026-0079',
-    sourceWarehouse: 'Delhi Central Depot (North)',
-    destWarehouse: 'Peenya Central Depot (South)',
-    productName: 'TitanGrip PU Sealant Pro',
-    sku: 'SLT-TGR-020',
-    batchNumber: 'B-2610-03',
-    quantity: 30,
-    carrier: 'GATI KWE Surface',
-    trackingNumber: 'GATI-99021481',
-    dispatchedAt: '2026-10-22 09:00 AM',
-    eta: '2026-10-25',
-    status: 'delayed',
-    totalValue: 87000,
-  },
-];
-
 export const AdminWarehouseTransfersAudits: React.FC = () => {
   const {
     stockAdjustments,
@@ -102,9 +52,47 @@ export const AdminWarehouseTransfersAudits: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'transfers' | 'variances' | 'depot_balances'>('transfers');
   const [searchTerm, setSearchTerm] = useState('');
-  const [inTransitList, setInTransitList] = useState<MockInTransit[]>(SEED_IN_TRANSIT);
+  const [inTransitList, setInTransitList] = useState<WarehouseTransferRecord[]>([]);
+  const [loadingTransfers, setLoadingTransfers] = useState(false);
   const [selectedAdjustment, setSelectedAdjustment] = useState<StockAdjustment | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadLiveTransfers() {
+      try {
+        setLoadingTransfers(true);
+        const data = await fetchTransfers();
+        if (isMounted && Array.isArray(data)) {
+          const mapped: WarehouseTransferRecord[] = data.map((t: any) => ({
+            id: t.id,
+            transferNumber: t.transfer_number || t.code || `TRF-${t.id.slice(0, 8)}`,
+            sourceWarehouse: t.source_warehouse_name || 'Source Depot',
+            destWarehouse: t.destination_warehouse_name || 'Destination Depot',
+            productName: t.product_name || 'Industrial Coating',
+            sku: t.sku || 'SKU-GEN',
+            batchNumber: t.batch_number || 'LOT-ACTIVE',
+            quantity: Number(t.quantity || 0),
+            carrier: t.transporter_name || 'Standard Logistics',
+            trackingNumber: t.tracking_number || t.lr_number || 'N/A',
+            dispatchedAt: t.dispatched_at || t.created_at || new Date().toISOString(),
+            eta: t.eta || 'Standard Transit',
+            status: t.status === 'delayed' ? 'delayed' : 'in_transit',
+            totalValue: Number(t.total_value || t.amount || 0),
+          }));
+          setInTransitList(mapped);
+        }
+      } catch (err) {
+        console.warn('Failed to load transfers:', err);
+      } finally {
+        if (isMounted) setLoadingTransfers(false);
+      }
+    }
+    loadLiveTransfers();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Variances calculation
   const pendingVariances = stockAdjustments.filter((a) => a.status === 'pending_approval');
@@ -265,7 +253,16 @@ export const AdminWarehouseTransfersAudits: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {inTransitList.map((trf) => (
+                {inTransitList.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="py-12 text-center text-slate-400">
+                      <Truck className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                      <p className="font-semibold text-slate-600">No Inter-Warehouse Transfers Currently In Transit</p>
+                      <p className="text-[11px] text-slate-400 mt-1">All regional depot consignments have been fully received and verified.</p>
+                    </td>
+                  </tr>
+                ) : (
+                  inTransitList.map((trf) => (
                   <tr key={trf.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3.5 px-4 font-mono font-bold text-indigo-700">{trf.transferNumber}</td>
                     <td className="py-3.5 px-4">
@@ -303,7 +300,7 @@ export const AdminWarehouseTransfersAudits: React.FC = () => {
                       {trf.eta}
                     </td>
                   </tr>
-                ))}
+                )))}
               </tbody>
             </table>
           </div>

@@ -213,6 +213,7 @@ export async function processCustomerReturn(
 export async function fetchStockTransfers(): Promise<any[]> {
   return get<any[]>('/api/store/transfers')
 }
+export const fetchTransfers = fetchStockTransfers;
 
 export async function createStockTransfer(payload: CreateTransferPayload): Promise<any> {
   return post('/api/store/transfers', payload)

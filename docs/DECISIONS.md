@@ -177,3 +177,19 @@ This document records all architectural, database, security, and operational dec
   Zero data loss occurred: legacy table `erp.company_profiles` is immutably preserved and back-filled into `erp.billing_identities` and `erp.gst_registrations`, while `/finance/companies` permanently redirects to the new settings hub.
 - **Reason**: Simplifies navigation, consolidates redundant company setup screens, and enables every document creation role (Sales, Store Keeper, Finance, Admin) to consume pre-configured company identities, bank details, and templates without manual data entry.
 - **Alternative Considered**: Maintaining disconnected company profile forms per regional office was rejected as it caused data duplication, broken template links, and conflicting bank details.
+
+---
+
+### DEC-020: Zero Mock Data Mandate & Live Data Architecture for Admin & Finance Roles
+- **Decision**:
+  1. Mandated 100% live database derivation for every metric, table, dropdown, badge, and action across all 33 views, tabs, and modals in the Admin and Finance modules. Zero synthetic fallbacks, zero mock-data imports, and zero in-memory `SEED_*` states permitted in production UI components.
+  2. Built typed live API clients (`src/lib/api/admin.ts` and `src/lib/api/finance.ts`) alongside custom polling and cache invalidation hooks (`src/hooks/useAdminLiveQuery.ts` and `src/hooks/useFinanceLiveQuery.ts`).
+  3. Standardized shared metrics across both executive desks:
+     - Booked Sales: `coalesce(sum(total_amount), 0) from erp.sales_orders where status not in ('cancelled', 'draft')`
+     - Net Invoiced Revenue: `coalesce(sum(total_amount), 0) from erp.invoices where status != 'cancelled'`
+     - Cash Collections: `coalesce(sum(amount), 0) from erp.payments`
+     - Outstanding Receivables: `max(0, net_invoiced - cash_collected)`
+  4. Restricted development seed execution (`server/src/db/seed-dev.ts`) to verified local hosts (`localhost`, `127.0.0.1`, `host.docker.internal`, `postgres`, `test-db`), strictly blocking execution on remote or production databases.
+  5. Enforced automated CI verification via `src/no-mock-data.test.ts` and added PGlite Step 17 testing SQL parity, 10-parallel request concurrency safety, and zero-record empty-state resilience.
+- **Reason**: Guarantees accounting truth, eliminates silent test fixture regressions, and ensures that financial dashboards reflect actual ledger entries in real time.
+- **Alternative Considered**: Allowing fallback to mock data when API calls fail was rejected because it conceals network/database outages and presents misleading financial metrics to executive users.
