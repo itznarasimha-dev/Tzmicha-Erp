@@ -95,3 +95,5 @@ Sample generated codes: [
 - **044 Rollback**: [supabase/migrations/044_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/044_rollback.sql)
 - **045 Migration**: [supabase/migrations/045_plans_organization_provisioning_and_limits.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/045_plans_organization_provisioning_and_limits.sql)
 - **045 Rollback**: [supabase/migrations/045_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/045_rollback.sql)
+- **046 Migration**: [supabase/migrations/046_billing_settings_and_gst_registrations.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/046_billing_settings_and_gst_registrations.sql)
+- **046 Rollback**: [supabase/migrations/046_rollback.sql](file:///c:/Users/HP/OneDrive/Desktop/ERP%20System/supabase/migrations/046_rollback.sql)
