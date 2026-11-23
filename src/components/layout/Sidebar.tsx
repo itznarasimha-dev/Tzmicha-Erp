@@ -746,6 +746,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     { group: 'Settings & Administration' },
     {
+      name: 'Billing & Document Settings',
+      path: '/admin/billing-settings',
+      icon: <Landmark className="w-4 h-4" />,
+    },
+    {
       name: 'Subscription Plans',
       path: '/admin/subscription',
       icon: <CreditCard className="w-4 h-4" />,
@@ -767,9 +772,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <LayoutDashboard className="w-4 h-4" />,
     },
     {
-      name: 'Company Profiles & Templates',
-      path: '/finance/companies',
-      icon: <Building2 className="w-4 h-4" />,
+      name: 'Billing Settings',
+      path: '/finance/billing-settings',
+      icon: <Landmark className="w-4 h-4" />,
     },
     { group: 'Revenue & Receivables' },
     {

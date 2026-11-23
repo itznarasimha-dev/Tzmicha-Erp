@@ -162,3 +162,18 @@ This document records all architectural, database, security, and operational dec
   4. **Period Lock Administration**: Exposed `/admin/period-lock` allowing Admin and Finance controllers to lock past financial periods against retroactive modifications.
 - **Reason**: Ensures all 7 ERP roles (Admin, Sales, Store Keeper, Marketing, Finance, Service, HR) have complete functional coverage with zero unrouted dead ends and clear bookmarkable URL routes.
 - **Alternative Considered**: Burying these registers inside generic multi-tab views without direct URLs was rejected because accounting workflows require direct deep links from notifications, reports, and audit links.
+
+---
+
+### DEC-019: Replacement of Legacy Company Profiles with Unified Multi-State Billing Settings Page
+- **Decision**: Deprecated the multi-page company profiles pattern in favor of a single, centralized `BillingSettingsView` accessible to Finance and Admin (`/finance/billing-settings` and `/admin/billing-settings`). Consolidated 7 core disciplines:
+  1. Business Identity & Branch Addresses
+  2. Bank Accounts & Escrow (with masked numbers and dual-authorization warnings)
+  3. GST Accounts & Multi-State Registrations (Rule 46 compliant)
+  4. Logo & Signatory Branding Controls
+  5. Document Templates Studio
+  6. Terms Library
+  7. Sequential Numbering Series Invariant
+  Zero data loss occurred: legacy table `erp.company_profiles` is immutably preserved and back-filled into `erp.billing_identities` and `erp.gst_registrations`, while `/finance/companies` permanently redirects to the new settings hub.
+- **Reason**: Simplifies navigation, consolidates redundant company setup screens, and enables every document creation role (Sales, Store Keeper, Finance, Admin) to consume pre-configured company identities, bank details, and templates without manual data entry.
+- **Alternative Considered**: Maintaining disconnected company profile forms per regional office was rejected as it caused data duplication, broken template links, and conflicting bank details.

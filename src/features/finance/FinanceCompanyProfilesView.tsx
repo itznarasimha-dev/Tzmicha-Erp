@@ -32,6 +32,10 @@ import { formatINR, numberToIndianWords, maskAccountNumber } from '../../service
 import { validateGstin, validatePan, calculateGstTaxes, INDIAN_GST_STATES } from '../../services/gstService';
 import { generateDocumentNumber, getCurrentFiscalYear } from '../../services/documentNumberingService';
 
+/**
+ * @deprecated Use BillingSettingsView instead.
+ * Preserved for backwards compatibility with historical snapshots and legacy references.
+ */
 export const FinanceCompanyProfilesView: React.FC = () => {
   const {
     companyProfiles,

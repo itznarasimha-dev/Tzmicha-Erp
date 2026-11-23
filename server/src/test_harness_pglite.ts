@@ -966,6 +966,79 @@ export async function runPgliteHarness() {
   }
   console.log(`✅ Organization suspension lifecycle verified: status = ${suspCheck.rows[0].status}, reason = "${suspCheck.rows[0].suspended_reason}".`);
 
+  // =========================================================================
+  // STEP 16: PHASE 2 - UNIFIED BILLING SETTINGS & GST REGISTRATIONS (046)
+  // =========================================================================
+  console.log('\n--- Step 16: Unified Billing Settings & Document Distribution (Migration 046) ---');
+
+  // 16a. Apply migration 046
+  console.log('Applying Migration 046 (Billing Settings, Multi-State GST, Terms Library & Document Shares)...');
+  const m46Sql = fs.readFileSync(path.join(migrationsDir, '046_billing_settings_and_gst_registrations.sql'), 'utf-8');
+  await db.exec(m46Sql);
+
+  // 16b. Verify back-fill from company_profiles
+  const identitiesCheck = await db.query<{ count: string }>(`
+    select count(*) as count from erp.billing_identities;
+  `);
+  if (Number(identitiesCheck.rows[0].count) < 1) {
+    throw new Error('Expected at least 1 back-filled billing identity in erp.billing_identities');
+  }
+  console.log(`✅ Billing identities back-filled: ${identitiesCheck.rows[0].count} record(s).`);
+
+  const termsCheck = await db.query<{ count: string }>(`
+    select count(*) as count from erp.terms_templates;
+  `);
+  if (Number(termsCheck.rows[0].count) < 4) {
+    throw new Error('Expected at least 4 canonical terms templates in erp.terms_templates');
+  }
+  console.log(`✅ Canonical terms templates verified: ${termsCheck.rows[0].count} record(s).`);
+
+  // 16c. Test Migration 046 Rollback
+  console.log('Testing Migration 046 Rollback...');
+  const m46Rollback = fs.readFileSync(path.join(migrationsDir, '046_rollback.sql'), 'utf-8');
+  await db.exec(m46Rollback);
+
+  const check046Dropped = await db.query<{ cnt: string }>(`
+    select count(*) as cnt from information_schema.tables 
+    where table_schema = 'erp' and table_name in ('billing_identities', 'gst_registrations', 'terms_templates', 'document_shares');
+  `);
+  if (Number(check046Dropped.rows[0].cnt) !== 0) {
+    throw new Error('Migration 046 rollback failed to drop new billing tables');
+  }
+  console.log('✅ Migration 046 Rollback verified: All new tables and policies cleanly removed.');
+
+  // 16d. Re-apply Migration 046 idempotently
+  console.log('Re-applying Migration 046 idempotently...');
+  await db.exec(m46Sql);
+  console.log('✅ Migration 046 re-applied cleanly.');
+
+  // 16e. Test Document Share Token Creation & Customer Action
+  const shareToken = 'share_qt_' + Date.now();
+  await db.query(`
+    insert into erp.document_shares (
+      org_id, document_type, document_id, document_number, share_token,
+      recipient_name, recipient_email, channel, expires_at
+    ) values (
+      '${orgId}', 'QT', 'qt-101', 'QT-2026-0001', '${shareToken}',
+      'Tata Motors Procurement', 'procurement@tatamotors.com', 'link', now() + interval '7 days'
+    );
+  `);
+
+  // Customer accepts the quotation via link
+  await db.query(`
+    update erp.document_shares
+    set customer_action = 'accepted', customer_action_at = now(), customer_action_ip = '103.22.45.10', customer_action_notes = 'Accepted for full order of 500 LTR'
+    where share_token = '${shareToken}';
+  `);
+
+  const shareVerify = await db.query<{ customer_action: string; customer_action_notes: string }>(`
+    select customer_action, customer_action_notes from erp.document_shares where share_token = '${shareToken}';
+  `);
+  if (shareVerify.rows[0].customer_action !== 'accepted') {
+    throw new Error('Document share acceptance verification failed');
+  }
+  console.log(`✅ Document share customer acceptance verified: action = "${shareVerify.rows[0].customer_action}", notes = "${shareVerify.rows[0].customer_action_notes}".`);
+
   console.log('\n================================================================');
   console.log(' ✅ PHASE 2A THROUGH PHASE A/B INTEGRATION HARNESS: 100% PASS');
   console.log('================================================================\n');

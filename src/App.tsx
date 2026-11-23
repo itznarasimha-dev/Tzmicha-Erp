@@ -53,6 +53,7 @@ import { FinanceGeneralLedgerView } from './features/finance/FinanceGeneralLedge
 import { FinanceReportsAuditView } from './features/finance/FinanceReportsAuditView';
 import { FinanceCompanyProfilesView } from './features/finance/FinanceCompanyProfilesView';
 import { FinanceFixedAssetsView } from './features/finance/FinanceFixedAssetsView';
+import { BillingSettingsView } from './features/finance/BillingSettingsView';
 import { UserSecuritySettingsView } from './features/shared/UserSecuritySettingsView';
 import { StandaloneDocumentPrintView } from './features/shared/StandaloneDocumentPrintView';
 import { useErpStore } from './store/useErpStore';
@@ -212,9 +213,11 @@ export const App: React.FC = () => {
           {/* Finance Role Dedicated Portal */}
           <Route path="finance" element={<FinanceDashboard />} />
           <Route path="finance/dashboard" element={<FinanceDashboard />} />
-          <Route path="finance/companies" element={<FinanceCompanyProfilesView />} />
-          <Route path="finance/templates" element={<Navigate to="/finance/companies" replace />} />
-          <Route path="finance/profiles" element={<Navigate to="/finance/companies" replace />} />
+          <Route path="finance/billing-settings" element={<BillingSettingsView />} />
+          <Route path="finance/companies" element={<Navigate to="/finance/billing-settings" replace />} />
+          <Route path="finance/templates" element={<Navigate to="/finance/billing-settings" replace />} />
+          <Route path="finance/profiles" element={<Navigate to="/finance/billing-settings" replace />} />
+          <Route path="billing-settings" element={<Navigate to="/finance/billing-settings" replace />} />
           <Route path="finance/receivables" element={<FinanceReceivablesPaymentsView />} />
           <Route path="finance/payments" element={<Navigate to="/finance/receivables" replace />} />
           <Route path="finance/invoices" element={<FinanceInvoicesQuotationsView />} />
@@ -359,7 +362,8 @@ export const App: React.FC = () => {
           <Route path="subscription" element={<Navigate to="/admin/subscription" replace />} />
           <Route path="admin/invoices" element={<AdminInvoicesView />} />
           <Route path="invoices" element={<Navigate to="/admin/invoices" replace />} />
-          <Route path="admin/billing" element={<Navigate to="/admin/invoices" replace />} />
+          <Route path="admin/billing-settings" element={<BillingSettingsView />} />
+          <Route path="admin/billing" element={<Navigate to="/admin/billing-settings" replace />} />
           <Route path="billing" element={<Navigate to="/admin/invoices" replace />} />
           <Route path="admin/attendance" element={<AdminAttendanceLeaveView />} />
           <Route path="admin/leaves" element={<AdminAttendanceLeaveView />} />
