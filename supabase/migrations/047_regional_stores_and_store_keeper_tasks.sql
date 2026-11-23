@@ -127,3 +127,22 @@ insert into erp.document_sequences (org_id, doc_type, fy, last_number)
 select id, 'store_task', '26-27', 0
 from erp.organizations
 on conflict (org_id, doc_type, fy) do nothing;
+
+-- 7. Register Private Supabase Storage Buckets for Store Images and Documents
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values
+      ('erp-documents', 'erp-documents', false, 26214400,
+        array['application/pdf','image/png','image/jpeg','image/webp',
+              'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/csv']),
+      ('damage-evidence', 'damage-evidence', false, 10485760,
+        array['image/jpeg','image/png','image/webp','application/pdf']),
+      ('profile-pics', 'profile-pics', false, 5242880,
+        array['image/jpeg','image/png','image/webp']),
+      ('store-receipts', 'store-receipts', false, 10485760,
+        array['image/jpeg','image/png','image/webp','application/pdf'])
+    on conflict (id) do nothing;
+  end if;
+end $$;
