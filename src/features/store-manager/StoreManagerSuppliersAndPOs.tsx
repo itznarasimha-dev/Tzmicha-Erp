@@ -312,7 +312,11 @@ export const StoreManagerSuppliersAndPOs: React.FC = () => {
                   <th className="py-3 px-4">Date &amp; Supplier</th>
                   <th className="py-3 px-4">Ordered Products</th>
                   <th className="py-3 px-4">Destination Region</th>
-                  <th className="py-3 px-4 text-right">Order Value</th>
+                  {currentUser?.role !== 'store_manager' ? (
+                    <th className="py-3 px-4 text-right">Order Value</th>
+                  ) : (
+                    <th className="py-3 px-4 text-right">Total Ordered Units</th>
+                  )}
                   <th className="py-3 px-4">PO Status</th>
                   <th className="py-3 px-4 text-right">Store Keeper Action</th>
                 </tr>
@@ -362,9 +366,15 @@ export const StoreManagerSuppliersAndPOs: React.FC = () => {
                         <div className="font-medium text-slate-900">{getRegionName(po.destinationRegionId)}</div>
                         <div className="text-[10px] text-slate-500">Regional Store Dock</div>
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                        {formatINR(po.totalCost || 0)}
-                      </td>
+                      {currentUser?.role !== 'store_manager' ? (
+                        <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                          {formatINR(po.totalCost || 0)}
+                        </td>
+                      ) : (
+                        <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-800">
+                          {(po.lines || []).reduce((s, l) => s + (l.orderedQty || 0), 0) || 'Std'} Units
+                        </td>
+                      )}
                       <td className="py-3.5 px-4">
                         <Badge
                           variant={

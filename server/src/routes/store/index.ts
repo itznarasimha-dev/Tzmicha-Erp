@@ -11,6 +11,10 @@ import { storeTransfersRouter } from './transfers.js'
 import { storeServiceSparesRouter } from './service-spares.js'
 import { storeInventoryRouter } from './inventory.js'
 import { storeOverviewRouter } from './overview.js'
+import { storeTasksRouter } from './tasks.js'
+import { storeExpensesRouter } from './expenses.js'
+import { storeReturnsRouter } from './returns.js'
+import { storeFilesRouter } from './files.js'
 
 export const storeRouter = Router()
 
@@ -21,17 +25,25 @@ storeRouter.use('/transfers', storeTransfersRouter)
 storeRouter.use('/service-spares', storeServiceSparesRouter)
 storeRouter.use('/inventory', storeInventoryRouter)
 storeRouter.use('/overview', storeOverviewRouter)
+storeRouter.use('/tasks', storeTasksRouter)
+storeRouter.use('/expenses', storeExpensesRouter)
+storeRouter.use('/returns', storeReturnsRouter)
+storeRouter.use('/files', storeFilesRouter)
 
 /**
- * Helper to enforce Store Manager warehouse isolation.
- * Admins can access all warehouses. Store managers with an assigned warehouseId
- * are restricted strictly to orders and GRNs destined for their warehouse.
+ * Helper to enforce Store Manager region isolation.
+ * Admins can access all regions. Store managers with an assigned regionId
+ * are restricted strictly to records for their region (403 for unauthorized).
  */
-function verifyWarehouseScoping(auth: any, orderWarehouseId: string | null) {
+function verifyRegionScoping(auth: any, recordRegionId: string | null) {
   if (auth.isAdmin) return
-  if (auth.warehouseId && orderWarehouseId && auth.warehouseId !== orderWarehouseId) {
-    throw AppError.forbidden('You are only authorized to manage incoming orders for your assigned warehouse')
+  if (auth.regionId && recordRegionId && auth.regionId !== recordRegionId) {
+    throw AppError.forbidden('Access denied: You are only authorized to manage store operations for your assigned region')
   }
+}
+
+function verifyWarehouseScoping(auth: any, orderWarehouseId: string | null) {
+  return verifyRegionScoping(auth, orderWarehouseId)
 }
 
 // -----------------------------------------------------------------------------
@@ -53,7 +65,7 @@ storeRouter.get('/incoming-orders', async (req, res) => {
           when po.expected_arrival_date < current_date and po.status not in ('received', 'completed', 'cancelled') 
           then true else false 
         end as is_overdue,
-        po.total_amount,
+        po.id as purchase_order_id,
         po.transporter_name,
         po.vehicle_number,
         po.lr_number,
@@ -72,11 +84,10 @@ storeRouter.get('/incoming-orders', async (req, res) => {
                 'productId', pol.product_id,
                 'productName', p.name,
                 'productSku', p.sku,
+                'unit', p.unit,
                 'orderedQuantity', pol.quantity,
                 'receivedQuantity', pol.received_quantity,
-                'outstandingQuantity', greatest(0, pol.quantity - pol.received_quantity),
-                'unitPrice', pol.unit_price,
-                'taxRate', pol.tax_rate
+                'outstandingQuantity', greatest(0, pol.quantity - pol.received_quantity)
               ) order by pol.created_at asc
             )
             from erp.purchase_order_lines pol

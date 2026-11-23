@@ -236,3 +236,31 @@ This document records all architectural, database, security, and operational dec
   6. **Cross-Role Customer Money Refunds**: Service logs refund request -> Admin approves commercial payout -> Finance disburses via Bank UTR.
 - **Reason**: Fulfills complete operational lifecycle requirements, unifies inward dock workflows between Admin and Store Keeper, eliminates disconnected warehouse concepts, and prevents blank/zero UI states.
 - **Alternative Considered**: Retaining isolated physical depot identifiers was rejected as it caused fragmentation between sales dispatches, store receipts, and regional stock allocations.
+
+---
+
+### DEC-023: Store Keeper Live Rebuild, Strict Price Redaction, Migration 047 & Admin Rulings Task Engine
+- **Date**: 2026-11-23
+- **Decision**:
+  1. **Strict Price & Valuation Redaction for Store Keeper**:
+     - Redacted all commercial prices, unit landed costs, total inward values, and order amounts from Store Keeper views (`StoreManagerInwardConsignments.tsx`, `StoreManagerRegionalStock.tsx`, `StoreManagerSuppliersAndPOs.tsx`, `StoreManagerCustomerReturns.tsx`, `StoreManagerOverview.tsx`).
+     - Replaced monetary values with operational parameters: Consignment count, physical unit volumes, Storage Bay location, QC grade, and disposition states.
+     - Preserved landed cost and commercial price views for Admin and Finance roles exclusively.
+  2. **Migration 047 - Regional Stores, Store Keeper Tasks & Files Ledger**:
+     - Authored and verified additive migration `047_regional_stores_and_store_keeper_tasks.sql` and `047_rollback.sql`.
+     - Created `erp.store_keeper_tasks` table supporting task types: `quarantine_movement`, `return_to_vendor_gate_pass`, `scrap_record`, `restock_after_inspection`, `cycle_count`, `dispatch_prep`.
+     - Created `erp.files` universal metadata ledger for Supabase Storage with SHA256 integrity checks and role-based access control.
+     - 100% verified on PGlite WASM integration test harness across all migrations 001-047.
+  3. **Admin Rulings to Store Keeper Task Handshake**:
+     - In `recordAdminInspectionDecision`, Admin damage verdicts automatically generate exact Store Keeper execution tasks:
+       - Partial Acceptance: Split into restock task for good units and Return-to-Vendor Gate Pass task for damaged units.
+       - Full Rejection: Generates full RTV Gate Pass task back to supplier.
+       - Hold: Generates Quarantine Movement task to isolate cargo in quarantine bay.
+     - Created `StoreManagerTasks.tsx` action desk in the Store Keeper portal allowing 1-click execution, notes recording, and stock movement posting.
+  4. **Customer Refund Timing Enforcement**:
+     - Customer refunds cannot be disbursed by Finance until Store Keeper confirms physical dock intake and inspection (`storeReceivedAt` populated), completing the Service -> Admin -> Store Keeper -> Finance refund chain.
+  5. **Automated Test Coverage**:
+     - Created `renderAllStoreKeeperRoutes.test.tsx` verifying route rendering, clean empty states without fake mock fallbacks, and complete price redaction for Store Keeper.
+     - Verified 0 TypeScript errors on `npm run build` and 100% pass across all 90 client tests and 414 server tests.
+- **Reason**: Delivers an uncluttered, professional, secure Store Keeper experience with end-to-end operational handshakes between Admin, Finance, Service, and Store Keeper.
+

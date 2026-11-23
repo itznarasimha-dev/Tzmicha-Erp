@@ -314,7 +314,11 @@ export const StoreManagerRegionalStock: React.FC = () => {
                 <th className="py-3 px-4">Expiry / Warranty Health</th>
                 <th className="py-3 px-4 text-right">Available Qty</th>
                 <th className="py-3 px-4 text-right">Reserved Qty</th>
-                <th className="py-3 px-4 text-right">Unit Landed Cost</th>
+                {currentUser?.role !== 'store_manager' ? (
+                  <th className="py-3 px-4 text-right">Unit Landed Cost</th>
+                ) : (
+                  <th className="py-3 px-4">Storage Bay Location</th>
+                )}
                 <th className="py-3 px-4 text-right">Store Action</th>
               </tr>
             </thead>
@@ -387,9 +391,17 @@ export const StoreManagerRegionalStock: React.FC = () => {
                       <td className="py-3.5 px-4 text-right font-mono text-slate-600">
                         {b.reservedQuantity || 0}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-800">
-                        {formatINR(b.actualUnitCost || 0)}
-                      </td>
+                      {currentUser?.role !== 'store_manager' ? (
+                        <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-800">
+                          {formatINR(b.actualUnitCost || 0)}
+                        </td>
+                      ) : (
+                        <td className="py-3.5 px-4">
+                          <span className="font-mono text-slate-700 text-[11px] font-medium block">
+                            {b.locationId || 'Bay 01 - Shelf A'}
+                          </span>
+                        </td>
+                      )}
                       <td className="py-3.5 px-4 text-right">
                         <Button
                           variant="outline"

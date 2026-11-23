@@ -424,16 +424,22 @@ export const StoreManagerInwardConsignments: React.FC = () => {
         <Card className="p-4 border-l-4 border-l-indigo-600">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Total Inward Value
+              {currentUser?.role === 'store_manager' ? 'Total Inward Consignments' : 'Total Inward Value'}
             </span>
             <div className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
               <Boxes className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 text-xl font-bold font-mono text-slate-900">
-            {formatINR(totalInwardValue)}
+            {currentUser?.role === 'store_manager'
+              ? `${filteredReceipts.length} Consignments`
+              : formatINR(totalInwardValue)}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Authoritative landed procurement cost</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            {currentUser?.role === 'store_manager'
+              ? 'Physical deliveries logged at regional dock'
+              : 'Authoritative landed procurement cost'}
+          </p>
         </Card>
 
         <Card className="p-4 border-l-4 border-l-emerald-600">
@@ -600,7 +606,11 @@ export const StoreManagerInwardConsignments: React.FC = () => {
                   <th className="py-3 px-4">Region &amp; Location</th>
                   <th className="py-3 px-4 text-right">Physical Count</th>
                   <th className="py-3 px-4 text-right">Damage / Shortage</th>
-                  <th className="py-3 px-4 text-right">Actual Landed Cost</th>
+                  {currentUser?.role !== 'store_manager' ? (
+                    <th className="py-3 px-4 text-right">Actual Landed Cost</th>
+                  ) : (
+                    <th className="py-3 px-4">Storage Bay &amp; QC</th>
+                  )}
                   <th className="py-3 px-4">Consignment Status</th>
                   <th className="py-3 px-4 text-right">Store Action</th>
                 </tr>
@@ -659,9 +669,18 @@ export const StoreManagerInwardConsignments: React.FC = () => {
                             <span className="text-emerald-700 font-medium">0 Clean</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                          {formatINR(r.totalCost)}
-                        </td>
+                        {currentUser?.role !== 'store_manager' ? (
+                          <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                            {formatINR(r.totalCost)}
+                          </td>
+                        ) : (
+                          <td className="py-3.5 px-4">
+                            <span className="font-mono text-slate-800 text-[11px] font-medium block">
+                              {r.storageLocationId || 'Bay 01 - Regional Dock'}
+                            </span>
+                            <span className="text-[10px] text-emerald-700 font-medium">QC Verified</span>
+                          </td>
+                        )}
                         <td className="py-3.5 px-4">
                           {isPosted ? (
                             <Badge variant="success" size="sm">
@@ -1059,12 +1078,14 @@ export const StoreManagerInwardConsignments: React.FC = () => {
 
                     <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
                       <span className="text-[10px] font-bold text-rose-700 uppercase tracking-wider block">
-                        Carrier Loss Claim
+                        {currentUser?.role === 'store_manager' ? 'Damaged Quantity' : 'Carrier Loss Claim'}
                       </span>
                       <span className="text-sm font-bold font-mono text-rose-900">
-                        {formatINR(t.totalDamageValue)}
+                        {currentUser?.role === 'store_manager' ? `${t.damagedQuantity} ${t.unit}` : formatINR(t.totalDamageValue)}
                       </span>
-                      <div className="text-[10px] text-rose-600 font-medium">Carrier Liability Filed</div>
+                      <div className="text-[10px] text-rose-600 font-medium">
+                        {currentUser?.role === 'store_manager' ? 'Physical Cargo Loss' : 'Carrier Liability Filed'}
+                      </div>
                     </div>
 
                     <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">

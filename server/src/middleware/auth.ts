@@ -20,6 +20,7 @@ export interface AuthContext {
   permissions: Set<string>
   hrEmployeeId: string | null
   warehouseId: string | null
+  regionId: string | null
   org: {
     id: string
     name: string
@@ -48,6 +49,7 @@ interface IdentityRow {
   org_suspended_reason?: string | null
   hr_employee_id: string | null
   warehouse_id: string | null
+  region_id?: string | null
   permissions: string[] | null
 }
 
@@ -129,6 +131,7 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
         u.employee_code,
         u.status,
         u.warehouse_id,
+        u.assigned_region_id as region_id,
         r.code  as role_code,
         r.tier  as role_tier,
         r.name  as role_name,
@@ -194,6 +197,7 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
     permissions: new Set(row.permissions ?? []),
     hrEmployeeId: row.hr_employee_id,
     warehouseId: row.warehouse_id ?? null,
+    regionId: row.region_id ?? null,
     org: {
       id: row.org_id,
       name: row.org_name,

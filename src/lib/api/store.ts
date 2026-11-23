@@ -275,3 +275,58 @@ export async function fetchStockAdjustments(): Promise<any[]> {
 export async function createStockAdjustment(payload: CreateAdjustmentPayload): Promise<any> {
   return post('/api/store/inventory/adjustments', payload)
 }
+
+// -----------------------------------------------------------------------------
+// 7. Store Keeper Tasks, Expenses, Returns & Files
+// -----------------------------------------------------------------------------
+export async function fetchStoreTasks(params?: { status?: string; taskType?: string }): Promise<any[]> {
+  const query = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : ''
+  return get<any[]>(`/api/store/tasks${query}`)
+}
+
+export async function completeStoreTask(
+  taskId: string,
+  payload: { completionNotes?: string; actualQuantity?: number; targetLocation?: string }
+): Promise<any> {
+  return post(`/api/store/tasks/${encodeURIComponent(taskId)}/complete`, payload)
+}
+
+export async function fetchStoreExpenses(): Promise<any[]> {
+  return get<any[]>('/api/store/expenses')
+}
+
+export async function fetchStorePaidExpenses(): Promise<any[]> {
+  return get<any[]>('/api/store/expenses/paid-history')
+}
+
+export async function createStoreExpense(payload: {
+  category: string
+  amount: number
+  description: string
+  receiptAttachment?: string
+}): Promise<any> {
+  return post('/api/store/expenses', payload)
+}
+
+export async function fetchStoreReturns(): Promise<any[]> {
+  return get<any[]>('/api/store/returns')
+}
+
+export async function receiveAndInspectStoreReturn(
+  returnId: string,
+  payload: { disposition: 'restock' | 'scrap'; notes?: string; restockBatchNumber?: string; targetLocation?: string }
+): Promise<any> {
+  return post(`/api/store/returns/${encodeURIComponent(returnId)}/receive-and-inspect`, payload)
+}
+
+export async function uploadStoreFile(payload: {
+  fileName: string
+  fileType: string
+  fileSize: number
+  fileBase64: string
+  entityType?: string
+  entityId?: string
+}): Promise<any> {
+  return post('/api/store/files/upload', payload)
+}
+

@@ -98,6 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     batches,
     purchaseOrders,
     customerReturns,
+    storeTasks,
   } = useErpStore();
 
   const location = useLocation();
@@ -285,12 +286,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
     (q) => (q.requesterRole === 'store_manager' || q.requesterId === currentUser?.id) && q.status === 'open'
   ).length;
 
+  const pendingStoreTasksCount = (storeTasks || []).filter(
+    (t) => (userRegion === 'all' || !t.regionId || t.regionId === userRegion) && t.status === 'pending'
+  ).length;
+
   const storeKeeperNavItems: NavEntry[] = [
     { group: 'Regional Store Hub' },
     {
       name: 'Regional Overview Command',
       path: '/store-manager/overview',
       icon: <LayoutDashboard className="w-4 h-4" />,
+    },
+    {
+      name: 'Store Tasks & Admin Rulings',
+      path: '/store-manager/tasks',
+      icon: <ClipboardList className="w-4 h-4" />,
+      badge: pendingStoreTasksCount > 0 ? `${pendingStoreTasksCount} Tasks` : undefined,
+      badgeVariant: 'warning',
     },
     { group: 'Inward Receiving & QC (4 Tabs)' },
     {

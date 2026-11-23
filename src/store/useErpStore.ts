@@ -69,6 +69,10 @@ import {
   BankStatementLine,
   StoredDocumentAttachment,
   DEFAULT_PRODUCT_CATEGORIES,
+  StoreKeeperTask,
+  StoreTaskType,
+  StoreTaskStatus,
+  StoreTaskPriority,
 } from '../types';
 import { calculateGstTaxes, INDIAN_GST_STATES } from '../services/gstService';
 import { numberToIndianWords, formatINR } from '../services/formatters';
@@ -136,6 +140,7 @@ interface ErpState {
   receivingDiscrepancies: ReceivingDiscrepancy[];
   transitDamageIncidents: TransitDamageIncident[];
   customerReturns: CustomerReturnRecord[];
+  storeTasks: StoreKeeperTask[];
   attendanceRecords: EmployeeAttendanceRecord[];
   leaveRequests: LeaveRequest[];
   roleQueries: RoleQueryTicket[];
@@ -200,6 +205,8 @@ interface ErpState {
     decision: 'partial_acceptance' | 'full_rejection' | 'hold_for_clarification',
     notes: string
   ) => { success: boolean; message: string; returnGatePassNumber?: string };
+  createStoreKeeperTask: (task: Omit<StoreKeeperTask, 'id' | 'taskNumber' | 'createdAt' | 'updatedAt'>) => StoreKeeperTask;
+  completeStoreKeeperTask: (taskId: string, notes?: string) => { success: boolean; message: string };
   addCustomerReturn: (record: Omit<CustomerReturnRecord, 'id' | 'returnNumber'>) => CustomerReturnRecord;
 
   // Inward & Shortage Discrepancy Lifecycle
@@ -667,6 +674,7 @@ export const useErpStore = create<ErpState>()(
       receiptsPaymentsIn: [],
       supplierBills: [],
       customerRefundRequests: [],
+      storeTasks: [],
       bankStatements: [],
       bankStatementLines: [],
       storedDocumentAttachments: [],
@@ -4040,14 +4048,113 @@ export const useErpStore = create<ErpState>()(
         let newStatus: InwardReceipt['status'] = 'partially_accepted';
         let returnGatePass: string | undefined = undefined;
 
+        const generatedTasks: StoreKeeperTask[] = [];
         if (decision === 'partial_acceptance') {
           newStatus = 'partially_accepted';
           returnGatePass = `RGP-PART-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+          const goodQty = receipt.acceptedQuantity || Math.max(0, receipt.receivedQuantity - (receipt.damagedQuantity || 0));
+          if (goodQty > 0) {
+            generatedTasks.push({
+              id: `task-${Date.now()}-1`,
+              taskNumber: `STK-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+              taskType: 'restock_after_inspection',
+              title: `Restock ${goodQty} acceptable units of ${receipt.productName}`,
+              description: `Admin approved partial acceptance: Post ${goodQty} units to regional inventory.`,
+              status: 'pending',
+              priority: 'normal',
+              regionId: receipt.regionId,
+              sourceEntityType: 'inward_receipt',
+              sourceEntityId: receipt.receiptNumber,
+              productId: receipt.productId,
+              productName: receipt.productName,
+              productSku: receipt.productSku,
+              batchNumber: receipt.batchNumber,
+              quantity: goodQty,
+              unit: receipt.unit,
+              sourceLocation: receipt.storageLocationId || 'Dock QC Bay',
+              targetLocation: 'Active Regional Stock Bay',
+              dispositionInstructions: `Preserve in regional store: ${notes}`,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+          const dmgQty = receipt.damagedQuantity || 0;
+          if (dmgQty > 0) {
+            generatedTasks.push({
+              id: `task-${Date.now()}-2`,
+              taskNumber: `STK-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+              taskType: 'return_to_vendor_gate_pass',
+              title: `Return to Vendor: ${dmgQty} damaged units of ${receipt.productName}`,
+              description: `Issue Return Gate Pass ${returnGatePass} to carrier for ${dmgQty} damaged units back to ${receipt.supplierName}.`,
+              status: 'pending',
+              priority: 'high',
+              regionId: receipt.regionId,
+              sourceEntityType: 'inward_receipt',
+              sourceEntityId: receipt.receiptNumber,
+              productId: receipt.productId,
+              productName: receipt.productName,
+              productSku: receipt.productSku,
+              batchNumber: receipt.batchNumber,
+              quantity: dmgQty,
+              unit: receipt.unit,
+              sourceLocation: 'Damaged Goods Quarantine',
+              targetLocation: `Supplier Return (${receipt.supplierName})`,
+              dispositionInstructions: `Gate Pass ${returnGatePass}. Return damaged units: ${notes}`,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
         } else if (decision === 'full_rejection') {
           newStatus = 'rejected';
           returnGatePass = `RGP-REJ-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+          generatedTasks.push({
+            id: `task-${Date.now()}-1`,
+            taskNumber: `STK-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+            taskType: 'return_to_vendor_gate_pass',
+            title: `Full Consignment Rejection Gate Pass: ${receipt.receivedQuantity} units of ${receipt.productName}`,
+            description: `Full shipment rejected by Admin. Return entire batch to ${receipt.supplierName} with Gate Pass ${returnGatePass}.`,
+            status: 'pending',
+            priority: 'urgent',
+            regionId: receipt.regionId,
+            sourceEntityType: 'inward_receipt',
+            sourceEntityId: receipt.receiptNumber,
+            productId: receipt.productId,
+            productName: receipt.productName,
+            productSku: receipt.productSku,
+            batchNumber: receipt.batchNumber,
+            quantity: receipt.receivedQuantity,
+            unit: receipt.unit,
+            sourceLocation: 'Dock Receiving Bay',
+            targetLocation: `Supplier Return (${receipt.supplierName})`,
+            dispositionInstructions: `Entire batch rejected by Admin: ${notes}`,
+            createdAt: now,
+            updatedAt: now,
+          });
         } else {
           newStatus = 'awaiting_inspection';
+          generatedTasks.push({
+            id: `task-${Date.now()}-1`,
+            taskNumber: `STK-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+            taskType: 'quarantine_movement',
+            title: `Quarantine Isolation: ${receipt.receivedQuantity} units of ${receipt.productName}`,
+            description: `Admin placed consignment on hold. Move ${receipt.receivedQuantity} units to Quarantine Isolation Bay.`,
+            status: 'pending',
+            priority: 'high',
+            regionId: receipt.regionId,
+            sourceEntityType: 'inward_receipt',
+            sourceEntityId: receipt.receiptNumber,
+            productId: receipt.productId,
+            productName: receipt.productName,
+            productSku: receipt.productSku,
+            batchNumber: receipt.batchNumber,
+            quantity: receipt.receivedQuantity,
+            unit: receipt.unit,
+            sourceLocation: 'Dock Receiving Bay',
+            targetLocation: 'Quarantine Isolation Bay',
+            dispositionInstructions: `Hold for clarification: ${notes}`,
+            createdAt: now,
+            updatedAt: now,
+          });
         }
 
         set((prev) => ({
@@ -4064,6 +4171,7 @@ export const useErpStore = create<ErpState>()(
             }
             return r;
           }),
+          storeTasks: [...generatedTasks, ...(prev.storeTasks || [])],
         }));
 
         get().addAuditLog({
@@ -4073,7 +4181,7 @@ export const useErpStore = create<ErpState>()(
           action: 'ADMIN_DAMAGE_DECISION',
           entityType: 'inward_receipt',
           entityId: receipt.receiptNumber,
-          details: `Admin recorded disposition '${decision}' for receipt ${receipt.receiptNumber}. Gate Pass: ${returnGatePass || 'N/A'}. Reason: ${notes}`,
+          details: `Admin recorded disposition '${decision}' for receipt ${receipt.receiptNumber}. Gate Pass: ${returnGatePass || 'N/A'}. Reason: ${notes}. Created ${generatedTasks.length} Store Keeper task(s).`,
           regionId: receipt.regionId,
         });
 
@@ -4081,12 +4189,61 @@ export const useErpStore = create<ErpState>()(
           success: true,
           message:
             decision === 'partial_acceptance'
-              ? `Partial Acceptance approved. Eligible good units posted/accepted. Return Gate Pass ${returnGatePass} issued for damaged cargo.`
+              ? `Partial Acceptance approved. Eligible good units posted/accepted. Return Gate Pass ${returnGatePass} issued for damaged cargo. Store Keeper task created.`
               : decision === 'full_rejection'
-              ? `Consignment completely rejected. Return Gate Pass ${returnGatePass} issued. Zero inventory posted.`
-              : 'Consignment placed on quarantine hold for supplier clarification.',
+              ? `Consignment completely rejected. Return Gate Pass ${returnGatePass} issued. Zero inventory posted. Store Keeper task created.`
+              : 'Consignment placed on quarantine hold for supplier clarification. Store Keeper task created.',
           returnGatePassNumber: returnGatePass,
         };
+      },
+
+      createStoreKeeperTask: (taskData) => {
+        const state = get();
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const newTask: StoreKeeperTask = {
+          ...taskData,
+          id: `task-${Date.now()}-${rand}`,
+          taskNumber: `STK-2026-${rand}`,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        set({ storeTasks: [newTask, ...(state.storeTasks || [])] });
+        return newTask;
+      },
+
+      completeStoreKeeperTask: (taskId, notes) => {
+        const state = get();
+        const task = (state.storeTasks || []).find((t) => t.id === taskId || t.taskNumber === taskId);
+        if (!task) return { success: false, message: 'Task not found.' };
+
+        const now = new Date().toISOString();
+        set({
+          storeTasks: (state.storeTasks || []).map((t) =>
+            t.id === task.id
+              ? {
+                  ...t,
+                  status: 'completed',
+                  completedAt: now,
+                  completedByUserId: state.currentUser?.id,
+                  completionNotes: notes || 'Task completed at regional dock.',
+                  updatedAt: now,
+                }
+              : t
+          ),
+        });
+
+        get().addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentRole,
+          action: 'STORE_TASK_COMPLETED',
+          entityType: 'store_task',
+          entityId: task.taskNumber,
+          details: `Store Keeper completed task ${task.taskNumber} (${task.taskType}): ${notes || 'Completed'}`,
+          regionId: task.regionId,
+        });
+
+        return { success: true, message: `Task ${task.taskNumber} marked as completed.` };
       },
 
       // Inward & Shortage Discrepancy Lifecycle
@@ -4651,9 +4808,25 @@ export const useErpStore = create<ErpState>()(
                     status: 'restocked_to_inventory',
                     restockedRegionId: regionId,
                     restockedAt: now,
+                    storeReceivedAt: now,
+                    storeReceivedByUserId: state.currentUser.id,
+                    storeReceivedByUserName: state.currentUser.name,
+                    disposition: 'restocked',
                     serviceInspectionNotes: notes,
                   }
                 : r
+            ),
+            customerRefundRequests: (s.customerRefundRequests || []).map((req) =>
+              (req.serviceTicketId && req.serviceTicketId === ret.serviceTicketId) ||
+              (req.customerId === ret.customerId && req.originalInvoiceNumber === ret.invoiceNumber)
+                ? {
+                    ...req,
+                    storeReceivedAt: now,
+                    storeReceivedByUserId: state.currentUser.id,
+                    storeReceivedByUserName: state.currentUser.name,
+                    disposition: 'restocked',
+                  }
+                : req
             ),
           }));
 
@@ -4667,9 +4840,25 @@ export const useErpStore = create<ErpState>()(
                     status: 'scrapped_by_store',
                     restockedRegionId: regionId,
                     restockedAt: now,
+                    storeReceivedAt: now,
+                    storeReceivedByUserId: state.currentUser.id,
+                    storeReceivedByUserName: state.currentUser.name,
+                    disposition: 'scrapped',
                     serviceInspectionNotes: notes,
                   }
                 : r
+            ),
+            customerRefundRequests: (s.customerRefundRequests || []).map((req) =>
+              (req.serviceTicketId && req.serviceTicketId === ret.serviceTicketId) ||
+              (req.customerId === ret.customerId && req.originalInvoiceNumber === ret.invoiceNumber)
+                ? {
+                    ...req,
+                    storeReceivedAt: now,
+                    storeReceivedByUserId: state.currentUser.id,
+                    storeReceivedByUserName: state.currentUser.name,
+                    disposition: 'scrapped',
+                  }
+                : req
             ),
           }));
 

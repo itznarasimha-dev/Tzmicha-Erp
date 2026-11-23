@@ -346,7 +346,11 @@ export const StoreManagerCustomerReturns: React.FC = () => {
                       <span className="text-sm font-bold font-mono text-purple-900">
                         {ret.returnedQuantity} {ret.unit}
                       </span>
-                      <div className="text-[10px] text-purple-600">Credit Value: {formatINR(ret.refundOrCreditAmount)}</div>
+                      <div className="text-[10px] text-purple-600">
+                        {currentUser?.role === 'store_manager'
+                          ? 'Physical Dock Intake Required'
+                          : `Credit Value: ${formatINR(ret.refundOrCreditAmount)}`}
+                      </div>
                     </div>
 
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">

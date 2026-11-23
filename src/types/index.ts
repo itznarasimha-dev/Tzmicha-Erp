@@ -149,7 +149,9 @@ export type ProductCategoryFamily =
   | 'electronics_machinery'
   | 'industrial_chemicals'
   | 'packaging_raw'
-  | 'safety_hardware';
+  | 'safety_hardware'
+  | 'chemicals_resins'
+  | 'packaging_safety';
 
 export interface ProductCategory {
   id: string;
@@ -1511,21 +1513,22 @@ export interface CompanyBankAccount {
   bankName: string;
   accountName: string;
   accountNumber: string;
-  ifsc: string;
+  ifsc?: string;
   ifscCode?: string;
   branch?: string;
   accountType?: string;
   currentBalance?: number;
   upiId?: string;
   qrCodeUrl?: string;
-  isDefaultForInvoices: boolean;
-  isDefaultForQuotations: boolean;
-  isActive: boolean;
+  isDefaultForInvoices?: boolean;
+  isDefaultForQuotations?: boolean;
+  isDefault?: boolean;
+  isActive?: boolean;
 }
 
 export interface CompanyProfile {
   id: string;
-  orgId: string;
+  orgId?: string;
   legalName: string;
   tradeName?: string;
   gstin: string;
@@ -1543,12 +1546,13 @@ export interface CompanyProfile {
   logoUrl?: string;
   signatureUrl?: string;
   defaultCurrency: string;
-  fiscalYearStartMonth: number;
+  fiscalYearStartMonth?: number;
   bankAccounts: CompanyBankAccount[];
+  gstAccounts?: any[];
   isDefault: boolean;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface DocumentNumberingSeries {
@@ -1721,6 +1725,10 @@ export interface CustomerRefundRequest {
   raisedByUserName: string;
   requiresAdminApproval: boolean;
   serviceTicketId?: string;
+  storeReceivedAt?: string;
+  storeReceivedByUserId?: string;
+  storeReceivedByUserName?: string;
+  disposition?: 'restocked' | 'scrapped';
   adminApprovalNotes?: string;
   adminApprovedAt?: string;
   status: 'pending_finance_review' | 'escalated_to_admin' | 'approved' | 'disbursed' | 'rejected';
@@ -1759,6 +1767,64 @@ export interface BankStatementLine {
   reconciliationStatus: 'matched' | 'unmatched' | 'manual_override';
   notes?: string;
 }
+
+// -----------------------------------------------------------------------------
+// STORE KEEPER TASKS & REGIONAL OPERATIONS
+// -----------------------------------------------------------------------------
+
+export type StoreTaskType =
+  | 'quarantine_movement'
+  | 'return_to_vendor_gate_pass'
+  | 'scrap_record'
+  | 'restock_after_inspection'
+  | 'cycle_count'
+  | 'dispatch_prep';
+
+export type StoreTaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
+export type StoreTaskPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export interface StoreKeeperTask {
+  id: string;
+  taskNumber: string;
+  taskType: StoreTaskType;
+  title: string;
+  description?: string;
+  status: StoreTaskStatus;
+  priority: StoreTaskPriority;
+  regionId: string;
+  sourceEntityType?: string;
+  sourceEntityId?: string;
+  productId?: string;
+  productName?: string;
+  productSku?: string;
+  batchId?: string;
+  batchNumber?: string;
+  quantity: number;
+  unit?: string;
+  sourceLocation?: string;
+  targetLocation?: string;
+  dispositionInstructions?: string;
+  assignedToUserId?: string;
+  completedAt?: string;
+  completedByUserId?: string;
+  completionNotes?: string;
+  metadata?: Record<string, any>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoreKeeperExpenseItem {
+  id: string;
+  expenseNumber: string;
+  regionId: string;
+  category: ExpenseCategory;
+  amount: number;
+  description: string;
+  status: 'draft' | 'submitted' | 'approved' | 'rejected' | 'paid';
+  paidAt?: string;
+  createdAt: string;
+}
+
 
 
 

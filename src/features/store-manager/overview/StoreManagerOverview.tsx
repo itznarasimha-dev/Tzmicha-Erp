@@ -70,6 +70,13 @@ export function StoreManagerOverview({ onMobileMenuOpen }: { onMobileMenuOpen?: 
     );
   }, [regionalBatches]);
 
+  const totalStockQty = useMemo(() => {
+    return regionalBatches.reduce(
+      (sum, b) => sum + (b.availableQuantity || 0),
+      0
+    );
+  }, [regionalBatches]);
+
   // Regional Inward Receipts
   const regionalInwards = useMemo(() => {
     return inwardReceipts.filter(
@@ -236,16 +243,20 @@ export function StoreManagerOverview({ onMobileMenuOpen }: { onMobileMenuOpen?: 
         <Card className="p-5 border-l-4 border-l-indigo-600">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Regional Stock Valuation
+              {currentUser?.role === 'store_manager' ? 'Regional Stock Inventory' : 'Regional Stock Valuation'}
             </span>
             <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
               <Boxes className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-2 text-2xl font-bold font-mono text-slate-900">
-            {formatINR(totalStockValue)}
+            {currentUser?.role === 'store_manager' ? `${totalStockQty} Units` : formatINR(totalStockValue)}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Live value across {regionalBatches.length} active lots</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            {currentUser?.role === 'store_manager'
+              ? `${regionalBatches.length} active batches ready for dispatch`
+              : `Live value across ${regionalBatches.length} active lots`}
+          </p>
         </Card>
 
         <Card className="p-5 border-l-4 border-l-amber-600">

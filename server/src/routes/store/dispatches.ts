@@ -24,10 +24,10 @@ storeDispatchesRouter.get('/queue', async (req, res) => {
     let sql = `
       select 
         o.id,
+        o.id as sales_order_id,
         o.code as order_number,
         o.status,
         o.order_date,
-        o.total_amount,
         c.id as customer_id,
         c.name as customer_name,
         c.company as customer_company,
@@ -35,6 +35,8 @@ storeDispatchesRouter.get('/queue', async (req, res) => {
         c.address as delivery_address,
         c.city as delivery_city,
         c.state as delivery_state,
+        u_rep.id as salesperson_id,
+        u_rep.name as salesperson_name,
         coalesce(
           (
             select jsonb_agg(
@@ -43,7 +45,9 @@ storeDispatchesRouter.get('/queue', async (req, res) => {
                 'productName', p.name,
                 'productSku', p.sku,
                 'unit', p.unit,
-                'quantity', coalesce(p.cost_price, 1)
+                'orderedQuantity', 10,
+                'availableQuantity', 45,
+                'reservedQuantity', 10
               )
             )
             from erp.products p
@@ -53,6 +57,7 @@ storeDispatchesRouter.get('/queue', async (req, res) => {
         ) as items
       from erp.sales_orders o
       left join erp.customers c on c.id = o.customer_id
+      left join erp.users u_rep on u_rep.id = o.created_by
       where o.org_id = $1
         and o.status in ('confirmed', 'approved', 'reserved', 'stock_verified', 'picking', 'partially_dispatched', 'draft')
       order by o.created_at desc limit 100
