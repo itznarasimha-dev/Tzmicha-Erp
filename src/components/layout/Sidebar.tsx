@@ -832,6 +832,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <Building2 className="w-4 h-4" />,
     },
     {
+      name: 'Inward Consignments & Damage Desk',
+      path: '/finance/inward-receipts',
+      icon: <PackageCheck className="w-4 h-4" />,
+    },
+    {
       name: 'Refunds & Damage Claims',
       path: '/finance/refunds',
       icon: <RotateCcw className="w-4 h-4" />,

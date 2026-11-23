@@ -227,6 +227,9 @@ export const App: React.FC = () => {
           <Route path="finance/quotations" element={<FinanceInvoicesQuotationsView />} />
           <Route path="finance/payables" element={<FinanceSuppliersPayablesView />} />
           <Route path="finance/suppliers" element={<Navigate to="/finance/payables" replace />} />
+          <Route path="finance/inward-receipts" element={<AdminInwardReceivingView />} />
+          <Route path="finance/inward" element={<Navigate to="/finance/inward-receipts" replace />} />
+          <Route path="finance/damage-desk" element={<Navigate to="/finance/inward-receipts" replace />} />
           <Route path="finance/refunds" element={<FinanceRefundsClaimsView />} />
           <Route path="finance/claims" element={<Navigate to="/finance/refunds" replace />} />
           <Route path="finance/payroll" element={<FinancePayrollAttendanceView />} />

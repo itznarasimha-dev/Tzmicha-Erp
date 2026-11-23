@@ -20,75 +20,62 @@ import SearchFilterBar from '../components/common/SearchFilterBar';
 import AddExpenseModal from '../components/modals/AddExpenseModal';
 import ExpenseDetailModal from '../components/modals/ExpenseDetailModal';
 import { useSales } from '../context/SalesContext';
+import { useErpStore } from '../../../store/useErpStore';
 import { formatINR, formatDate } from '../utils/formatters';
 import { isEmployeeInRoleScope } from '../utils/roleScoping';
 
-// Base verified payroll & incentive records for the logged-in sales representative
-const BASE_PAYROLL_CREDITS = [
-  {
-    id: 'SAL-2026-10-01',
-    date: '2026-10-01',
-    description: 'Monthly Net Salary Credit - September 2026',
-    category: 'Salary',
-    amount: 85000,
-    flow: 'credit',
-    status: 'Credited',
-    paymentMethod: 'Bank Direct Deposit',
-    paymentDetails: 'HDFC Corporate Payroll • A/c ...4091 • UTR: HDFC991204192',
-    notes: 'Monthly fixed compensation credited on 1st of month per company payroll calendar.',
-  },
-  {
-    id: 'INC-2026-10-05',
-    date: '2026-10-05',
-    description: 'Q2 Performance Target Milestone Incentive',
-    category: 'Bonus / Incentive',
-    amount: 25000,
-    flow: 'credit',
-    status: 'Credited',
-    paymentMethod: 'Bank Direct Deposit',
-    paymentDetails: 'HDFC Corporate Payroll • A/c ...4091 • UTR: HDFC-INC-889104',
-    notes: 'Approved quarterly quota accelerator bonus for exceeding Western region targets in Q2.',
-  },
-  {
-    id: 'REIMB-2026-10-10',
-    date: '2026-10-10',
-    description: 'Expense Reimbursement Payout (October Batch 1)',
-    category: 'Reimbursement Payout',
-    amount: 9800,
-    flow: 'credit',
-    status: 'Credited',
-    paymentMethod: 'Corporate Bank Transfer',
-    paymentDetails: 'Apex Finance Disbursal • UTR: APX-REIMB-20261010-01',
-    notes: 'Disbursement of approved field claims EXP-2026-051, EXP-2026-052, and EXP-2026-053.',
-  },
-  {
-    id: 'SAL-2026-09-01',
-    date: '2026-09-01',
-    description: 'Monthly Net Salary Credit - August 2026',
-    category: 'Salary',
-    amount: 85000,
-    flow: 'credit',
-    status: 'Credited',
-    paymentMethod: 'Bank Direct Deposit',
-    paymentDetails: 'HDFC Corporate Payroll • A/c ...4091 • UTR: HDFC881029481',
-    notes: 'Monthly fixed compensation credited on 1st of month.',
-  },
-  {
-    id: 'REIMB-2026-10-01',
-    date: '2026-10-01',
-    description: 'Expense Reimbursement Payout (September Batch)',
-    category: 'Reimbursement Payout',
-    amount: 4050,
-    flow: 'credit',
-    status: 'Credited',
-    paymentMethod: 'Corporate Bank Transfer',
-    paymentDetails: 'Apex Finance Disbursal • BatchRef: PAYROLL-REIMB-SEP2026-B1',
-    notes: 'Disbursement of September travel claims EXP-2026-048 and EXP-2026-049.',
-  },
-];
-
 export default function ExpensesPage({ preselectedFilter = null }) {
   const { expenses, userProfile, userRole, employeeBudgets = [] } = useSales();
+  const { payrollRecords = [], incentiveSettlements = [], currentUser } = useErpStore();
+
+  // Dynamic verified payroll & incentive records for the logged-in sales representative
+  const livePayrollCredits = useMemo(() => {
+    const credits = [];
+    const currentUserId = userProfile?.id || currentUser?.id;
+    const currentUserName = userProfile?.name || currentUser?.name;
+
+    (payrollRecords || []).forEach((p) => {
+      const match =
+        (currentUserId && p.userId === currentUserId) ||
+        (currentUserName && p.employeeName?.toLowerCase() === currentUserName?.toLowerCase());
+      if (match && (p.status === 'approved' || p.status === 'paid')) {
+        credits.push({
+          id: p.id,
+          date: p.paymentDate || (p.payslipGeneratedAt ? p.payslipGeneratedAt.split('T')[0] : '2026-10-01'),
+          description: `Monthly Net Salary Credit - ${p.month}`,
+          category: 'Salary',
+          amount: Number(p.netPayableSalary || 0),
+          flow: 'credit',
+          status: p.status === 'paid' ? 'Credited' : 'Approved',
+          paymentMethod: p.paymentMode || 'Bank Direct Deposit',
+          paymentDetails: p.paymentReference || 'Corporate Payroll Direct Deposit',
+          notes: `Payroll for ${p.month}. Present days: ${p.presentDays}/${p.workingDays}.`,
+        });
+      }
+    });
+
+    (incentiveSettlements || []).forEach((inc) => {
+      const match =
+        (currentUserId && inc.userId === currentUserId) ||
+        (currentUserName && inc.employeeName?.toLowerCase() === currentUserName?.toLowerCase());
+      if (match && (inc.status === 'approved' || inc.status === 'paid')) {
+        credits.push({
+          id: inc.id,
+          date: inc.paidAt ? inc.paidAt.split('T')[0] : '2026-10-05',
+          description: inc.targetDescription || `Performance Incentive - ${inc.period}`,
+          category: 'Bonus / Incentive',
+          amount: Number(inc.paidIncentive || inc.approvedIncentive || inc.calculatedIncentive || 0),
+          flow: 'credit',
+          status: inc.status === 'paid' ? 'Credited' : 'Approved',
+          paymentMethod: 'Bank Direct Deposit',
+          paymentDetails: inc.paymentReference || 'Corporate Payroll Incentive Deposit',
+          notes: `Quota attainment: ${inc.attainmentPercent}%. Approved by ${inc.reviewedByUserName || 'Finance'}.`,
+        });
+      }
+    });
+
+    return credits;
+  }, [payrollRecords, incentiveSettlements, userProfile, currentUser]);
 
   // Three Tabs: 'expenses' (Expense Claims), 'budgets' (Employee Budgets & Utilization), 'wallet' (Employee Wallet)
   const [activeTab, setActiveTab] = useState('expenses'); // 'expenses' | 'budgets' | 'wallet'
@@ -287,8 +274,8 @@ export default function ExpensesPage({ preselectedFilter = null }) {
 
   // Construct dynamic Wallet transactions combining verified payroll credits and live expense claims
   const walletTransactions = useMemo(() => {
-    // 1. Static/Verified Payroll credits
-    const credits = BASE_PAYROLL_CREDITS.map((c) => ({
+    // 1. Live Payroll & Incentive credits from ERP Store
+    const credits = livePayrollCredits.map((c) => ({
       ...c,
       isExpense: false,
       rawExpense: null,
@@ -357,10 +344,10 @@ export default function ExpensesPage({ preselectedFilter = null }) {
   // Wallet KPI metrics
   const walletMetrics = useMemo(() => {
     // Total Credits received (salary + bonuses + reimbursements)
-    const totalCredits = BASE_PAYROLL_CREDITS.reduce((sum, c) => sum + c.amount, 0);
+    const totalCredits = livePayrollCredits.reduce((sum, c) => sum + c.amount, 0);
 
     // Actual reimbursements received
-    const reimbursementsReceived = BASE_PAYROLL_CREDITS
+    const reimbursementsReceived = livePayrollCredits
       .filter((c) => c.category === 'Reimbursement Payout')
       .reduce((sum, c) => sum + c.amount, 0);
 

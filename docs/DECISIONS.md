@@ -264,3 +264,22 @@ This document records all architectural, database, security, and operational dec
      - Verified 0 TypeScript errors on `npm run build` and 100% pass across all 90 client tests and 414 server tests.
 - **Reason**: Delivers an uncluttered, professional, secure Store Keeper experience with end-to-end operational handshakes between Admin, Finance, Service, and Store Keeper.
 
+---
+
+### DEC-024: Finance Inward & Damage Desk Integration and Zero Fake Data in Sales Expenses
+- **Date**: 2026-11-23
+- **Decision**:
+  1. **Finance Access to Inward Consignments & Damage Proof Desk**:
+     - Added `/finance/inward-receipts` and `/finance/inward` routes rendering `AdminInwardReceivingView` directly inside the Finance portal.
+     - Added "Inward Consignments & Damage Desk" entry under "Procurement & Payables" in `financeNavItems` in `Sidebar.tsx`.
+     - Enables Finance officers to directly inspect Store Keeper photographic damage proofs, verify supplier invoice deductions, and match credit/debit notes with authoritative physical dock records.
+  2. **Elimination of Hardcoded BASE_PAYROLL_CREDITS in Sales Expenses**:
+     - Removed static `BASE_PAYROLL_CREDITS` mock array from `src/features/sales/pages/ExpensesPage.jsx`.
+     - Derived employee wallet transactions dynamically from live `useErpStore.getState().payrollRecords`, `incentiveSettlements`, and approved/reimbursed expense claims.
+     - Fallback is strictly `[]` (empty state), satisfying the Zero Fake Data governance mandate.
+  3. **Verification**:
+     - Verified `npm run build` succeeds with 0 errors across all 3,339 modules.
+     - Verified `npm test` passes 100% (9/9 suites, 90/90 tests).
+     - Verified `vitest run --config server/vitest.config.ts` passes 100% (18/18 suites, 414/414 tests).
+
+

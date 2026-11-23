@@ -164,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
     if (pathname.startsWith('/admin/dashboard')) return { section: 'Executive', title: 'Dashboard Overview' };
     if (pathname.startsWith('/admin/stock')) return { section: 'Inventory', title: 'Regional Stock & Batches' };
-    if (pathname.startsWith('/admin/inward-receipts') || pathname.startsWith('/admin/grn')) return { section: 'Inventory', title: 'Inward Consignments & GRN' };
+    if (pathname.includes('/inward-receipts') || pathname.includes('/grn')) return { section: 'Inventory', title: 'Inward Consignments & GRN' };
     if (pathname.startsWith('/admin/transfers-audits') || pathname.startsWith('/admin/transfers')) return { section: 'Inventory', title: 'Inter-Depot Transfers' };
     if (pathname.startsWith('/admin/suppliers') || pathname.startsWith('/suppliers')) return { section: 'Governance', title: 'Suppliers & Vendors' };
     if (pathname.startsWith('/admin/customers') || pathname.startsWith('/customers')) return { section: 'Commercial', title: 'Customers & Dealers' };
