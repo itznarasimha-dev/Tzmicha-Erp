@@ -151,3 +151,14 @@ This document records all architectural, database, security, and operational dec
 - **Decision**: Suspended organizations (`status = 'suspended'`) are blocked at authentication (`403 organization_suspended`) across all APIs and web sessions, providing the suspended reason to administrators. Operational records, posted ledgers, and audit logs are immutably preserved in the database to satisfy statutory compliance, tax audits, and seamless reactivation upon billing settlement.
 - **Reason**: Commercial ERP compliance mandates preserving audit trails and financial ledgers; hard deletion on non-payment or contractual dispute is strictly prohibited by accounting standards.
 - **Alternative Considered**: Cascade deleting tenant data upon suspension was rejected as a catastrophic regulatory violation.
+
+---
+
+### DEC-018: Full-Role Cross-Navigation and Dedicated Routes for Finance, Security, and Period Lock
+- **Decision**: Added dedicated top-level and nested routes for all primary accounting and administrative disciplines:
+  1. **Fixed Assets**: Added `FinanceFixedAssetsView` at `/finance/fixed-assets` (and `/finance/assets`) with capital asset registration, SLM/WDV depreciation schedules, net book value calculations, and asset retirement handling.
+  2. **Security & Session Management**: Added `UserSecuritySettingsView` at `/settings/security` and `/admin/security` (with aliases for `/settings/mfa`, `/settings/sessions`, `/admin/mfa`, `/admin/sessions`) providing TOTP 2FA activation, backup recovery codes, and active device session revoking.
+  3. **Accounting Sub-Registers**: Wired direct deep links for `/finance/day-book`, `/finance/journal-vouchers`, `/finance/cash-bank-book`, `/finance/period-lock`, and `/finance/gst-center` leveraging tab parameterization on existing production components (`FinanceGeneralLedgerView` and `FinanceReportsAuditView`).
+  4. **Period Lock Administration**: Exposed `/admin/period-lock` allowing Admin and Finance controllers to lock past financial periods against retroactive modifications.
+- **Reason**: Ensures all 7 ERP roles (Admin, Sales, Store Keeper, Marketing, Finance, Service, HR) have complete functional coverage with zero unrouted dead ends and clear bookmarkable URL routes.
+- **Alternative Considered**: Burying these registers inside generic multi-tab views without direct URLs was rejected because accounting workflows require direct deep links from notifications, reports, and audit links.

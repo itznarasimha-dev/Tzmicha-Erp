@@ -36,7 +36,11 @@ import {
 import { JournalEntry, JournalEntryLine, AccountHead, BankStatementLine } from '../../types';
 import { formatINR, numberToIndianWords } from '../../services/formatters';
 
-export const FinanceGeneralLedgerView: React.FC = () => {
+export interface FinanceGeneralLedgerViewProps {
+  initialTab?: 'day_book' | 'journal' | 'coa' | 'reconciliation' | 'period_close';
+}
+
+export const FinanceGeneralLedgerView: React.FC<FinanceGeneralLedgerViewProps> = ({ initialTab = 'day_book' }) => {
   const {
     journalEntries,
     chartOfAccounts,
@@ -51,7 +55,13 @@ export const FinanceGeneralLedgerView: React.FC = () => {
     reconcileBankStatementLine,
   } = useErpStore();
 
-  const [activeTab, setActiveTab] = useState<'day_book' | 'journal' | 'coa' | 'reconciliation' | 'period_close'>('day_book');
+  const [activeTab, setActiveTab] = useState<'day_book' | 'journal' | 'coa' | 'reconciliation' | 'period_close'>(initialTab);
+
+  React.useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
 

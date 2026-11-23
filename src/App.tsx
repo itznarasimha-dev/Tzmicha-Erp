@@ -52,6 +52,8 @@ import { FinanceBudgetRequestsView } from './features/finance/FinanceBudgetReque
 import { FinanceGeneralLedgerView } from './features/finance/FinanceGeneralLedgerView';
 import { FinanceReportsAuditView } from './features/finance/FinanceReportsAuditView';
 import { FinanceCompanyProfilesView } from './features/finance/FinanceCompanyProfilesView';
+import { FinanceFixedAssetsView } from './features/finance/FinanceFixedAssetsView';
+import { UserSecuritySettingsView } from './features/shared/UserSecuritySettingsView';
 import { useErpStore } from './store/useErpStore';
 
 import { RoleGuard } from './components/auth/RoleGuard';
@@ -228,10 +230,20 @@ export const App: React.FC = () => {
           <Route path="finance/delivery-costs" element={<FinanceDeliveryCostsView />} />
           <Route path="finance/logistics" element={<Navigate to="/finance/delivery-costs" replace />} />
           <Route path="finance/budget-requests" element={<FinanceBudgetRequestsView />} />
+          <Route path="finance/fixed-assets" element={<FinanceFixedAssetsView />} />
+          <Route path="finance/assets" element={<Navigate to="/finance/fixed-assets" replace />} />
+          <Route path="finance/day-book" element={<FinanceGeneralLedgerView initialTab="day_book" />} />
+          <Route path="finance/journal-vouchers" element={<FinanceGeneralLedgerView initialTab="journal" />} />
+          <Route path="finance/journal" element={<FinanceGeneralLedgerView initialTab="journal" />} />
+          <Route path="finance/cash-bank-book" element={<FinanceGeneralLedgerView initialTab="reconciliation" />} />
+          <Route path="finance/bank-book" element={<FinanceGeneralLedgerView initialTab="reconciliation" />} />
+          <Route path="finance/period-lock" element={<FinanceGeneralLedgerView initialTab="period_close" />} />
+          <Route path="finance/gst-center" element={<FinanceReportsAuditView initialTab="gst_tax_center" />} />
+          <Route path="finance/tax" element={<FinanceReportsAuditView initialTab="gst_tax_center" />} />
           <Route path="finance/general-ledger" element={<FinanceGeneralLedgerView />} />
           <Route path="finance/ledger" element={<Navigate to="/finance/general-ledger" replace />} />
           <Route path="finance/reports" element={<FinanceReportsAuditView />} />
-          <Route path="finance/audit-trail" element={<FinanceReportsAuditView />} />
+          <Route path="finance/audit-trail" element={<FinanceReportsAuditView initialTab="audit_trail" />} />
 
           {/* Service Role Dedicated Portal (Coming Soon Experience) */}
           <Route
@@ -329,6 +341,15 @@ export const App: React.FC = () => {
           <Route path="admin/activity" element={<AllRolesActivityTracking />} />
           <Route path="admin/activity-tracking" element={<Navigate to="/admin/activity" replace />} />
           <Route path="activity" element={<Navigate to="/admin/activity" replace />} />
+          <Route path="admin/period-lock" element={<FinanceGeneralLedgerView initialTab="period_close" />} />
+          <Route path="admin/system-health" element={<Navigate to="/admin/data-health" replace />} />
+          <Route path="admin/security" element={<UserSecuritySettingsView />} />
+          <Route path="admin/mfa" element={<Navigate to="/admin/security" replace />} />
+          <Route path="admin/sessions" element={<Navigate to="/admin/security" replace />} />
+          <Route path="settings/security" element={<UserSecuritySettingsView />} />
+          <Route path="settings/mfa" element={<Navigate to="/settings/security" replace />} />
+          <Route path="settings/sessions" element={<Navigate to="/settings/security" replace />} />
+          <Route path="security" element={<Navigate to="/settings/security" replace />} />
           <Route path="admin/data-health" element={<RoleGuard allowedRoles={['admin']}><AdminDataHealthView /></RoleGuard>} />
           <Route path="admin/health" element={<Navigate to="/admin/data-health" replace />} />
           <Route path="data-health" element={<Navigate to="/admin/data-health" replace />} />
