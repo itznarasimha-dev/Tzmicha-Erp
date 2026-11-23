@@ -24,7 +24,7 @@ import {
   createFinanceExpense,
   payFinanceExpense,
   fetchPayrollRuns,
-  createPayrollRun,
+  createFinancePayrollRun as createPayrollRun,
   approvePayrollRun,
   disbursePayrollRun,
   fetchFinanceRefunds,

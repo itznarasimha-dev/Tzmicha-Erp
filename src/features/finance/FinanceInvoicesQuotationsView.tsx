@@ -1690,21 +1690,13 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
         <SendDocumentModal
           isOpen={Boolean(sendModalDoc)}
           onClose={() => setSendModalDoc(null)}
-          documentType={sendModalDoc.docType === 'INV' ? 'Invoice' : 'Quotation'}
+          documentType={sendModalDoc.docType === 'INV' ? 'INV' : 'QT'}
           documentNumber={sendModalDoc.data.invoiceNumber || sendModalDoc.data.quotationNo || sendModalDoc.data.quotationNumber}
+          documentId={sendModalDoc.data.id}
           customerName={sendModalDoc.data.customerName}
           customerEmail={sendModalDoc.data.customerEmail}
           customerPhone={sendModalDoc.data.customerPhone}
-          totalAmount={sendModalDoc.data.totalAmount || sendModalDoc.data.grandTotal || 0}
-          items={(sendModalDoc.data.items || []).map((it: any) => ({
-            name: it.productName || it.description || 'Item',
-            quantity: it.quantity || it.qty || 1,
-            uom: it.uom || 'PCS',
-            unitPrice: it.unitPrice || it.rate,
-            discount: it.discount || it.discountPercent,
-            batchNumber: it.batchNumber,
-          }))}
-          shareToken={sendModalDoc.docType === 'INV' ? `INV-${sendModalDoc.data.id}` : `QT-${sendModalDoc.data.id}`}
+          grandTotal={sendModalDoc.data.totalAmount || sendModalDoc.data.grandTotal || 0}
         />
       )}
     </div>

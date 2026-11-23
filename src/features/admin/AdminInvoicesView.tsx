@@ -1411,21 +1411,13 @@ export const AdminInvoicesView: React.FC = () => {
         <SendDocumentModal
           isOpen={Boolean(sendModalInvoice)}
           onClose={() => setSendModalInvoice(null)}
-          documentType="Invoice"
+          documentType="INV"
           documentNumber={sendModalInvoice.invoiceNumber}
+          documentId={sendModalInvoice.id}
           customerName={sendModalInvoice.customerName}
           customerEmail={sendModalInvoice.customerEmail}
           customerPhone={sendModalInvoice.customerPhone}
-          totalAmount={sendModalInvoice.totalAmount}
-          items={(sendModalInvoice.items || []).map((it) => ({
-            name: it.productName,
-            quantity: it.quantity,
-            uom: 'PCS',
-            unitPrice: it.unitPrice,
-            discount: it.discount,
-            batchNumber: it.batchNumber,
-          }))}
-          shareToken={`INV-${sendModalInvoice.id}`}
+          grandTotal={sendModalInvoice.totalAmount}
         />
       )}
     </div>

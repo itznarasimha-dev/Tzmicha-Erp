@@ -204,3 +204,15 @@ This document records all architectural, database, security, and operational dec
   4. Bound `FinanceDashboard.tsx` and `ExecutiveDashboard.tsx` exclusively to live query hooks (`useFinanceDashboardLive()`, `useAdminDashboardLive()`) with true empty fallbacks (`₹0.00`), eliminating the hardcoded ₹4,70,000 / ₹2,18,000 / ₹10,85,000 / ₹5,03,860 values.
 - **Reason**: Guarantees that the browser UI reflects actual database state upon login or refresh without lingering cached mock fixtures.
 - **Alternative Considered**: Keeping seed data as an offline demo fallback was rejected because it causes user confusion and presents fictitious numbers on live installations.
+
+---
+
+### DEC-022: Finance View Crash Recovery, Route Error Boundary & Strict Production Build Invariant
+- **Decision**:
+  1. **Root Cause Resolution for Blank Finance Screen**: Resolved the uncaught `ReferenceError: activeCompany is not defined` crash in `src/features/finance/FinanceDashboard.tsx` line 140 by referencing `currentOrganization?.name || 'Tzmicha Enterprise'` from `useErpStore()`.
+  2. **Global Route Error Boundary**: Introduced `RouteErrorBoundary` (`src/components/common/RouteErrorBoundary.tsx`) wrapping `<Outlet />` in `AppLayout.tsx`. In the event of an unhandled runtime exception in any sub-route, the application isolates the error to the content viewport with clear diagnostic details and a "Try Again / Reload View" action, permanently preventing white-screen total crashes.
+  3. **Zero Mock Invariant across Sub-modules**: Removed lingering hardcoded asset array `INITIAL_FIXED_ASSETS` in `FinanceFixedAssetsView.tsx`, defaulting to clean empty arrays (`[]`) with proper empty states and real addition modals.
+  4. **Strict TypeScript & Build Compilation**: Fixed ambiguous export of `createPayrollRun` between `./hr` and `./finance` by introducing `createFinancePayrollRun` in `src/lib/api/finance.ts`, aligned `SendDocumentModal` props (`documentType: 'INV' | 'QT'`, `documentId`, `grandTotal`) across `AdminInvoicesView.tsx` and `FinanceInvoicesQuotationsView.tsx`, and satisfied all strict `User` and `Organization` type properties (`walletBalance: 0`, plan quotas) in `useErpStore.ts`.
+  5. **Regression Verification**: Added `renderAllFinanceRoutes.test.tsx` verifying that all 17 Finance sub-routes inside `AppLayout` render cleanly without errors.
+- **Reason**: Guarantees high availability, prevents fatal render crashes, eliminates mock data in fixed asset views, and enforces clean production builds with zero TypeScript errors.
+- **Alternative Considered**: Relying solely on local dev server hot reload was rejected because it failed to catch production build type discrepancies and allowed unhandled component errors to blank out the entire user viewport.

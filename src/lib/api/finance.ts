@@ -229,6 +229,9 @@ export interface FinanceExceptionsSummary {
     overdueReceivablesCount: number
     totalPendingPayoutValue: number
     totalOverdueReceivableValue: number
+    openRefundsCount?: number
+    pendingBudgetsCount?: number
+    pendingExpensesCount?: number
   }
   items: {
     creditHeldOrders: any[]
@@ -348,7 +351,7 @@ export async function fetchPayrollRuns(params?: QueryParams): Promise<PayrollRun
   return Array.isArray(res) ? res : (res as any)?.data || []
 }
 
-export async function createPayrollRun(data: { periodMonth: string }): Promise<PayrollRunRecord> {
+export async function createFinancePayrollRun(data: { periodMonth: string }): Promise<PayrollRunRecord> {
   return post<PayrollRunRecord>('/finance/payroll/runs', { body: data })
 }
 

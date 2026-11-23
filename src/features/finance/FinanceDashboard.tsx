@@ -38,6 +38,7 @@ import { useFinanceDashboardLive } from '../../hooks/useFinanceLiveQuery';
 
 export const FinanceDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { currentOrganization } = useErpStore();
   const {
     kpis,
     exceptions,
@@ -137,7 +138,7 @@ export const FinanceDashboard: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50/80 border border-indigo-200 rounded-2xl text-xs">
             <Building2 className="w-3.5 h-3.5 text-indigo-700" />
-            <span className="font-bold text-indigo-950">{activeCompany?.legalName || 'Delhi HQ Entity'}</span>
+            <span className="font-bold text-indigo-950">{currentOrganization?.name || 'Tzmicha Enterprise'}</span>
           </div>
 
           <div className="flex items-center p-1 bg-slate-100/80 rounded-2xl border border-slate-200 text-xs">
