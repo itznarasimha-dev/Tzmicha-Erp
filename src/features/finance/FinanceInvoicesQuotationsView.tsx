@@ -38,6 +38,7 @@ import { Invoice, Quotation, CreditNote, InvoiceStatus, InvoicePaymentStatus } f
 import { formatINR, numberToIndianWords, maskAccountNumber } from '../../services/formatters';
 import { calculateGstTaxes } from '../../services/gstService';
 import { BulkImportModal } from './BulkImportModal';
+import { DocumentPrintPreviewModal } from '../../components/documents/DocumentPrintPreviewModal';
 
 export const FinanceInvoicesQuotationsView: React.FC = () => {
   const {
@@ -62,6 +63,7 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [selectedCreditNote, setSelectedCreditNote] = useState<CreditNote | null>(null);
+  const [printModalDoc, setPrintModalDoc] = useState<{ docType: 'INV' | 'QT' | 'CRN'; data: any } | null>(null);
 
   // Bulk Import Modal
   const [bulkImportModalOpen, setBulkImportModalOpen] = useState(false);
@@ -332,7 +334,15 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
   };
 
   const handlePrint = () => {
-    window.print();
+    if (selectedInvoice) {
+      setPrintModalDoc({ docType: 'INV', data: selectedInvoice });
+    } else if (selectedQuotation) {
+      setPrintModalDoc({ docType: 'QT', data: selectedQuotation });
+    } else if (selectedCreditNote) {
+      setPrintModalDoc({ docType: 'CRN', data: selectedCreditNote });
+    } else {
+      window.print();
+    }
   };
 
   return (
@@ -1228,10 +1238,20 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-between pt-3 border-t border-slate-200">
-              <Button variant="outline" size="sm" onClick={() => setSelectedQuotation(null)}>
-                Close
-              </Button>
+            <div className="flex justify-between items-center pt-3 border-t border-slate-200">
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setSelectedQuotation(null)}>
+                  Close
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPrintModalDoc({ docType: 'QT', data: selectedQuotation })}
+                >
+                  <Printer className="w-3.5 h-3.5 mr-1" />
+                  Print Quotation
+                </Button>
+              </div>
               {selectedQuotation.status !== 'Converted' && (
                 <Button
                   variant="primary"
@@ -1588,6 +1608,62 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
           setTimeout(() => setNoticeMessage(null), 5000);
         }}
       />
+
+      {/* ─── PRINT PREVIEW MODAL (A4 / COMPACT THERMAL) ─── */}
+      {printModalDoc && (
+        <DocumentPrintPreviewModal
+          isOpen={Boolean(printModalDoc)}
+          onClose={() => setPrintModalDoc(null)}
+          docType={printModalDoc.docType}
+          documentNumber={
+            printModalDoc.docType === 'INV'
+              ? printModalDoc.data.invoiceNumber
+              : printModalDoc.docType === 'QT'
+              ? printModalDoc.data.quotationNumber
+              : printModalDoc.data.creditNoteNumber
+          }
+          documentDate={
+            printModalDoc.docType === 'INV'
+              ? printModalDoc.data.invoiceDate
+              : printModalDoc.docType === 'QT'
+              ? printModalDoc.data.quotationDate
+              : printModalDoc.data.issueDate
+          }
+          dueDate={printModalDoc.data.dueDate || printModalDoc.data.validUntil}
+          referenceNumber={printModalDoc.data.orderNumber || printModalDoc.data.invoiceNumber}
+          party={{
+            name: printModalDoc.data.customerName,
+            gstin: printModalDoc.data.customerGstin,
+            address: printModalDoc.data.customerAddress,
+            phone: printModalDoc.data.customerPhone,
+            email: printModalDoc.data.customerEmail,
+          }}
+          items={(printModalDoc.data.items || []).map((it: any) => ({
+            id: it.id,
+            itemCode: it.productSku,
+            description: it.productName || it.description || 'Commercial item',
+            hsnCode: '38140000',
+            batchNumber: it.batchNumber,
+            quantity: it.quantity,
+            unit: it.unit || 'NOS',
+            rate: it.unitPrice || it.rate || 0,
+            discountPercent: it.discountPercent,
+            discountAmount: it.discountAmount,
+            taxRatePercent: it.taxRatePercent || 18,
+            taxAmount: it.taxAmount,
+            amount: it.netAmount || it.amount || (it.quantity * (it.unitPrice || 0)),
+          }))}
+          subtotal={printModalDoc.data.subtotal || Math.round((printModalDoc.data.totalAmount || printModalDoc.data.grandTotal || 0) / 1.18)}
+          totalDiscount={printModalDoc.data.totalDiscount || 0}
+          cgstAmount={printModalDoc.data.cgstAmount || (printModalDoc.data.isInterstate ? 0 : (printModalDoc.data.totalTax || 0) / 2)}
+          sgstAmount={printModalDoc.data.sgstAmount || (printModalDoc.data.isInterstate ? 0 : (printModalDoc.data.totalTax || 0) / 2)}
+          igstAmount={printModalDoc.data.isInterstate ? (printModalDoc.data.totalTax || 0) : 0}
+          totalTax={printModalDoc.data.totalTax || 0}
+          grandTotal={printModalDoc.data.totalAmount || printModalDoc.data.grandTotal || 0}
+          paidAmount={printModalDoc.data.paidAmount || 0}
+          balanceDue={printModalDoc.data.outstandingBalance || 0}
+        />
+      )}
     </div>
   );
 };
