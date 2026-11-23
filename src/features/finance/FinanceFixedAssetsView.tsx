@@ -43,87 +43,9 @@ export interface FixedAsset {
   status: 'Active' | 'Under Maintenance' | 'Written Off' | 'Disposed';
 }
 
-const INITIAL_FIXED_ASSETS: FixedAsset[] = [
-  {
-    id: 'ast-1',
-    code: 'AST-2026-00001',
-    name: 'Industrial High-Pressure Airless Spray Rig #01',
-    category: 'Plant & Machinery',
-    purchaseDate: '2024-04-15',
-    purchaseCost: 450000,
-    residualValue: 45000,
-    usefulLifeYears: 5,
-    depreciationMethod: 'Straight Line',
-    accumulatedDepreciation: 162000,
-    locationName: 'Main Production Warehouse (Depot 1)',
-    custodianName: 'Karan Patel',
-    status: 'Active',
-  },
-  {
-    id: 'ast-2',
-    code: 'AST-2026-00002',
-    name: 'Heavy Duty Forklift 3.0T (Battery Electric)',
-    category: 'Vehicles & Transport',
-    purchaseDate: '2023-08-10',
-    purchaseCost: 1200000,
-    residualValue: 120000,
-    usefulLifeYears: 8,
-    depreciationMethod: 'Straight Line',
-    accumulatedDepreciation: 337500,
-    locationName: 'Central Logistics Yard',
-    custodianName: 'Arjun Mehta',
-    status: 'Active',
-  },
-  {
-    id: 'ast-3',
-    code: 'AST-2026-00003',
-    name: 'Polymer Dispersion Agitator Tank 5000L',
-    category: 'Plant & Machinery',
-    purchaseDate: '2025-01-20',
-    purchaseCost: 850000,
-    residualValue: 85000,
-    usefulLifeYears: 10,
-    depreciationMethod: 'Straight Line',
-    accumulatedDepreciation: 85000,
-    locationName: 'Chemical Mixing Hall B',
-    custodianName: 'Sunil Rao',
-    status: 'Active',
-  },
-  {
-    id: 'ast-4',
-    code: 'AST-2026-00004',
-    name: 'Enterprise Logistics Delivery Van (Eicher 14ft)',
-    category: 'Vehicles & Transport',
-    purchaseDate: '2022-11-05',
-    purchaseCost: 950000,
-    residualValue: 95000,
-    usefulLifeYears: 6,
-    depreciationMethod: 'Written Down Value',
-    accumulatedDepreciation: 480000,
-    locationName: 'Hyderabad Regional Hub',
-    custodianName: 'Ramesh Verma',
-    status: 'Under Maintenance',
-  },
-  {
-    id: 'ast-5',
-    code: 'AST-2026-00005',
-    name: 'Spectrophotometer Color Matching Rig (Lab)',
-    category: 'IT & Office Equipment',
-    purchaseDate: '2024-09-12',
-    purchaseCost: 320000,
-    residualValue: 20000,
-    usefulLifeYears: 4,
-    depreciationMethod: 'Straight Line',
-    accumulatedDepreciation: 75000,
-    locationName: 'Quality Control Laboratory',
-    custodianName: 'Dr. Anita Joshi',
-    status: 'Active',
-  },
-];
-
 export const FinanceFixedAssetsView: React.FC = () => {
   const { warehouses, currentUser } = useErpStore();
-  const [assets, setAssets] = useState<FixedAsset[]>(INITIAL_FIXED_ASSETS);
+  const [assets, setAssets] = useState<FixedAsset[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
