@@ -64,15 +64,12 @@ export function useFinanceDashboardLive(pollIntervalMs = 30000) {
       setLoading(true);
       setError(null);
       const [kpiRes, excRes] = await Promise.all([
-        fetchFinanceDashboardKpis().catch((err) => {
-          console.warn('Dashboard KPIs error:', err.message);
-          return null;
-        }),
+        fetchFinanceDashboardKpis(),
         fetchFinanceExceptions().catch(() => null),
       ]);
 
       if (isMounted.current) {
-        if (kpiRes) setKpis(kpiRes);
+        setKpis(kpiRes);
         if (excRes) setExceptions(excRes);
         setLastUpdated(new Date().toLocaleTimeString());
       }

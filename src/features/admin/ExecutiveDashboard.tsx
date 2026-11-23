@@ -114,6 +114,12 @@ export const ExecutiveDashboard: React.FC = () => {
   const openDiscrepancies = receivingDiscrepancies.filter(
     (d) => d.status === 'pending_review' || (d.status as string) === 'open'
   );
+
+  const displayRevenue = financeOversight?.totalInvoicedGross ?? Math.round(finance.totalSalesRevenue);
+  const displayStockValuation = storeOversight?.inventoryValuationLanded ?? Math.round(finance.totalInventoryValuation);
+  const displayStockUnits = storeOversight?.totalStockUnits ?? totalStockUnits;
+  const displayReceivables = financeOversight?.outstandingReceivables ?? totalReceivables;
+  const displayActiveSkus = storeOversight?.activeSkus ?? batches.length;
   const totalDiscrepancyImpact = openDiscrepancies.reduce(
     (sum, d) => sum + (d.financialImpact || d.financialValueAffected || 0),
     0
@@ -262,7 +268,7 @@ export const ExecutiveDashboard: React.FC = () => {
               </span>
             </div>
             <div className="stat-value-billion text-2xl sm:text-3xl text-slate-900 mt-2">
-              ₹{Math.round(finance.totalSalesRevenue).toLocaleString('en-IN')}
+              ₹{Math.round(displayRevenue).toLocaleString('en-IN')}
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
@@ -288,11 +294,11 @@ export const ExecutiveDashboard: React.FC = () => {
               </span>
             </div>
             <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-2">
-              ₹{Math.round(finance.totalInventoryValuation).toLocaleString('en-IN')}
+              ₹{Math.round(displayStockValuation).toLocaleString('en-IN')}
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
-            <span>{totalStockUnits.toLocaleString('en-IN')} available units</span>
+            <span>{displayStockUnits.toLocaleString('en-IN')} available units</span>
             <span className="text-indigo-600 font-medium group-hover:translate-x-0.5 transition-transform">
               Stock →
             </span>
@@ -344,7 +350,7 @@ export const ExecutiveDashboard: React.FC = () => {
               </span>
             </div>
             <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-2">
-              ₹{Math.round(totalReceivables).toLocaleString('en-IN')}
+              ₹{Math.round(displayReceivables).toLocaleString('en-IN')}
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">

@@ -68,64 +68,12 @@ import {
   BankStatement,
   BankStatementLine,
 } from '../types';
-import {
-  SEED_COMPANY_PROFILES,
-  SEED_NUMBERING_SERIES,
-  SEED_DOCUMENT_TEMPLATES,
-} from '../mock-data/companyProfilesSeed';
-import {
-  SEED_CREDIT_NOTES,
-  SEED_RECEIPTS_PAYMENTS_IN,
-  SEED_SUPPLIER_BILLS,
-  SEED_CUSTOMER_REFUND_REQUESTS,
-  SEED_BANK_STATEMENTS,
-  SEED_BANK_STATEMENT_LINES,
-} from '../mock-data/financeReceivablesSeed';
 import { calculateGstTaxes, INDIAN_GST_STATES } from '../services/gstService';
 import { numberToIndianWords, formatINR } from '../services/formatters';
 import { generateDocumentNumber, getCurrentFiscalYear } from '../services/documentNumberingService';
 import {
-  SEED_MARKETING_BUDGET_REQUESTS,
-  SEED_FINANCE_CLAIMS,
-  SEED_PAYROLL_RECORDS,
-  SEED_INCENTIVE_SETTLEMENTS,
-  SEED_CHART_OF_ACCOUNTS,
-  SEED_JOURNAL_ENTRIES,
-} from '../mock-data/financeSeed';
-import {
   SEED_ORGANIZATIONS,
   SEED_USERS,
-  SEED_REGIONS,
-  SEED_WAREHOUSES,
-  SEED_CATEGORIES,
-  SEED_PRODUCTS,
-  SEED_BATCHES,
-  SEED_CUSTOMERS,
-  SEED_SALES_ORDERS,
-  SEED_CUSTOMER_DISPATCHES,
-  SEED_INWARD_RECEIPTS,
-  SEED_STOCK_MOVEMENTS,
-  SEED_FIELD_VISITS,
-  SEED_MARKET_SURVEYS,
-  SEED_EXPENSE_CLAIMS,
-  SEED_WALLET_TRANSACTIONS,
-  SEED_SALES_TARGETS,
-  SEED_MARKETING_TARGETS,
-  SEED_STOCK_ADJUSTMENTS,
-  SEED_NOTIFICATIONS,
-  SEED_AUDIT_LOGS,
-  SEED_QUOTATIONS,
-  SEED_SALES_REMITTANCES,
-  SEED_SUPPLIERS,
-  SEED_PURCHASE_ORDERS,
-  SEED_TRANSPORT_POLICIES,
-  SEED_RECEIVING_DISCREPANCIES,
-  SEED_TRANSIT_INCIDENTS,
-  SEED_CUSTOMER_RETURNS,
-  SEED_ATTENDANCE_RECORDS,
-  SEED_LEAVE_REQUESTS,
-  SEED_ROLE_QUERIES,
-  SEED_INVOICES,
 } from '../mock-data/seed';
 
 interface ErpState {
@@ -528,63 +476,96 @@ interface ErpState {
   resetToDemoData: () => void;
 }
 
+if (typeof window !== 'undefined') {
+  try {
+    ['tzmicha-erp-storage-v3', 'tzmicha-erp-storage-v4', 'tzmicha-erp-storage-v2', 'tzmicha-erp-storage', 'apex_erp_storage'].forEach((k) => {
+      window.localStorage.removeItem(k);
+    });
+  } catch {}
+}
+
 export const useErpStore = create<ErpState>()(
   persist(
     (set, get) => ({
       isAuthenticated: true,
-      currentUser: SEED_USERS[0], // Admin by default
+      currentUser: {
+        id: 'usr-admin-01',
+        name: 'Suresh MD (Admin)',
+        email: 'admin@tzmicha.com',
+        role: 'admin',
+        avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces',
+        status: 'active',
+        regionId: 'reg-all',
+        salesSubRole: 'sales_manager',
+      },
       currentRole: 'admin',
-      organizations: SEED_ORGANIZATIONS,
-      currentOrganization: SEED_ORGANIZATIONS[0],
+      organizations: [
+        {
+          id: 'org-tzmicha-01',
+          name: 'Tzmicha Enterprise',
+          plan: 'Enterprise',
+          currency: 'INR',
+          teamId: 'TZMICHA',
+          status: 'active',
+        },
+      ],
+      currentOrganization: {
+        id: 'org-tzmicha-01',
+        name: 'Tzmicha Enterprise',
+        plan: 'Enterprise',
+        currency: 'INR',
+        teamId: 'TZMICHA',
+        status: 'active',
+      },
       selectedRegionId: 'all',
-      users: SEED_USERS,
-      regions: SEED_REGIONS,
-      warehouses: SEED_WAREHOUSES,
-      categories: SEED_CATEGORIES,
-      products: SEED_PRODUCTS,
-      batches: SEED_BATCHES,
-      customers: SEED_CUSTOMERS,
-      salesOrders: SEED_SALES_ORDERS,
-      customerDispatches: SEED_CUSTOMER_DISPATCHES,
-      inwardReceipts: SEED_INWARD_RECEIPTS,
-      stockMovements: SEED_STOCK_MOVEMENTS,
-      fieldVisits: SEED_FIELD_VISITS,
-      marketSurveys: SEED_MARKET_SURVEYS,
-      expenseClaims: SEED_EXPENSE_CLAIMS,
-      walletTransactions: SEED_WALLET_TRANSACTIONS,
-      salesTargets: SEED_SALES_TARGETS,
-      marketingTargets: SEED_MARKETING_TARGETS,
-      stockAdjustments: SEED_STOCK_ADJUSTMENTS,
-      quotations: SEED_QUOTATIONS,
-      salesRemittances: SEED_SALES_REMITTANCES,
-      notifications: SEED_NOTIFICATIONS,
-      auditLogs: SEED_AUDIT_LOGS,
-      suppliers: SEED_SUPPLIERS,
-      purchaseOrders: SEED_PURCHASE_ORDERS,
-      transportPolicies: SEED_TRANSPORT_POLICIES,
-      receivingDiscrepancies: SEED_RECEIVING_DISCREPANCIES,
-      transitDamageIncidents: SEED_TRANSIT_INCIDENTS,
-      customerReturns: SEED_CUSTOMER_RETURNS,
-      attendanceRecords: SEED_ATTENDANCE_RECORDS,
-      leaveRequests: SEED_LEAVE_REQUESTS,
-      roleQueries: SEED_ROLE_QUERIES,
-      invoices: SEED_INVOICES,
-      budgetRequests: SEED_MARKETING_BUDGET_REQUESTS,
-      financeClaims: SEED_FINANCE_CLAIMS,
-      payrollRecords: SEED_PAYROLL_RECORDS,
-      incentiveSettlements: SEED_INCENTIVE_SETTLEMENTS,
-      chartOfAccounts: SEED_CHART_OF_ACCOUNTS,
-      journalEntries: SEED_JOURNAL_ENTRIES,
-      companyProfiles: SEED_COMPANY_PROFILES,
-      activeCompanyProfileId: 'comp-delhi-01',
-      documentTemplates: SEED_DOCUMENT_TEMPLATES,
-      numberingSeries: SEED_NUMBERING_SERIES,
-      creditNotes: SEED_CREDIT_NOTES,
-      receiptsPaymentsIn: SEED_RECEIPTS_PAYMENTS_IN,
-      supplierBills: SEED_SUPPLIER_BILLS,
-      customerRefundRequests: SEED_CUSTOMER_REFUND_REQUESTS,
-      bankStatements: SEED_BANK_STATEMENTS,
-      bankStatementLines: SEED_BANK_STATEMENT_LINES,
+      users: [],
+      regions: [],
+      warehouses: [],
+      categories: [],
+      products: [],
+      batches: [],
+      customers: [],
+      salesOrders: [],
+      customerDispatches: [],
+      inwardReceipts: [],
+      stockMovements: [],
+      fieldVisits: [],
+      marketSurveys: [],
+      expenseClaims: [],
+      walletTransactions: [],
+      salesTargets: [],
+      marketingTargets: [],
+      stockAdjustments: [],
+      quotations: [],
+      salesRemittances: [],
+      notifications: [],
+      auditLogs: [],
+      suppliers: [],
+      purchaseOrders: [],
+      transportPolicies: [],
+      receivingDiscrepancies: [],
+      transitDamageIncidents: [],
+      customerReturns: [],
+      attendanceRecords: [],
+      leaveRequests: [],
+      roleQueries: [],
+      invoices: [],
+      budgetRequests: [],
+      financeClaims: [],
+      payrollRecords: [],
+      incentiveSettlements: [],
+      chartOfAccounts: [],
+      journalEntries: [],
+      companyProfiles: [],
+      activeCompanyProfileId: '',
+      documentTemplates: [],
+      numberingSeries: [],
+      creditNotes: [],
+      receiptsPaymentsIn: [],
+      supplierBills: [],
+      customerRefundRequests: [],
+      bankStatements: [],
+      bankStatementLines: [],
       theme: (typeof window !== 'undefined' && localStorage.getItem('apex_erp_theme') === 'dark') ? 'dark' : 'light',
 
       // Authentication & Session
@@ -614,41 +595,6 @@ export const useErpStore = create<ErpState>()(
         });
         if (hasNewUsers) {
           set({ users: allUsers });
-        }
-        if (!state.roleQueries || state.roleQueries.length === 0) {
-          set({ roleQueries: SEED_ROLE_QUERIES });
-        }
-        if (!state.attendanceRecords || state.attendanceRecords.length === 0) {
-          set({ attendanceRecords: SEED_ATTENDANCE_RECORDS });
-        } else if (!state.attendanceRecords.some((r) => r.id === 'att-2026-1111-ns')) {
-          set({ attendanceRecords: [SEED_ATTENDANCE_RECORDS[0], ...state.attendanceRecords] });
-        }
-        if (!state.companyProfiles || state.companyProfiles.length === 0) {
-          set({ companyProfiles: SEED_COMPANY_PROFILES, activeCompanyProfileId: 'comp-delhi-01' });
-        }
-        if (!state.documentTemplates || state.documentTemplates.length === 0) {
-          set({ documentTemplates: SEED_DOCUMENT_TEMPLATES });
-        }
-        if (!state.numberingSeries || state.numberingSeries.length === 0) {
-          set({ numberingSeries: SEED_NUMBERING_SERIES });
-        }
-        if (!state.creditNotes || state.creditNotes.length === 0) {
-          set({ creditNotes: SEED_CREDIT_NOTES });
-        }
-        if (!state.receiptsPaymentsIn || state.receiptsPaymentsIn.length === 0) {
-          set({ receiptsPaymentsIn: SEED_RECEIPTS_PAYMENTS_IN });
-        }
-        if (!state.supplierBills || state.supplierBills.length === 0) {
-          set({ supplierBills: SEED_SUPPLIER_BILLS });
-        }
-        if (!state.customerRefundRequests || state.customerRefundRequests.length === 0) {
-          set({ customerRefundRequests: SEED_CUSTOMER_REFUND_REQUESTS });
-        }
-        if (!state.bankStatements || state.bankStatements.length === 0) {
-          set({ bankStatements: SEED_BANK_STATEMENTS });
-        }
-        if (!state.bankStatementLines || state.bankStatementLines.length === 0) {
-          set({ bankStatementLines: SEED_BANK_STATEMENT_LINES });
         }
 
         // 1. Direct match by exact email in combined users
@@ -5960,59 +5906,66 @@ export const useErpStore = create<ErpState>()(
           currentUser: SEED_USERS[0],
           currentRole: 'admin',
           selectedRegionId: 'all',
-          users: SEED_USERS,
-          regions: SEED_REGIONS,
-          warehouses: SEED_WAREHOUSES,
-          categories: SEED_CATEGORIES,
-          products: SEED_PRODUCTS,
-          batches: SEED_BATCHES,
-          customers: SEED_CUSTOMERS,
-          salesOrders: SEED_SALES_ORDERS,
-          customerDispatches: SEED_CUSTOMER_DISPATCHES,
-          inwardReceipts: SEED_INWARD_RECEIPTS,
-          stockMovements: SEED_STOCK_MOVEMENTS,
-          fieldVisits: SEED_FIELD_VISITS,
-          marketSurveys: SEED_MARKET_SURVEYS,
-          expenseClaims: SEED_EXPENSE_CLAIMS,
-          walletTransactions: SEED_WALLET_TRANSACTIONS,
-          salesTargets: SEED_SALES_TARGETS,
-          marketingTargets: SEED_MARKETING_TARGETS,
-          stockAdjustments: SEED_STOCK_ADJUSTMENTS,
-          quotations: SEED_QUOTATIONS,
-          salesRemittances: SEED_SALES_REMITTANCES,
-          notifications: SEED_NOTIFICATIONS,
-          auditLogs: SEED_AUDIT_LOGS,
-          suppliers: SEED_SUPPLIERS,
-          purchaseOrders: SEED_PURCHASE_ORDERS,
-          transportPolicies: SEED_TRANSPORT_POLICIES,
-          receivingDiscrepancies: SEED_RECEIVING_DISCREPANCIES,
-          transitDamageIncidents: SEED_TRANSIT_INCIDENTS,
-          customerReturns: SEED_CUSTOMER_RETURNS,
-          attendanceRecords: SEED_ATTENDANCE_RECORDS,
-          leaveRequests: SEED_LEAVE_REQUESTS,
-          roleQueries: SEED_ROLE_QUERIES,
-          invoices: SEED_INVOICES,
-          budgetRequests: SEED_MARKETING_BUDGET_REQUESTS,
-          financeClaims: SEED_FINANCE_CLAIMS,
-          payrollRecords: SEED_PAYROLL_RECORDS,
-          incentiveSettlements: SEED_INCENTIVE_SETTLEMENTS,
-          chartOfAccounts: SEED_CHART_OF_ACCOUNTS,
-          journalEntries: SEED_JOURNAL_ENTRIES,
-          companyProfiles: SEED_COMPANY_PROFILES,
-          activeCompanyProfileId: 'comp-delhi-01',
-          documentTemplates: SEED_DOCUMENT_TEMPLATES,
-          numberingSeries: SEED_NUMBERING_SERIES,
-          creditNotes: SEED_CREDIT_NOTES,
-          receiptsPaymentsIn: SEED_RECEIPTS_PAYMENTS_IN,
-          supplierBills: SEED_SUPPLIER_BILLS,
-          customerRefundRequests: SEED_CUSTOMER_REFUND_REQUESTS,
-          bankStatements: SEED_BANK_STATEMENTS,
-          bankStatementLines: SEED_BANK_STATEMENT_LINES,
+          users: [],
+          regions: [],
+          warehouses: [],
+          categories: [],
+          products: [],
+          batches: [],
+          customers: [],
+          salesOrders: [],
+          customerDispatches: [],
+          inwardReceipts: [],
+          stockMovements: [],
+          fieldVisits: [],
+          marketSurveys: [],
+          expenseClaims: [],
+          walletTransactions: [],
+          salesTargets: [],
+          marketingTargets: [],
+          stockAdjustments: [],
+          quotations: [],
+          salesRemittances: [],
+          notifications: [],
+          auditLogs: [],
+          suppliers: [],
+          purchaseOrders: [],
+          transportPolicies: [],
+          receivingDiscrepancies: [],
+          transitDamageIncidents: [],
+          customerReturns: [],
+          attendanceRecords: [],
+          leaveRequests: [],
+          roleQueries: [],
+          invoices: [],
+          budgetRequests: [],
+          financeClaims: [],
+          payrollRecords: [],
+          incentiveSettlements: [],
+          chartOfAccounts: [],
+          journalEntries: [],
+          companyProfiles: [],
+          activeCompanyProfileId: '',
+          documentTemplates: [],
+          numberingSeries: [],
+          creditNotes: [],
+          receiptsPaymentsIn: [],
+          supplierBills: [],
+          customerRefundRequests: [],
+          bankStatements: [],
+          bankStatementLines: [],
         });
       },
     }),
     {
-      name: 'tzmicha-erp-storage-v3',
+      name: 'tzmicha-erp-storage-v5',
+      partialize: (state) => ({
+        isAuthenticated: state.isAuthenticated,
+        currentUser: state.currentUser,
+        currentRole: state.currentRole,
+        currentOrganization: state.currentOrganization,
+        theme: state.theme,
+      }),
     }
   )
 );

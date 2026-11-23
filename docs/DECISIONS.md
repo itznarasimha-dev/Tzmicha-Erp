@@ -193,3 +193,14 @@ This document records all architectural, database, security, and operational dec
   5. Enforced automated CI verification via `src/no-mock-data.test.ts` and added PGlite Step 17 testing SQL parity, 10-parallel request concurrency safety, and zero-record empty-state resilience.
 - **Reason**: Guarantees accounting truth, eliminates silent test fixture regressions, and ensures that financial dashboards reflect actual ledger entries in real time.
 - **Alternative Considered**: Allowing fallback to mock data when API calls fail was rejected because it conceals network/database outages and presents misleading financial metrics to executive users.
+
+---
+
+### DEC-021: Total Purge of Zustand LocalStorage Mock Seeds & Live-Only Dashboard Binding
+- **Decision**:
+  1. Purged all legacy `localStorage` keys (`tzmicha-erp-storage-v3`, `tzmicha-erp-storage-v4`, etc.) and set Zustand persist `name: 'tzmicha-erp-storage-v5'` with strict `partialize` filter saving ONLY authentication session (`currentUser`, `currentRole`, `isAuthenticated`, `theme`). Zero business entities (`invoices`, `payments`, `bills`, `refunds`, `customers`, etc.) are ever persisted to `localStorage`.
+  2. Initialized all 46 business collections in `useErpStore.ts` as empty arrays (`[]`), completely removing imports of mock seed datasets (`SEED_RECEIPTS_PAYMENTS_IN`, `SEED_SUPPLIER_BILLS`, `SEED_INVOICES`, etc.). Removed login-time synthetic re-seeding triggers.
+  3. Added dedicated `GET /api/finance/dashboard-kpis` backend endpoint querying real database aggregations from `erp.invoices`, `erp.payments`, `erp.finance_payout_queue`, and `erp.company_bank_accounts`.
+  4. Bound `FinanceDashboard.tsx` and `ExecutiveDashboard.tsx` exclusively to live query hooks (`useFinanceDashboardLive()`, `useAdminDashboardLive()`) with true empty fallbacks (`₹0.00`), eliminating the hardcoded ₹4,70,000 / ₹2,18,000 / ₹10,85,000 / ₹5,03,860 values.
+- **Reason**: Guarantees that the browser UI reflects actual database state upon login or refresh without lingering cached mock fixtures.
+- **Alternative Considered**: Keeping seed data as an offline demo fallback was rejected because it causes user confusion and presents fictitious numbers on live installations.

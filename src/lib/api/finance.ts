@@ -27,7 +27,21 @@ export interface FinanceDashboardKpis {
   pendingDisbursementsSum: number
   pendingDisbursementsCount: number
   overdueInvoicesCount: number
+  overdueInvoicesSum: number
+  totalPayables: number
+  payablesDueThisWeek: number
+  netGstPayable: number
   cashBankBalance: number
+  bankAccounts: Array<{
+    id: string
+    bankName: string
+    accountNumber: string
+    accountType: string
+    isPrimary: boolean
+    currentBalance: number
+  }>
+  budgetTotal: number
+  budgetSpent: number
   netProfitLoss: number
   generatedAt: string
 }
@@ -230,24 +244,7 @@ export interface FinanceExceptionsSummary {
 // -----------------------------------------------------------------------------
 
 export async function fetchFinanceDashboardKpis(): Promise<FinanceDashboardKpis> {
-  // Aggregate from backend oversight and exception queues
-  const [oversight, exceptions, pnl] = await Promise.all([
-    get<any>('/admin/oversight/finance'),
-    get<FinanceExceptionsSummary>('/finance/exceptions'),
-    get<ProfitAndLossReport>('/finance/ledger/reports/profit-and-loss').catch(() => ({ netProfit: 0 })),
-  ])
-
-  return {
-    totalInvoicedGross: Number(oversight?.totalInvoicedGross || 0),
-    totalCollectedAmount: Number(oversight?.totalCollectedAmount || 0),
-    outstandingReceivables: Number(oversight?.outstandingReceivables || 0),
-    pendingDisbursementsSum: Number(oversight?.pendingDisbursementsSum || 0),
-    pendingDisbursementsCount: Number(oversight?.pendingDisbursementsCount || 0),
-    overdueInvoicesCount: Number(oversight?.overdueInvoicesCount || 0),
-    cashBankBalance: Math.max(0, Number(oversight?.totalCollectedAmount || 0) - Number(oversight?.pendingDisbursementsSum || 0)),
-    netProfitLoss: Number(pnl?.netProfit || 0),
-    generatedAt: new Date().toISOString(),
-  }
+  return get<FinanceDashboardKpis>('/finance/dashboard-kpis')
 }
 
 export async function fetchFinanceInvoices(params?: QueryParams): Promise<FinanceInvoiceRecord[]> {

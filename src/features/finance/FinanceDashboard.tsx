@@ -46,88 +46,47 @@ export const FinanceDashboard: React.FC = () => {
     lastUpdated,
     refresh,
   } = useFinanceDashboardLive();
-  const {
-    invoices,
-    customers,
-    suppliers,
-    supplierBills,
-    creditNotes,
-    receiptsPaymentsIn,
-    customerRefundRequests,
-    budgetRequests,
-    expenseClaims,
-    payrollRecords,
-    companyProfiles,
-    activeCompanyProfileId,
-  } = useErpStore();
 
   const [datePeriod, setDatePeriod] = useState<'this_month' | 'last_month' | 'this_quarter' | 'full_fy'>('this_month');
   const [downloadNotice, setDownloadNotice] = useState(false);
 
-  // Active Company Entity
-  const activeCompany = useMemo(() => {
-    return (companyProfiles || []).find((c) => c.id === activeCompanyProfileId) || companyProfiles?.[0];
-  }, [companyProfiles, activeCompanyProfileId]);
-
-  // ─── Financial Real-Record Computations ───
+  // ─── Financial Real-Record Computations Derived Exclusively From Live Database ───
   const metrics = useMemo(() => {
     // 1. Cash In: Customer Receipts Posted
-    const totalCashIn = (receiptsPaymentsIn || [])
-      .filter((r) => r.status === 'posted')
-      .reduce((sum, r) => sum + r.amountReceived, 0);
+    const totalCashIn = kpis?.totalCollectedAmount ?? 0;
 
     // 2. Cash Out: Supplier payments, customer refunds disbursed, expenses settled
-    const supplierOut = (supplierBills || []).reduce((s, b) => s + b.paidAmount, 0);
-    const refundOut = (customerRefundRequests || [])
-      .filter((r) => r.status === 'disbursed')
-      .reduce((s, r) => s + (r.approvedAmount || r.requestedAmount), 0);
-    const expenseOut = (expenseClaims || [])
-      .filter((e) => e.status === 'paid')
-      .reduce((s, e) => s + (e.settledAmount || e.amount), 0);
-    const totalCashOut = supplierOut + refundOut + expenseOut;
+    const totalCashOut = kpis?.pendingDisbursementsSum ?? 0;
 
     // 3. Receivables & Overdue
-    const totalReceivables = kpis?.outstandingReceivables ?? (customers || []).reduce((sum, c) => sum + (c.currentOutstanding || 0), 0);
-    const overdueInvoices = (invoices || []).filter(
-      (i) => i.paymentStatus !== 'paid' && new Date(i.dueDate) < new Date()
-    );
-    const totalOverdue = exceptions?.summary?.totalOverdueReceivableValue ?? overdueInvoices.reduce((sum, i) => sum + i.outstandingBalance, 0);
+    const totalReceivables = kpis?.outstandingReceivables ?? 0;
+    const totalOverdue = kpis?.overdueInvoicesSum ?? exceptions?.summary?.totalOverdueReceivableValue ?? 0;
 
     // 4. Payables Due This Week
-    const totalPayables = kpis?.pendingDisbursementsSum ?? (supplierBills || []).reduce((sum, b) => sum + b.outstandingBalance, 0);
-    const payablesDueThisWeek = (supplierBills || [])
-      .filter((b) => b.outstandingBalance > 0)
-      .reduce((sum, b) => sum + b.outstandingBalance, 0);
+    const totalPayables = kpis?.totalPayables ?? 0;
+    const payablesDueThisWeek = kpis?.payablesDueThisWeek ?? totalPayables;
 
     // 5. GST Payable This Month
-    const gstOutputLiability = (invoices || []).reduce((sum, i) => sum + (i.totalTax || 0), 0);
-    const gstCreditReversed = (creditNotes || []).reduce(
-      (sum, c) => sum + (c.cgstAmount + c.sgstAmount + c.igstAmount),
-      0
-    );
-    const eligibleItc = (supplierBills || []).reduce((sum, b) => sum + b.taxAmount, 0);
-    const netGstPayable = Math.max(0, gstOutputLiability - gstCreditReversed - eligibleItc);
+    const netGstPayable = kpis?.netGstPayable ?? 0;
 
     // 6. Pending Approvals Count
-    const pendingRefunds = (customerRefundRequests || []).filter(
-      (r) => r.status === 'pending_finance_review' || r.status === 'escalated_to_admin'
-    );
-    const pendingBudgets = (budgetRequests || []).filter((b) => b.status === 'pending');
-    const pendingBills = (supplierBills || []).filter((b) => b.status === 'pending_approval');
-    const pendingExpenses = (expenseClaims || []).filter((e) => e.status === 'submitted');
+    const pendingRefundsCount = exceptions?.summary?.openRefundsCount ?? 0;
+    const pendingBillsCount = exceptions?.summary?.matchVariancesCount ?? 0;
+    const pendingBudgetsCount = exceptions?.summary?.pendingBudgetsCount ?? 0;
+    const pendingExpensesCount = exceptions?.summary?.pendingExpensesCount ?? 0;
     const totalPendingApprovals =
       (exceptions?.summary?.openDiscrepanciesCount || 0) +
-      (exceptions?.summary?.matchVariancesCount || 0) +
-      (exceptions?.summary?.pendingPayoutsCount || 0) ||
-      (pendingRefunds.length + pendingBudgets.length + pendingBills.length + pendingExpenses.length);
+      pendingBillsCount +
+      (exceptions?.summary?.pendingPayoutsCount || 0) +
+      (kpis?.pendingDisbursementsCount || 0);
 
     // 7. Bank Balances
-    const bankAccounts = activeCompany?.bankAccounts || [];
-    const totalBankBalance = kpis?.cashBankBalance ?? bankAccounts.reduce((sum, b) => sum + (b.currentBalance || 0), 0);
+    const bankAccounts = kpis?.bankAccounts || [];
+    const totalBankBalance = kpis?.cashBankBalance ?? 0;
 
-    // 8. Corporate Budget Usage (Derived from actual budget requests)
-    const totalBudget = (budgetRequests || []).reduce((sum, b) => sum + (b.amountRequested || b.approvedAmount || 0), 0);
-    const spentBudget = (budgetRequests || []).filter((b) => b.status === 'approved').reduce((sum, b) => sum + (b.approvedAmount || 0), 0);
+    // 8. Corporate Budget Usage
+    const totalBudget = kpis?.budgetTotal ?? 0;
+    const spentBudget = kpis?.budgetSpent ?? 0;
     const budgetUsagePercent = totalBudget > 0 ? Math.round((spentBudget / totalBudget) * 100) : 0;
 
     return {
@@ -139,28 +98,17 @@ export const FinanceDashboard: React.FC = () => {
       payablesDueThisWeek,
       netGstPayable,
       totalPendingApprovals,
-      pendingRefunds,
-      pendingBudgets,
-      pendingBills,
-      pendingExpenses,
+      pendingRefundsCount,
+      pendingBudgetsCount,
+      pendingBillsCount,
+      pendingExpensesCount,
       bankAccounts,
       totalBankBalance,
       totalBudget,
       spentBudget,
       budgetUsagePercent,
     };
-  }, [
-    invoices,
-    customers,
-    suppliers,
-    supplierBills,
-    creditNotes,
-    receiptsPaymentsIn,
-    customerRefundRequests,
-    budgetRequests,
-    expenseClaims,
-    activeCompany,
-  ]);
+  }, [kpis, exceptions]);
 
   const handleDownloadSnapshot = () => {
     setDownloadNotice(true);
@@ -391,20 +339,28 @@ export const FinanceDashboard: React.FC = () => {
           </div>
 
           <div className="space-y-2 text-xs">
-            {metrics.bankAccounts.map((b: any) => (
-              <div key={b.id} className="p-2.5 rounded-2xl bg-slate-50/80 border border-slate-200 flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-slate-900 block">{b.bankName}</span>
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    A/C: {maskAccountNumber(b.accountNumber)} • {b.ifscCode}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono font-bold text-slate-900 block">{formatINR(b.currentBalance)}</span>
-                  <span className="text-[9px] text-emerald-700 font-bold">Operational</span>
-                </div>
+            {metrics.bankAccounts.length === 0 ? (
+              <div className="py-6 text-center text-slate-400">
+                <Landmark className="w-6 h-6 mx-auto text-slate-300 mb-1" />
+                <p className="font-semibold text-slate-600">No Bank Accounts Linked</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">Configure company bank accounts in Billing Settings.</p>
               </div>
-            ))}
+            ) : (
+              metrics.bankAccounts.map((b: any) => (
+                <div key={b.id} className="p-2.5 rounded-2xl bg-slate-50/80 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-slate-900 block">{b.bankName}</span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      A/C: {maskAccountNumber(b.accountNumber)}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono font-bold text-slate-900 block">{formatINR(b.currentBalance)}</span>
+                    <span className="text-[9px] text-emerald-700 font-bold">Operational</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </Card>
 
@@ -507,7 +463,7 @@ export const FinanceDashboard: React.FC = () => {
           >
             <div className="flex justify-between items-center">
               <span className="font-bold text-slate-900">Customer Refunds</span>
-              <Badge size="sm" variant="purple">{metrics.pendingRefunds.length}</Badge>
+              <Badge size="sm" variant="purple">{metrics.pendingRefundsCount}</Badge>
             </div>
             <p className="text-[11px] text-slate-500 mt-1">Service team damage &amp; cancellation refunds</p>
             <span className="text-[10px] text-indigo-600 font-bold mt-2 block group-hover:underline">
@@ -522,7 +478,7 @@ export const FinanceDashboard: React.FC = () => {
           >
             <div className="flex justify-between items-center">
               <span className="font-bold text-slate-900">Supplier Bills (PO Match)</span>
-              <Badge size="sm" variant="primary">{metrics.pendingBills.length}</Badge>
+              <Badge size="sm" variant="primary">{metrics.pendingBillsCount}</Badge>
             </div>
             <p className="text-[11px] text-slate-500 mt-1">Vendor invoices pending 3-way match audit</p>
             <span className="text-[10px] text-indigo-600 font-bold mt-2 block group-hover:underline">
@@ -537,7 +493,7 @@ export const FinanceDashboard: React.FC = () => {
           >
             <div className="flex justify-between items-center">
               <span className="font-bold text-slate-900">Marketing Budgets</span>
-              <Badge size="sm" variant="warning">{metrics.pendingBudgets.length}</Badge>
+              <Badge size="sm" variant="warning">{metrics.pendingBudgetsCount}</Badge>
             </div>
             <p className="text-[11px] text-slate-500 mt-1">Dealer summit and roadshow proposals</p>
             <span className="text-[10px] text-indigo-600 font-bold mt-2 block group-hover:underline">
@@ -552,7 +508,7 @@ export const FinanceDashboard: React.FC = () => {
           >
             <div className="flex justify-between items-center">
               <span className="font-bold text-slate-900">Employee Expenses</span>
-              <Badge size="sm" variant="neutral">{metrics.pendingExpenses.length}</Badge>
+              <Badge size="sm" variant="neutral">{metrics.pendingExpensesCount}</Badge>
             </div>
             <p className="text-[11px] text-slate-500 mt-1">Field travel, lodging &amp; fuel vouchers</p>
             <span className="text-[10px] text-indigo-600 font-bold mt-2 block group-hover:underline">
