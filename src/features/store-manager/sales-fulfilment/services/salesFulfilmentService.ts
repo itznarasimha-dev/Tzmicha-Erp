@@ -65,45 +65,7 @@ export async function fetchAuthorizedOrders(_warehouseId: string): Promise<Sales
     })),
   }));
 
-  const defaultMockOrders: SalesOrder[] = [
-    {
-      id: 'so-001',
-      orderNumber: 'SO-2026-1001',
-      customerName: 'Global Tech Corp',
-      deliveryLocation: 'New York, NY',
-      orderDate: '2026-10-20T10:00:00Z',
-      requiredDispatchDate: '2026-10-25T17:00:00Z',
-      priority: 'High',
-      status: 'Authorized',
-      fulfilmentStatus: 'Awaiting Picking',
-      warehouseId: 'WH-002',
-      warehouseName: 'Finished Goods Store',
-      totalItems: 2,
-      lines: [
-        { id: 'l1', productId: 'p1', productName: 'Industrial Gearbox G-200', sku: 'IGB-200-X', orderedQty: 10, fulfilledQty: 0, outstandingQty: 10, reservedQty: 10, uom: 'units', status: 'Reserved' },
-        { id: 'l2', productId: 'p2', productName: 'Precision Valve V-10', sku: 'PV-10-S', orderedQty: 50, fulfilledQty: 0, outstandingQty: 50, reservedQty: 0, uom: 'units', status: 'Pending' },
-      ],
-    },
-    {
-      id: 'so-002',
-      orderNumber: 'SO-2026-1002',
-      customerName: 'Precision Parts Ltd',
-      deliveryLocation: 'Chicago, IL',
-      orderDate: '2026-10-21T14:00:00Z',
-      requiredDispatchDate: '2026-10-26T17:00:00Z',
-      priority: 'Medium',
-      status: 'Authorized',
-      fulfilmentStatus: 'Picking in Progress',
-      warehouseId: 'WH-002',
-      warehouseName: 'Finished Goods Store',
-      totalItems: 1,
-      lines: [
-        { id: 'l3', productId: 'p3', productName: 'Hydraulic Pump P-50', sku: 'HPP-50-S', orderedQty: 5, fulfilledQty: 2, outstandingQty: 3, reservedQty: 3, uom: 'units', status: 'Picked' },
-      ],
-    },
-  ];
-
-  return [...mappedErpOrders, ...defaultMockOrders];
+  return mappedErpOrders;
 }
 
 export async function createPickList(orderId: string): Promise<{ success: boolean; pickListId: string }> {
@@ -227,24 +189,7 @@ export async function fetchDispatches(_warehouseId: string): Promise<DispatchRec
     })),
   }));
 
-  const defaultMock: DispatchRecord[] = [
-    {
-      id: 'dsp-001',
-      dispatchNumber: 'DSP-2026-001',
-      orderId: 'SO-2026-1000',
-      warehouseId: 'WH-002',
-      dispatchDate: '2026-10-22T09:00:00Z',
-      carrier: 'FedEx',
-      trackingNumber: 'TRK123456789',
-      status: 'Handed Over',
-      packages: 2,
-      lines: [
-        { productId: 'p1', sku: 'IGB-200-X', qty: 10, uom: 'units', batchNumber: 'B-1' },
-      ],
-    },
-  ];
-
-  return liveDispatches.length > 0 ? liveDispatches : defaultMock;
+  return liveDispatches;
 }
 
 export async function fetchCustomerReturns(_warehouseId: string): Promise<CustomerReturn[]> {

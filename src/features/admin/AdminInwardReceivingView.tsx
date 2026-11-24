@@ -66,11 +66,13 @@ export const AdminInwardReceivingView: React.FC = () => {
 
   // Plan Incoming Consignment Modal state
   const [planModalOpen, setPlanModalOpen] = useState(false);
-  const [planSupplierId, setPlanSupplierId] = useState(suppliers[0]?.id || 'sup-001');
+  const [planSupplierId, setPlanSupplierId] = useState(suppliers[0]?.id || '');
+  const [customSupplierName, setCustomSupplierName] = useState('');
   const [planPoId, setPlanPoId] = useState(purchaseOrders[0]?.id || '');
-  const [planProductId, setPlanProductId] = useState(products[0]?.id || 'prod-001');
-  const [planRegionId, setPlanRegionId] = useState('reg-north');
-  const [planWarehouseId, setPlanWarehouseId] = useState('wh-north-01');
+  const [planProductId, setPlanProductId] = useState(products[0]?.id || '');
+  const [customProductName, setCustomProductName] = useState('');
+  const [planRegionId, setPlanRegionId] = useState(regions[0]?.id || 'all');
+  const [planWarehouseId, setPlanWarehouseId] = useState(warehouses[0]?.id || 'wh-01');
   const [planExpectedQty, setPlanExpectedQty] = useState('100');
   const [planTransportExpense, setPlanTransportExpense] = useState('3500');
   const [planExpectedDate, setPlanExpectedDate] = useState(
@@ -88,12 +90,14 @@ export const AdminInwardReceivingView: React.FC = () => {
   const filteredReceipts = inwardReceipts.filter((r) => {
     const matchesRegion = selectedRegionId === 'all' || r.regionId === selectedRegionId;
     const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
+    const q = searchTerm.toLowerCase();
     const matchesSearch =
-      r.receiptNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.supplierName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.batchNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.supplierInvoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
+      !searchTerm ||
+      (r.receiptNumber || '').toLowerCase().includes(q) ||
+      (r.supplierName || '').toLowerCase().includes(q) ||
+      (r.productName || '').toLowerCase().includes(q) ||
+      (r.batchNumber || '').toLowerCase().includes(q) ||
+      (r.supplierInvoiceNumber || '').toLowerCase().includes(q);
     return matchesRegion && matchesStatus && matchesSearch;
   });
 
@@ -104,21 +108,25 @@ export const AdminInwardReceivingView: React.FC = () => {
   });
 
   const filteredDiscrepancies = receivingDiscrepancies.filter((d) => {
+    const q = searchTerm.toLowerCase();
     return (
-      (d.discrepancyNumber || d.id).toLowerCase().includes(searchTerm.toLowerCase()) ||
-      d.supplierName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      d.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      d.receiptNumber.toLowerCase().includes(searchTerm.toLowerCase())
+      !searchTerm ||
+      (d.discrepancyNumber || d.id || '').toLowerCase().includes(q) ||
+      (d.supplierName || '').toLowerCase().includes(q) ||
+      (d.productName || '').toLowerCase().includes(q) ||
+      (d.receiptNumber || '').toLowerCase().includes(q)
     );
   });
 
   const filteredTransitIncidents = (transitDamageIncidents || []).filter((t) => {
+    const q = searchTerm.toLowerCase();
     return (
-      t.incidentNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.transporterName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.consignmentNoteNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.productName.toLowerCase().includes(searchTerm.toLowerCase())
+      !searchTerm ||
+      (t.incidentNumber || '').toLowerCase().includes(q) ||
+      (t.transporterName || '').toLowerCase().includes(q) ||
+      (t.vehicleNumber || '').toLowerCase().includes(q) ||
+      (t.consignmentNoteNumber || '').toLowerCase().includes(q) ||
+      (t.productName || '').toLowerCase().includes(q)
     );
   });
 
@@ -159,18 +167,23 @@ export const AdminInwardReceivingView: React.FC = () => {
   const handleCreatePlannedConsignment = (e: React.FormEvent) => {
     e.preventDefault();
     const sup = suppliers.find((s) => s.id === planSupplierId);
-    const prod = products.find((p) => p.id === planProductId);
+    const prod = products.find((p) => p.id === planProductId) || products[0];
     const po = purchaseOrders.find((p) => p.id === planPoId);
+    const finalSupplierName = sup?.name || customSupplierName.trim() || 'Authorized Supplier';
+    const finalSupplierId = planSupplierId || `sup-${Date.now().toString().slice(-4)}`;
+    const finalProductName = prod?.name || customProductName.trim() || 'Inward Goods';
+    const finalProductId = planProductId || prod?.id || `prod-${Date.now().toString().slice(-4)}`;
+    const effectiveRegion = planRegionId && planRegionId !== 'all' ? planRegionId : (regions[0]?.id || selectedRegionId || 'all');
 
     const newReceipt = planIncomingGoods({
       poId: planPoId || undefined,
       poNumber: po?.poNumber,
-      supplierId: planSupplierId,
-      supplierName: sup?.name || 'Authorized Supplier',
-      productId: planProductId,
+      supplierId: finalSupplierId,
+      supplierName: finalSupplierName,
+      productId: finalProductId,
       expectedQuantity: parseFloat(planExpectedQty) || 100,
       actualUnitCost: prod?.actualCost || 5000,
-      regionId: planRegionId,
+      regionId: effectiveRegion,
       warehouseId: planWarehouseId,
       expectedDate: planExpectedDate,
       transportExpense: parseFloat(planTransportExpense) || 0,
@@ -1225,12 +1238,22 @@ export const AdminInwardReceivingView: React.FC = () => {
       >
         <form onSubmit={handleCreatePlannedConsignment} className="space-y-4 text-xs">
           <div className="grid grid-cols-2 gap-3">
-            <Select
-              label="Select Supplier / Vendor *"
-              value={planSupplierId}
-              onChange={(e) => setPlanSupplierId(e.target.value)}
-              options={suppliers.map((s) => ({ label: `${s.name} (${s.code})`, value: s.id }))}
-            />
+            {suppliers.length > 0 ? (
+              <Select
+                label="Select Supplier / Vendor *"
+                value={planSupplierId}
+                onChange={(e) => setPlanSupplierId(e.target.value)}
+                options={suppliers.map((s) => ({ label: `${s.name} (${s.code || 'SUP'})`, value: s.id }))}
+              />
+            ) : (
+              <Input
+                label="Supplier / Vendor Name *"
+                placeholder="e.g. Kaveri Polymers & Resins Ltd"
+                value={customSupplierName}
+                onChange={(e) => setCustomSupplierName(e.target.value)}
+                required
+              />
+            )}
             <Select
               label="Purchase Order Ref (Optional)"
               value={planPoId}
@@ -1243,12 +1266,22 @@ export const AdminInwardReceivingView: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Select
-              label="Product Sourced *"
-              value={planProductId}
-              onChange={(e) => setPlanProductId(e.target.value)}
-              options={products.map((p) => ({ label: `${p.name} (${p.sku})`, value: p.id }))}
-            />
+            {products.length > 0 ? (
+              <Select
+                label="Product Sourced *"
+                value={planProductId}
+                onChange={(e) => setPlanProductId(e.target.value)}
+                options={products.map((p) => ({ label: `${p.name} (${p.sku})`, value: p.id }))}
+              />
+            ) : (
+              <Input
+                label="Product Sourced *"
+                placeholder="e.g. UltraCoat Epoxy Primer 500"
+                value={customProductName}
+                onChange={(e) => setCustomProductName(e.target.value)}
+                required
+              />
+            )}
             <Input
               label="Expected Inbound Quantity *"
               type="number"

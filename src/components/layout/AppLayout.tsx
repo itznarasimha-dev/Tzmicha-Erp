@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { RouteErrorBoundary } from '../common/RouteErrorBoundary';
+import { useErpStore } from '../../store/useErpStore';
 
 export const AppLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    useErpStore.getState().fetchLiveDataFromApi();
+  }, []);
 
   return (
     <div className="h-screen w-screen overflow-x-hidden overflow-y-auto flex bg-[#f7f9fc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 relative selection:bg-indigo-600 selection:text-white">

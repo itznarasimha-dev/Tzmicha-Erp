@@ -47,12 +47,16 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
     quotations,
     creditNotes,
     customers,
+    products,
+    currentUser,
     companyProfiles,
     activeCompanyProfileId,
     setActiveCompanyProfile,
     documentTemplates,
     convertQuotationToInvoice,
     createCreditNote,
+    createInvoice,
+    createQuotation,
     recordCustomerPaymentReceipt,
     sendInvoiceEmail,
     sendInvoiceWhatsApp,
@@ -93,6 +97,142 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Create Tax Invoice State
+  const [isCreateInvoiceOpen, setIsCreateInvoiceOpen] = useState(false);
+  const [invCustomerId, setInvCustomerId] = useState('');
+  const [invCustomCustomerName, setInvCustomCustomerName] = useState('');
+  const [invProductId, setInvProductId] = useState('');
+  const [invCustomProductName, setInvCustomProductName] = useState('');
+  const [invQuantity, setInvQuantity] = useState('10');
+  const [invUnitPrice, setInvUnitPrice] = useState('2500');
+  const [invNotes, setInvNotes] = useState('');
+
+  // Create Quotation State
+  const [isCreateQuotationOpen, setIsCreateQuotationOpen] = useState(false);
+  const [quotSenderName, setQuotSenderName] = useState('');
+  const [quotSenderCompany, setQuotSenderCompany] = useState('');
+  const [quotProductId, setQuotProductId] = useState('');
+  const [quotCustomProductName, setQuotCustomProductName] = useState('');
+  const [quotQuantity, setQuotQuantity] = useState('20');
+  const [quotUnitPrice, setQuotUnitPrice] = useState('2200');
+  const [quotNotes, setQuotNotes] = useState('');
+
+  const handleSaveDirectInvoice = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cust = customers.find((c) => c.id === invCustomerId);
+    const prod = products.find((p) => p.id === invProductId) || products[0];
+    const customerName = cust?.name || invCustomCustomerName.trim() || 'Direct Client';
+    const customerId = invCustomerId || `cust-${Date.now().toString().slice(-4)}`;
+    const productName = prod?.name || invCustomProductName.trim() || 'Commercial Product';
+    const productId = invProductId || prod?.id || `prod-${Date.now().toString().slice(-4)}`;
+    const productSku = prod?.sku || 'SKU-01';
+    const qty = parseFloat(invQuantity) || 1;
+    const price = parseFloat(invUnitPrice) || 1000;
+    const subtotal = qty * price;
+    const tax = Math.round(subtotal * 0.18);
+    const total = subtotal + tax;
+    const comp = companyProfiles?.[0];
+
+    const inv = createInvoice({
+      customerId,
+      customerName,
+      customerEmail: cust?.email || 'accounts@client.com',
+      customerPhone: cust?.phone || '+91 98000 00000',
+      customerGstin: cust?.gstin || '27AAACG0000Z1Z5',
+      orderNumber: `ORD-${Date.now().toString().slice(-5)}`,
+      regionId: cust?.regionId || 'reg-west',
+      invoiceDate: new Date().toISOString().split('T')[0],
+      dueDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+      subtotal,
+      totalDiscount: 0,
+      totalTax: tax,
+      totalAmount: total,
+      paidAmount: 0,
+      outstandingBalance: total,
+      status: 'issued',
+      paymentStatus: 'unpaid',
+      source: 'admin_manual',
+      createdByUserId: currentUser?.id || 'usr-fin-01',
+      createdByUserName: currentUser?.name || 'Finance Officer',
+      createdByUserRole: 'finance',
+      items: [
+        {
+          id: `item-${Date.now()}`,
+          productId,
+          productSku,
+          productName,
+          quantity: qty,
+          unit: prod?.unit || 'Units',
+          unitPrice: price,
+          discountPercent: 0,
+          discountAmount: 0,
+          taxRatePercent: 18,
+          taxAmount: tax,
+          netAmount: total,
+        },
+      ],
+      companyProfileId: comp?.id,
+      placeOfSupplyState: 'Maharashtra',
+      isInterstate: false,
+      cgstAmount: Math.round(tax / 2),
+      sgstAmount: Math.round(tax / 2),
+      igstAmount: 0,
+      amountInWords: numberToIndianWords(total),
+    });
+
+    setNoticeMessage(`Tax Invoice ${inv.invoiceNumber} created successfully for ${customerName}!`);
+    setTimeout(() => setNoticeMessage(null), 5000);
+    setIsCreateInvoiceOpen(false);
+    setInvNotes('');
+  };
+
+  const handleSaveDirectQuotation = (e: React.FormEvent) => {
+    e.preventDefault();
+    const prod = products.find((p) => p.id === quotProductId) || products[0];
+    const productName = prod?.name || quotCustomProductName.trim() || 'Quoted Product';
+    const productId = quotProductId || prod?.id || `prod-${Date.now().toString().slice(-4)}`;
+    const qty = parseFloat(quotQuantity) || 1;
+    const price = parseFloat(quotUnitPrice) || 1000;
+    const subtotal = qty * price;
+    const tax = Math.round(subtotal * 0.18);
+    const total = subtotal + tax;
+
+    createQuotation({
+      senderName: quotSenderName.trim() || 'Procurement Inquirer',
+      senderEmail: 'rfq@prospect.com',
+      senderPhone: '+91 98000 11111',
+      senderCompany: quotSenderCompany.trim() || 'Commercial Inquirer Ltd',
+      status: 'Draft',
+      validUntil: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+      items: [
+        {
+          productId,
+          productName,
+          qty,
+          unitPrice: price,
+          discountPercent: 0,
+          taxRate: 18,
+          lineTotal: subtotal,
+        },
+      ],
+      subtotal,
+      discountTotal: 0,
+      taxTotal: tax,
+      grandTotal: total,
+      customerName: quotSenderCompany.trim() || quotSenderName.trim() || 'Direct Client',
+      regionId: 'reg-west',
+      priority: 'Normal',
+      notes: quotNotes || 'Standard commercial price quotation.',
+    });
+
+    setNoticeMessage(`Sales quotation generated for ${quotSenderCompany || quotSenderName}!`);
+    setTimeout(() => setNoticeMessage(null), 5000);
+    setIsCreateQuotationOpen(false);
+    setQuotSenderName('');
+    setQuotSenderCompany('');
+    setQuotNotes('');
+  };
+
   // Pagination
   const [invPage, setInvPage] = useState(1);
   const [invPageSize, setInvPageSize] = useState(8);
@@ -120,10 +260,10 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
       if (searchTerm) {
         const q = searchTerm.toLowerCase();
         return (
-          inv.invoiceNumber.toLowerCase().includes(q) ||
-          inv.customerName.toLowerCase().includes(q) ||
+          (inv.invoiceNumber || '').toLowerCase().includes(q) ||
+          (inv.customerName || '').toLowerCase().includes(q) ||
           (inv.orderNumber && inv.orderNumber.toLowerCase().includes(q)) ||
-          inv.createdByUserName.toLowerCase().includes(q)
+          (inv.createdByUserName || '').toLowerCase().includes(q)
         );
       }
       return true;
@@ -134,14 +274,14 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
   const filteredQuotations = useMemo(() => {
     return (quotations || []).filter((q) => {
       if (statusFilter !== 'all') {
-        if (q.status.toLowerCase() !== statusFilter.toLowerCase()) return false;
+        if ((q.status || '').toLowerCase() !== statusFilter.toLowerCase()) return false;
       }
       if (searchTerm) {
         const term = searchTerm.toLowerCase();
         return (
-          q.quotationNo.toLowerCase().includes(term) ||
-          q.customerName.toLowerCase().includes(term) ||
-          q.senderCompany.toLowerCase().includes(term) ||
+          (q.quotationNo || '').toLowerCase().includes(term) ||
+          (q.customerName || '').toLowerCase().includes(term) ||
+          (q.senderCompany || '').toLowerCase().includes(term) ||
           (q.assignedSalesUserName && q.assignedSalesUserName.toLowerCase().includes(term))
         );
       }
@@ -158,10 +298,10 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
       if (searchTerm) {
         const term = searchTerm.toLowerCase();
         return (
-          cn.noteNumber.toLowerCase().includes(term) ||
-          cn.originalInvoiceNumber.toLowerCase().includes(term) ||
-          cn.customerName.toLowerCase().includes(term) ||
-          cn.reason.toLowerCase().includes(term)
+          (cn.noteNumber || '').toLowerCase().includes(term) ||
+          (cn.originalInvoiceNumber || '').toLowerCase().includes(term) ||
+          (cn.customerName || '').toLowerCase().includes(term) ||
+          (cn.reason || '').toLowerCase().includes(term)
         );
       }
       return true;
@@ -581,6 +721,30 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
               <option value="issued">Issued / Unadjusted</option>
               <option value="cancelled">Cancelled</option>
             </select>
+          )}
+
+          {activeTab === 'invoices' && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setIsCreateInvoiceOpen(true)}
+              className="flex items-center gap-1.5 font-medium shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create Tax Invoice
+            </Button>
+          )}
+
+          {activeTab === 'quotations' && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setIsCreateQuotationOpen(true)}
+              className="flex items-center gap-1.5 font-medium shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create Quotation
+            </Button>
           )}
 
           <Button
@@ -1699,6 +1863,219 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
           grandTotal={sendModalDoc.data.totalAmount || sendModalDoc.data.grandTotal || 0}
         />
       )}
+      {/* ─── CREATE TAX INVOICE MODAL ─── */}
+      <Modal
+        isOpen={isCreateInvoiceOpen}
+        onClose={() => setIsCreateInvoiceOpen(false)}
+        title="Create Tax Invoice (Rule 46 Compliant)"
+        description="Directly issue a legal GST tax invoice for a customer order or commercial dispatch."
+        maxWidth="md"
+      >
+        <form onSubmit={handleSaveDirectInvoice} className="space-y-4 text-xs">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Customer / Client *</label>
+            {customers.length > 0 ? (
+              <select
+                value={invCustomerId}
+                onChange={(e) => setInvCustomerId(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              >
+                <option value="">-- Select Registered Customer --</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.gstin || 'Unregistered'})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                placeholder="Enter Customer Name (e.g. Apex Industrial Solutions)"
+                value={invCustomCustomerName}
+                onChange={(e) => setInvCustomCustomerName(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              />
+            )}
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Product Sourced *</label>
+            {products.length > 0 ? (
+              <select
+                value={invProductId}
+                onChange={(e) => setInvProductId(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              >
+                <option value="">-- Select Catalog Product --</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.sku})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                placeholder="Enter Product Name (e.g. Industrial Solvents)"
+                value={invCustomProductName}
+                onChange={(e) => setInvCustomProductName(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Billed Quantity *</label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={invQuantity}
+                onChange={(e) => setInvQuantity(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Unit Rate (₹ ex. GST) *</label>
+              <input
+                type="number"
+                min="0"
+                required
+                value={invUnitPrice}
+                onChange={(e) => setInvUnitPrice(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white"
+              />
+            </div>
+          </div>
+
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-slate-600 font-mono text-[11px]">
+            <div className="flex justify-between">
+              <span>Taxable Subtotal:</span>
+              <span>₹{((parseFloat(invQuantity) || 0) * (parseFloat(invUnitPrice) || 0)).toLocaleString('en-IN')}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>GST (18% CGST/SGST):</span>
+              <span>₹{Math.round(((parseFloat(invQuantity) || 0) * (parseFloat(invUnitPrice) || 0)) * 0.18).toLocaleString('en-IN')}</span>
+            </div>
+            <div className="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1">
+              <span>Total Invoice Amount:</span>
+              <span>₹{Math.round(((parseFloat(invQuantity) || 0) * (parseFloat(invUnitPrice) || 0)) * 1.18).toLocaleString('en-IN')}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <Button variant="outline" size="sm" type="button" onClick={() => setIsCreateInvoiceOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" type="submit">
+              Confirm &amp; Issue Invoice
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ─── CREATE QUOTATION MODAL ─── */}
+      <Modal
+        isOpen={isCreateQuotationOpen}
+        onClose={() => setIsCreateQuotationOpen(false)}
+        title="Create Price Quotation"
+        description="Generate an official proforma quotation / estimate with GST computation."
+        maxWidth="md"
+      >
+        <form onSubmit={handleSaveDirectQuotation} className="space-y-4 text-xs">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Sender / Contact Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Ramesh Kumar"
+                value={quotSenderName}
+                onChange={(e) => setQuotSenderName(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Prospect Company *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Skyline Infrastructure Ltd"
+                value={quotSenderCompany}
+                onChange={(e) => setQuotSenderCompany(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Quoted Product *</label>
+            {products.length > 0 ? (
+              <select
+                value={quotProductId}
+                onChange={(e) => setQuotProductId(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              >
+                <option value="">-- Select Catalog Product --</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.sku})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                placeholder="Enter Product Name (e.g. Industrial Primer)"
+                value={quotCustomProductName}
+                onChange={(e) => setQuotCustomProductName(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Estimated Quantity *</label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={quotQuantity}
+                onChange={(e) => setQuotQuantity(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Offered Unit Price (₹) *</label>
+              <input
+                type="number"
+                min="0"
+                required
+                value={quotUnitPrice}
+                onChange={(e) => setQuotUnitPrice(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <Button variant="outline" size="sm" type="button" onClick={() => setIsCreateQuotationOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" type="submit">
+              Generate Quotation
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

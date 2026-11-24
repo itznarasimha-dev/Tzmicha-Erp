@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Search,
   Filter,
+  Plus,
 } from 'lucide-react';
 import type { PurchaseOrder, Supplier, InwardReceipt } from '../../types';
 import { formatINR } from '../../services/formatters';
@@ -34,11 +35,34 @@ export const StoreManagerSuppliersAndPOs: React.FC = () => {
     currentUser,
     createInwardReceipt,
     submitSupplierDamageClaim,
+    createSupplier,
+    createPurchaseOrder,
   } = useErpStore();
 
   const [activeSubTab, setActiveSubTab] = useState<'incoming_pos' | 'suppliers_list'>('incoming_pos');
   const [searchTerm, setSearchTerm] = useState('');
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
+
+  // Add Supplier Form State
+  const [isAddSupplierOpen, setIsAddSupplierOpen] = useState(false);
+  const [newSupName, setNewSupName] = useState('');
+  const [newSupCode, setNewSupCode] = useState('');
+  const [newSupContact, setNewSupContact] = useState('');
+  const [newSupPhone, setNewSupPhone] = useState('');
+  const [newSupEmail, setNewSupEmail] = useState('');
+  const [newSupAddress, setNewSupAddress] = useState('');
+  const [newSupGstin, setNewSupGstin] = useState('');
+  const [newSupPaymentTerms, setNewSupPaymentTerms] = useState('Net 30 Days');
+
+  // Create PO Form State
+  const [isCreatePoOpen, setIsCreatePoOpen] = useState(false);
+  const [poSupplierId, setPoSupplierId] = useState('');
+  const [poCustomSupplierName, setPoCustomSupplierName] = useState('');
+  const [poProductId, setPoProductId] = useState('');
+  const [poCustomProductName, setPoCustomProductName] = useState('');
+  const [poQuantity, setPoQuantity] = useState('100');
+  const [poUnitPrice, setPoUnitPrice] = useState('850');
+  const [poNotes, setPoNotes] = useState('');
 
   // Region filter: Store Keeper defaults to assignedRegionId or 'all'
   const storeRegionId = currentUser?.assignedRegionId || 'all';
@@ -186,6 +210,96 @@ export const StoreManagerSuppliersAndPOs: React.FC = () => {
     setSelectedPoForReceipt(null);
   };
 
+  const handleSaveSupplier = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSupName.trim()) return;
+
+    const code = newSupCode.trim().toUpperCase() || `SUP-${Date.now().toString().slice(-4)}`;
+    const created = createSupplier({
+      name: newSupName.trim(),
+      code,
+      contactPerson: newSupContact.trim() || 'Procurement Contact',
+      phone: newSupPhone.trim() || '+91 98000 00000',
+      email: newSupEmail.trim() || 'orders@vendor.com',
+      address: newSupAddress.trim() || 'Central Logistics Hub',
+      gstin: newSupGstin.trim().toUpperCase() || undefined,
+      paymentTerms: newSupPaymentTerms,
+      rating: 4.8,
+      status: 'active',
+      suppliedProductIds: [],
+      suppliedProductNames: [],
+    });
+
+    setActionSuccessMessage(`Supplier "${created.name}" (${created.code}) created successfully!`);
+    setTimeout(() => setActionSuccessMessage(null), 4000);
+    setIsAddSupplierOpen(false);
+    setNewSupName('');
+    setNewSupCode('');
+    setNewSupContact('');
+    setNewSupPhone('');
+    setNewSupEmail('');
+    setNewSupAddress('');
+    setNewSupGstin('');
+  };
+
+  const handleSavePo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const sup = suppliers.find((s) => s.id === poSupplierId);
+    const prod = products.find((p) => p.id === poProductId) || products[0];
+    const supName = sup?.name || poCustomSupplierName.trim() || 'Primary Supplier';
+    const supId = poSupplierId || `sup-${Date.now().toString().slice(-4)}`;
+    const prodName = prod?.name || poCustomProductName.trim() || 'Inbound Goods';
+    const prodId = poProductId || prod?.id || `prod-${Date.now().toString().slice(-4)}`;
+    const prodSku = prod?.sku || 'SKU-01';
+    const qty = parseFloat(poQuantity) || 100;
+    const price = parseFloat(poUnitPrice) || 850;
+    const targetRegion = selectedRegionId !== 'all' ? selectedRegionId : storeRegionId !== 'all' ? storeRegionId : 'reg-west';
+
+    const subtotal = qty * price;
+    const taxAmount = Math.round(subtotal * 0.18);
+    const totalCost = subtotal + taxAmount;
+
+    const created = createPurchaseOrder({
+      supplierId: supId,
+      supplierName: supName,
+      createdByUserId: currentUser?.id || 'usr-store-01',
+      createdByUserName: currentUser?.name || 'Store Keeper',
+      orderDate: new Date().toISOString().split('T')[0],
+      expectedDeliveryDate: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
+      destinationRegionId: targetRegion,
+      destinationWarehouseId: 'wh-north-01',
+      status: 'sent_to_supplier',
+      subtotal,
+      expectedTransportCharges: 0,
+      taxAmount,
+      totalCost,
+      totalAmount: totalCost,
+      lines: [
+        {
+          id: `line-${Date.now()}`,
+          productId: prodId,
+          productSku: prodSku,
+          productName: prodName,
+          orderedQty: qty,
+          receivedQty: 0,
+          acceptedQty: 0,
+          shortageQty: 0,
+          purchaseUnitPrice: price,
+          taxRatePercent: 18,
+          taxAmount,
+          lineTotal: totalCost,
+          unit: prod?.unit || 'Units',
+        },
+      ],
+      notes: poNotes || 'Generated from Store Management console.',
+    });
+
+    setActionSuccessMessage(`Purchase Order ${created.poNumber} created and confirmed for ${created.supplierName}!`);
+    setTimeout(() => setActionSuccessMessage(null), 4000);
+    setIsCreatePoOpen(false);
+    setPoNotes('');
+  };
+
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -276,18 +390,40 @@ export const StoreManagerSuppliersAndPOs: React.FC = () => {
         </button>
       </div>
 
-      {/* Search Input */}
+      {/* Search Input & Action Buttons */}
       <Card className="p-3">
-        <div className="w-full md:w-84">
-          <SearchInput
-            value={searchTerm}
-            onChange={setSearchTerm}
-            placeholder={
-              activeSubTab === 'incoming_pos'
-                ? 'Search by PO number, supplier, or product...'
-                : 'Search by supplier name, GSTIN, or city...'
-            }
-          />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="w-full md:w-84">
+            <SearchInput
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder={
+                activeSubTab === 'incoming_pos'
+                  ? 'Search by PO number, supplier, or product...'
+                  : 'Search by supplier name, GSTIN, or city...'
+              }
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsAddSupplierOpen(true)}
+              className="flex items-center gap-1.5 text-slate-700 border-slate-300 hover:bg-slate-50 font-medium cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Supplier
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setIsCreatePoOpen(true)}
+              className="flex items-center gap-1.5 font-medium cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create Purchase Order
+            </Button>
+          </div>
         </div>
       </Card>
 
@@ -628,6 +764,233 @@ export const StoreManagerSuppliersAndPOs: React.FC = () => {
           </form>
         </Modal>
       )}
+
+      {/* ─── MODAL: ADD SUPPLIER ─── */}
+      <Modal
+        isOpen={isAddSupplierOpen}
+        onClose={() => setIsAddSupplierOpen(false)}
+        title="Add Authorized Supplier"
+        description="Register a new commercial raw material or goods supplier."
+        maxWidth="md"
+      >
+        <form onSubmit={handleSaveSupplier} className="space-y-4 text-xs">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Company / Supplier Name *</label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Kaveri Polymers & Resins Ltd"
+              value={newSupName}
+              onChange={(e) => setNewSupName(e.target.value)}
+              className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Supplier Code</label>
+              <input
+                type="text"
+                placeholder="e.g. SUP-KAV-01"
+                value={newSupCode}
+                onChange={(e) => setNewSupCode(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">GSTIN Number</label>
+              <input
+                type="text"
+                placeholder="27AABCK1234D1Z5"
+                value={newSupGstin}
+                onChange={(e) => setNewSupGstin(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Contact Person</label>
+              <input
+                type="text"
+                placeholder="e.g. Ramesh Shah"
+                value={newSupContact}
+                onChange={(e) => setNewSupContact(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Phone Number</label>
+              <input
+                type="text"
+                placeholder="+91 98200 12345"
+                value={newSupPhone}
+                onChange={(e) => setNewSupPhone(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Email</label>
+              <input
+                type="email"
+                placeholder="orders@supplier.com"
+                value={newSupEmail}
+                onChange={(e) => setNewSupEmail(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Payment Terms</label>
+              <select
+                value={newSupPaymentTerms}
+                onChange={(e) => setNewSupPaymentTerms(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+              >
+                <option value="Immediate">Immediate / Advance</option>
+                <option value="Net 15 Days">Net 15 Days</option>
+                <option value="Net 30 Days">Net 30 Days</option>
+                <option value="Net 60 Days">Net 60 Days</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Address / Dispatch Center</label>
+            <input
+              type="text"
+              placeholder="e.g. Plot 42, MIDC Industrial Area, Navi Mumbai"
+              value={newSupAddress}
+              onChange={(e) => setNewSupAddress(e.target.value)}
+              className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <Button variant="outline" size="sm" type="button" onClick={() => setIsAddSupplierOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" type="submit">
+              Save Supplier
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ─── MODAL: CREATE PURCHASE ORDER ─── */}
+      <Modal
+        isOpen={isCreatePoOpen}
+        onClose={() => setIsCreatePoOpen(false)}
+        title="Create Purchase Order"
+        description="Issue a new purchase order for incoming delivery to regional store."
+        maxWidth="md"
+      >
+        <form onSubmit={handleSavePo} className="space-y-4 text-xs">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Select Supplier *</label>
+            {suppliers.length > 0 ? (
+              <select
+                value={poSupplierId}
+                onChange={(e) => setPoSupplierId(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              >
+                <option value="">-- Select Registered Supplier --</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.code})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                placeholder="Enter Supplier Name (e.g. ChemTech Specialties)"
+                value={poCustomSupplierName}
+                onChange={(e) => setPoCustomSupplierName(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              />
+            )}
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Product *</label>
+            {products.length > 0 ? (
+              <select
+                value={poProductId}
+                onChange={(e) => setPoProductId(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              >
+                <option value="">-- Select Catalog Product --</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.sku})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                placeholder="Enter Product Name (e.g. Industrial Epoxy Coating)"
+                value={poCustomProductName}
+                onChange={(e) => setPoCustomProductName(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Order Quantity *</label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={poQuantity}
+                onChange={(e) => setPoQuantity(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Unit Cost (₹) *</label>
+              <input
+                type="number"
+                min="0"
+                required
+                value={poUnitPrice}
+                onChange={(e) => setPoUnitPrice(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Procurement Remarks</label>
+            <textarea
+              rows={2}
+              placeholder="e.g. Urgent stock replenishment for Q4 production pipeline"
+              value={poNotes}
+              onChange={(e) => setPoNotes(e.target.value)}
+              className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <Button variant="outline" size="sm" type="button" onClick={() => setIsCreatePoOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" type="submit">
+              Confirm Purchase Order
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

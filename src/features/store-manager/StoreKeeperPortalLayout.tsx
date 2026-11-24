@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { useErpStore } from '../../store/useErpStore';
 import { StoreManagerOverview } from './overview/StoreManagerOverview';
 import { StoreManagerInwardConsignments } from './StoreManagerInwardConsignments';
 import { StoreManagerSuppliersAndPOs } from './StoreManagerSuppliersAndPOs';
@@ -12,6 +13,9 @@ import { FieldExpensesSettlement } from '../admin/FieldExpensesSettlement';
 import './storeManager.css';
 
 export const StoreKeeperPortalLayout: React.FC = () => {
+  useEffect(() => {
+    useErpStore.getState().fetchLiveDataFromApi();
+  }, []);
   return (
     <div className="store-keeper-portal-workspace store-keeper-root w-full max-w-[1600px] mx-auto pb-12 flex flex-col">
       <Routes>

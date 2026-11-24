@@ -72,7 +72,9 @@ export const StoreManagerInwardConsignments: React.FC = () => {
 
   // Plan Consignment Form State
   const [planSupplierId, setPlanSupplierId] = useState(suppliers[0]?.id || '');
+  const [customSupplierName, setCustomSupplierName] = useState('');
   const [planProductId, setPlanProductId] = useState(products[0]?.id || '');
+  const [customProductName, setCustomProductName] = useState('');
   const [planQuantity, setPlanQuantity] = useState('50');
   const [planUnitCost, setPlanUnitCost] = useState('850');
   const [planBatchNumber, setPlanBatchNumber] = useState(`LOT-${Date.now().toString().slice(-5)}`);
@@ -111,11 +113,11 @@ export const StoreManagerInwardConsignments: React.FC = () => {
       const q = searchTerm.toLowerCase();
       const matchesSearch =
         !searchTerm ||
-        r.receiptNumber.toLowerCase().includes(q) ||
-        r.supplierName.toLowerCase().includes(q) ||
-        r.productName.toLowerCase().includes(q) ||
-        r.batchNumber.toLowerCase().includes(q) ||
-        (r.supplierInvoiceNumber && r.supplierInvoiceNumber.toLowerCase().includes(q));
+        (r.receiptNumber || '').toLowerCase().includes(q) ||
+        (r.supplierName || '').toLowerCase().includes(q) ||
+        (r.productName || '').toLowerCase().includes(q) ||
+        (r.batchNumber || '').toLowerCase().includes(q) ||
+        (r.supplierInvoiceNumber || '').toLowerCase().includes(q);
       return matchesRegion && matchesStatus && matchesSearch;
     });
   }, [inwardReceipts, selectedRegionId, statusFilter, searchTerm]);
@@ -132,9 +134,9 @@ export const StoreManagerInwardConsignments: React.FC = () => {
       const q = searchTerm.toLowerCase();
       const matchesSearch =
         !searchTerm ||
-        r.receiptNumber.toLowerCase().includes(q) ||
-        r.supplierName.toLowerCase().includes(q) ||
-        r.productName.toLowerCase().includes(q);
+        (r.receiptNumber || '').toLowerCase().includes(q) ||
+        (r.supplierName || '').toLowerCase().includes(q) ||
+        (r.productName || '').toLowerCase().includes(q);
       return matchesRegion && hasDamage && matchesSearch;
     });
   }, [inwardReceipts, selectedRegionId, searchTerm]);
@@ -145,10 +147,10 @@ export const StoreManagerInwardConsignments: React.FC = () => {
       const q = searchTerm.toLowerCase();
       return (
         !searchTerm ||
-        (d.discrepancyNumber || d.id).toLowerCase().includes(q) ||
-        d.supplierName.toLowerCase().includes(q) ||
-        d.productName.toLowerCase().includes(q) ||
-        d.receiptNumber.toLowerCase().includes(q)
+        (d.discrepancyNumber || d.id || '').toLowerCase().includes(q) ||
+        (d.supplierName || '').toLowerCase().includes(q) ||
+        (d.productName || '').toLowerCase().includes(q) ||
+        (d.receiptNumber || '').toLowerCase().includes(q)
       );
     });
   }, [receivingDiscrepancies, searchTerm]);
@@ -159,11 +161,11 @@ export const StoreManagerInwardConsignments: React.FC = () => {
       const q = searchTerm.toLowerCase();
       return (
         !searchTerm ||
-        t.incidentNumber.toLowerCase().includes(q) ||
-        t.transporterName.toLowerCase().includes(q) ||
-        t.vehicleNumber.toLowerCase().includes(q) ||
-        t.consignmentNoteNumber.toLowerCase().includes(q) ||
-        t.productName.toLowerCase().includes(q)
+        (t.incidentNumber || '').toLowerCase().includes(q) ||
+        (t.transporterName || '').toLowerCase().includes(q) ||
+        (t.vehicleNumber || '').toLowerCase().includes(q) ||
+        (t.consignmentNoteNumber || '').toLowerCase().includes(q) ||
+        (t.productName || '').toLowerCase().includes(q)
       );
     });
   }, [transitDamageIncidents, searchTerm]);
@@ -289,19 +291,23 @@ export const StoreManagerInwardConsignments: React.FC = () => {
     const sup = suppliers.find((s) => s.id === planSupplierId);
     const prod = products.find((p) => p.id === planProductId);
     const targetRegion = selectedRegionId !== 'all' ? selectedRegionId : storeRegionId !== 'all' ? storeRegionId : 'reg-west';
+    const finalSupplierName = sup?.name || customSupplierName.trim() || 'Authorized Supplier';
+    const finalSupplierId = planSupplierId || `sup-${Date.now().toString().slice(-4)}`;
+    const finalProductName = prod?.name || customProductName.trim() || 'Inward Goods';
+    const finalProductId = planProductId || `prod-${Date.now().toString().slice(-4)}`;
 
     const newReceipt = createInwardReceipt({
       date: new Date().toISOString(),
       purchaseOrderId: planPoNumber,
       purchaseOrderNumber: planPoNumber,
-      supplierId: planSupplierId,
-      supplierName: sup?.name || 'Authorized Supplier',
+      supplierId: finalSupplierId,
+      supplierName: finalSupplierName,
       supplierInvoiceNumber: planInvoiceNumber,
       supplierInvoiceDate: new Date().toISOString().split('T')[0],
       deliveryChallanNumber: `DC-${Math.floor(1000 + Math.random() * 9000)}`,
       deliveryChallanDate: new Date().toISOString().split('T')[0],
-      productId: planProductId,
-      productName: prod?.name || 'Inward Goods',
+      productId: finalProductId,
+      productName: finalProductName,
       productSku: prod?.sku || 'SKU-INW',
       batchNumber: planBatchNumber,
       manufacturingDate: planMfgDate,
@@ -1404,31 +1410,55 @@ export const StoreManagerInwardConsignments: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">Supplier *</label>
-              <select
-                value={planSupplierId}
-                onChange={(e) => setPlanSupplierId(e.target.value)}
-                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
-              >
-                {suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.address || 'HQ'})
-                  </option>
-                ))}
-              </select>
+              {suppliers.length > 0 ? (
+                <select
+                  value={planSupplierId}
+                  onChange={(e) => setPlanSupplierId(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                >
+                  <option value="">-- Select Registered Supplier --</option>
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.code || s.address || 'HQ'})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  placeholder="e.g. Kaveri Polymers & Resins Ltd"
+                  value={customSupplierName}
+                  onChange={(e) => setCustomSupplierName(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                  required
+                />
+              )}
             </div>
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">Product *</label>
-              <select
-                value={planProductId}
-                onChange={(e) => setPlanProductId(e.target.value)}
-                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
-              >
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.sku})
-                  </option>
-                ))}
-              </select>
+              {products.length > 0 ? (
+                <select
+                  value={planProductId}
+                  onChange={(e) => setPlanProductId(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                >
+                  <option value="">-- Select Catalog Product --</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.sku})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  placeholder="e.g. UltraCoat Epoxy Primer 500"
+                  value={customProductName}
+                  onChange={(e) => setCustomProductName(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                  required
+                />
+              )}
             </div>
           </div>
 
