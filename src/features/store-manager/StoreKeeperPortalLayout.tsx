@@ -9,7 +9,7 @@ import { StoreManagerRegionalStock } from './StoreManagerRegionalStock';
 import { StoreManagerTransfers } from './StoreManagerTransfers';
 import { StoreManagerTasks } from './StoreManagerTasks';
 import { RoleQueriesChatView } from '../shared/RoleQueriesChatView';
-import { FieldExpensesSettlement } from '../admin/FieldExpensesSettlement';
+import { StoreManagerStoreExpenses } from './StoreManagerStoreExpenses';
 import './storeManager.css';
 
 export const StoreKeeperPortalLayout: React.FC = () => {
@@ -47,7 +47,7 @@ export const StoreKeeperPortalLayout: React.FC = () => {
         <Route path="rulings" element={<StoreManagerTasks />} />
 
         {/* Logistics & Dock Expenses */}
-        <Route path="expenses" element={<FieldExpensesSettlement />} />
+        <Route path="expenses" element={<StoreManagerStoreExpenses />} />
 
         {/* Support & Queries Chat */}
         <Route path="queries" element={<RoleQueriesChatView roleContext="store_manager" />} />

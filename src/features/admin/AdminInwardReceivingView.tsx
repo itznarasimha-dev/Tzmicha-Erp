@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useErpStore } from '../../store/useErpStore';
 import { InwardReceipt, ReceivingDiscrepancy, TransitDamageIncident, TransitResponsibility } from '../../types';
+import { formatINR } from '../../services/formatters';
 import { Card, CardHeader, CardTitle, CardDescription } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -52,9 +53,12 @@ export const AdminInwardReceivingView: React.FC = () => {
     postGoodsReceiptToInventory,
     updateTransitIncident,
     recordAdminInspectionDecision,
+    assessTransitDamageFinance,
+    decideTransitDamageAdmin,
+    setProductSellingPrice,
   } = useErpStore();
 
-  const [activeTab, setActiveTab] = useState<'grn' | 'damage_review' | 'discrepancies' | 'transit_incidents'>('grn');
+  const [activeTab, setActiveTab] = useState<'grn' | 'damage_review' | 'discrepancies' | 'transit_incidents' | 'pricing_desk'>('grn');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedReceipt, setSelectedReceipt] = useState<InwardReceipt | null>(null);
@@ -63,6 +67,24 @@ export const AdminInwardReceivingView: React.FC = () => {
   // Admin Damage Review Drawer / Modal State
   const [damageReviewReceipt, setDamageReviewReceipt] = useState<InwardReceipt | null>(null);
   const [damageDecisionNotes, setDamageDecisionNotes] = useState('');
+
+  // Finance Assessment State (Transit Damage)
+  const [financeAssessIncident, setFinanceAssessIncident] = useState<TransitDamageIncident | null>(null);
+  const [financeLossType, setFinanceLossType] = useState<'complete_loss' | 'repairable'>('complete_loss');
+  const [financeLossAmount, setFinanceLossAmount] = useState('0');
+  const [financeRepairAmount, setFinanceRepairAmount] = useState('0');
+  const [financeAssessNotes, setFinanceAssessNotes] = useState('');
+
+  // Admin Fulfillment Decision State (Transit Damage)
+  const [adminDecideIncident, setAdminDecideIncident] = useState<TransitDamageIncident | null>(null);
+  const [adminFulfillmentDecision, setAdminFulfillmentDecision] = useState<'send_replacement' | 'refund_customer' | 'repair_and_redeliver'>('send_replacement');
+  const [adminFulfillmentNotes, setAdminFulfillmentNotes] = useState('');
+
+  // Commercial Selling Price Desk State
+  const [pricingTargetProduct, setPricingTargetProduct] = useState<any | null>(null);
+  const [inputStandardSellingPrice, setInputStandardSellingPrice] = useState('0');
+  const [inputMinAllowedPrice, setInputMinAllowedPrice] = useState('0');
+  const [inputMaxDiscount, setInputMaxDiscount] = useState('10');
 
   // Plan Incoming Consignment Modal state
   const [planModalOpen, setPlanModalOpen] = useState(false);
@@ -209,6 +231,58 @@ export const AdminInwardReceivingView: React.FC = () => {
       setTimeout(() => setActionSuccessMessage(null), 5000);
       setDamageReviewReceipt(null);
       setDamageDecisionNotes('');
+    }
+  };
+
+  const handleFinanceAssessSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!financeAssessIncident) return;
+    const res = assessTransitDamageFinance({
+      incidentId: financeAssessIncident.id,
+      lossType: financeLossType,
+      lossAmount: parseFloat(financeLossAmount) || 0,
+      repairAmount: parseFloat(financeRepairAmount) || 0,
+      notes: financeAssessNotes,
+    });
+    if (res.success) {
+      setActionSuccessMessage(res.message);
+      setTimeout(() => setActionSuccessMessage(null), 4000);
+      setFinanceAssessIncident(null);
+    } else {
+      alert(res.message);
+    }
+  };
+
+  const handleAdminFulfillmentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminDecideIncident) return;
+    const res = decideTransitDamageAdmin({
+      incidentId: adminDecideIncident.id,
+      decision: adminFulfillmentDecision,
+      notes: adminFulfillmentNotes,
+    });
+    if (res.success) {
+      setActionSuccessMessage(res.message);
+      setTimeout(() => setActionSuccessMessage(null), 4000);
+      setAdminDecideIncident(null);
+    } else {
+      alert(res.message);
+    }
+  };
+
+  const handleSetProductSellingPriceSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pricingTargetProduct) return;
+    const stdPrice = parseFloat(inputStandardSellingPrice) || 0;
+    const minPrice = parseFloat(inputMinAllowedPrice) || 0;
+    const maxDisc = parseFloat(inputMaxDiscount) || 0;
+    const res = setProductSellingPrice(pricingTargetProduct.id, stdPrice, minPrice, maxDisc);
+    if (res.success) {
+      setActionSuccessMessage(res.message);
+      setTimeout(() => setActionSuccessMessage(null), 4000);
+      setPricingTargetProduct(null);
+    } else {
+      alert(res.message);
     }
   };
 
@@ -451,6 +525,21 @@ export const AdminInwardReceivingView: React.FC = () => {
           <span>Freight Transit Incidents</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] bg-blue-100 text-blue-800 font-bold">
             {(transitDamageIncidents || []).length}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('pricing_desk')}
+          className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'pricing_desk'
+              ? 'border-emerald-600 text-emerald-700'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Boxes className="w-4 h-4 text-emerald-600" />
+          <span>Pending Commercial Selling Price Desk</span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-bold">
+            {products.filter((p) => p.pricingStatus === 'pending_pricing' || !p.standardSellingPrice || p.standardSellingPrice <= 0).length}
           </span>
         </button>
       </div>
@@ -937,6 +1026,33 @@ export const AdminInwardReceivingView: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Customer Outward Delivery Badge & Context */}
+                  {t.direction === 'outward_customer' && (
+                    <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-xl space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                          <AlertCircle className="w-3.5 h-3.5 text-amber-700" />
+                          Customer Outward Delivery Transit Damage
+                        </span>
+                        <Badge variant="warning" size="sm">Client Dispatch Incident</Badge>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div>
+                          <span className="text-[10px] text-slate-500 block">Customer Name</span>
+                          <span className="font-bold text-slate-800">{t.customerName || 'Direct Client'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-500 block">Sales Order #</span>
+                          <span className="font-mono font-bold text-slate-800">{t.salesOrderNumber || 'SO-DIRECT'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-500 block">Delivery Address</span>
+                          <span className="text-slate-700 truncate">{t.deliveryAddress || 'Client Site Destination'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Middle Content: Product Damaged & Valuation */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
@@ -976,6 +1092,108 @@ export const AdminInwardReceivingView: React.FC = () => {
                           Auditor: {t.responsibilityNotes}
                         </p>
                       )}
+                    </div>
+                  </div>
+
+                  {/* Cross-Role Handshake: Finance Assessment & Admin Decision */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                    {/* Finance Loss / Repair Assessment Box */}
+                    <div className="p-3.5 rounded-xl border border-purple-200/90 bg-purple-50/40 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-purple-900 uppercase tracking-wider flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-purple-700" />
+                          Finance Loss / Repair Assessment
+                        </span>
+                        {t.lossType && (
+                          <Badge variant="purple" size="sm" className="capitalize">
+                            {t.lossType.replace(/_/g, ' ')}
+                          </Badge>
+                        )}
+                      </div>
+                      {t.lossType ? (
+                        <div className="space-y-1 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-600">Assessed Valuation:</span>
+                            <span className="font-mono font-bold text-purple-900">
+                              {formatINR(t.lossType === 'complete_loss' ? (t.lossAmount || 0) : (t.repairAmount || 0))}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            Assessed by {t.financeAssessedBy || 'Finance'} • {t.financeAssessedAt ? new Date(t.financeAssessedAt).toLocaleDateString('en-IN') : 'Recent'}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-500 italic">
+                          Awaiting Finance team assessment (Loss Amount vs Repair Cost).
+                        </p>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full text-xs text-purple-800 border-purple-300 hover:bg-purple-100/60"
+                        onClick={() => {
+                          setFinanceAssessIncident(t);
+                          setFinanceLossType(t.lossType === 'complete_loss' || t.lossType === 'repairable' ? t.lossType : 'complete_loss');
+                          setFinanceLossAmount((t.lossAmount || t.totalDamageValue || 0).toString());
+                          setFinanceRepairAmount((t.repairAmount || 0).toString());
+                          setFinanceAssessNotes(t.resolutionNotes || '');
+                        }}
+                      >
+                        {t.lossType ? 'Update Financial Assessment' : 'Perform Finance Assessment'}
+                      </Button>
+                    </div>
+
+                    {/* Admin Fulfillment Action Box */}
+                    <div className="p-3.5 rounded-xl border border-indigo-200/90 bg-indigo-50/40 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
+                          <ShieldAlert className="w-3.5 h-3.5 text-indigo-700" />
+                          Admin Fulfillment Directive
+                        </span>
+                        {t.adminDecision && (
+                          <Badge variant="info" size="sm" className="capitalize">
+                            {t.adminDecision.replace(/_/g, ' ')}
+                          </Badge>
+                        )}
+                      </div>
+                      {t.adminDecision ? (
+                        <div className="space-y-1 text-xs">
+                          <div className="text-indigo-950 font-bold capitalize">
+                            Directive: {t.adminDecision.replace(/_/g, ' ')}
+                          </div>
+                          {t.replacementDispatched ? (
+                            <Badge variant="success" size="sm">Store Keeper Dispatched Replacement</Badge>
+                          ) : t.adminDecision === 'send_replacement' ? (
+                            <div className="text-[10px] text-amber-700 font-bold">
+                              Store Keeper replacement dispatch task pending ({t.replacementTaskId || 'Active'})
+                            </div>
+                          ) : null}
+                          <p className="text-[10px] text-slate-600 truncate">Notes: {t.adminDecisionNotes}</p>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-500 italic">
+                          Awaiting Admin fulfillment decision (Dispatch replacement, refund, or repair).
+                        </p>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        className="w-full text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                        onClick={() => {
+                          setAdminDecideIncident(t);
+                          setAdminFulfillmentDecision(
+                            t.adminDecision === 'send_replacement' || t.adminDecision === 'refund_customer' || t.adminDecision === 'repair_and_redeliver'
+                              ? t.adminDecision
+                              : 'send_replacement'
+                          );
+                          setAdminFulfillmentNotes(
+                            t.adminDecisionNotes ||
+                              `Transit damage on delivery. Authorized immediate replacement dispatch to ${t.customerName || 'client'}.`
+                          );
+                        }}
+                      >
+                        {t.adminDecision ? 'Modify Admin Directive' : 'Authorize Admin Fulfillment Action'}
+                      </Button>
                     </div>
                   </div>
 
@@ -1049,6 +1267,118 @@ export const AdminInwardReceivingView: React.FC = () => {
                 </div>
               ))
             )}
+          </div>
+        </Card>
+      )}
+
+      {/* TAB 5: Commercial Selling Price Desk */}
+      {activeTab === 'pricing_desk' && (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Commercial Selling Price Desk</CardTitle>
+              <CardDescription>
+                Cross-role handoff: Review actual landed procurement cost and assign standard commercial selling price, floor price, and discount limits before sales order dispatch.
+              </CardDescription>
+            </div>
+            <Badge variant="purple" size="sm">
+              {products.filter((p) => p.pricingStatus === 'pending_pricing' || !p.standardSellingPrice || p.standardSellingPrice <= 0).length} Pending Pricing
+            </Badge>
+          </CardHeader>
+
+          <div className="p-4 space-y-4">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-50 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-200">
+                  <tr>
+                    <th className="p-3">Product &amp; SKU</th>
+                    <th className="p-3">Category</th>
+                    <th className="p-3 text-right">Landed Cost</th>
+                    <th className="p-3 text-right">Standard Selling Price</th>
+                    <th className="p-3 text-right">Min Floor Price</th>
+                    <th className="p-3 text-center">Max Discount</th>
+                    <th className="p-3 text-center">Commercial Status</th>
+                    <th className="p-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {products.map((prod) => {
+                    const isPending =
+                      prod.pricingStatus === 'pending_pricing' ||
+                      !prod.standardSellingPrice ||
+                      prod.standardSellingPrice <= 0;
+                    return (
+                      <tr
+                        key={prod.id}
+                        className={`hover:bg-slate-50/80 transition-colors ${
+                          isPending ? 'bg-amber-50/30' : ''
+                        }`}
+                      >
+                        <td className="p-3">
+                          <span className="font-bold text-slate-900 block">{prod.name}</span>
+                          <span className="font-mono text-[10px] text-slate-500">
+                            {prod.sku} • {prod.unit}
+                          </span>
+                        </td>
+                        <td className="p-3">
+                          <span className="text-xs text-slate-700">{prod.categoryName || 'General'}</span>
+                        </td>
+                        <td className="p-3 text-right font-mono font-bold text-slate-900">
+                          {formatINR(prod.actualLandedCost || prod.actualCost || 0)}
+                        </td>
+                        <td className="p-3 text-right font-mono font-bold text-indigo-700">
+                          {prod.standardSellingPrice > 0 ? (
+                            formatINR(prod.standardSellingPrice)
+                          ) : (
+                            <span className="text-amber-600 italic">Not Priced</span>
+                          )}
+                        </td>
+                        <td className="p-3 text-right font-mono text-slate-600">
+                          {prod.minAllowedPrice > 0 ? formatINR(prod.minAllowedPrice) : '—'}
+                        </td>
+                        <td className="p-3 text-center font-mono">
+                          {prod.defaultMaxDiscountPercent || 0}%
+                        </td>
+                        <td className="p-3 text-center">
+                          {isPending ? (
+                            <Badge variant="warning" size="sm">
+                              Pending Pricing
+                            </Badge>
+                          ) : (
+                            <Badge variant="success" size="sm">
+                              Priced &amp; Released
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="p-3 text-right">
+                          <Button
+                            size="sm"
+                            variant={isPending ? 'primary' : 'outline'}
+                            onClick={() => {
+                              setPricingTargetProduct(prod);
+                              const landed = prod.actualLandedCost || prod.actualCost || 850;
+                              setInputStandardSellingPrice(
+                                prod.standardSellingPrice > 0
+                                  ? prod.standardSellingPrice.toString()
+                                  : Math.round(landed * 1.35).toString()
+                              );
+                              setInputMinAllowedPrice(
+                                prod.minAllowedPrice > 0
+                                  ? prod.minAllowedPrice.toString()
+                                  : Math.round(landed * 1.15).toString()
+                              );
+                              setInputMaxDiscount((prod.defaultMaxDiscountPercent || 10).toString());
+                            }}
+                          >
+                            {isPending ? 'Set Commercial Price' : 'Edit Price'}
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </Card>
       )}
@@ -1561,6 +1891,258 @@ export const AdminInwardReceivingView: React.FC = () => {
               )}
             </div>
           </div>
+        </Modal>
+      )}
+
+      {/* FINANCE ASSESSMENT MODAL */}
+      {financeAssessIncident && (
+        <Modal
+          isOpen={true}
+          onClose={() => setFinanceAssessIncident(null)}
+          title={`Finance Assessment: Incident ${financeAssessIncident.incidentNumber}`}
+          description={`Assess commercial loss liability for damaged cargo: ${financeAssessIncident.productName} (${financeAssessIncident.damagedQuantity} ${financeAssessIncident.unit})`}
+        >
+          <form onSubmit={handleFinanceAssessSubmit} className="space-y-4 text-xs">
+            <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 space-y-2">
+              <span className="text-[11px] font-bold text-purple-900 block">Loss Classification *</span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFinanceLossType('complete_loss')}
+                  className={`p-2.5 rounded-lg border text-xs font-bold transition-all text-left flex items-center justify-between cursor-pointer ${
+                    financeLossType === 'complete_loss'
+                      ? 'border-rose-600 bg-rose-50 text-rose-900 shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <span>Complete Loss (Write-off)</span>
+                  {financeLossType === 'complete_loss' && <Check className="w-3.5 h-3.5 text-rose-600" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFinanceLossType('repairable')}
+                  className={`p-2.5 rounded-lg border text-xs font-bold transition-all text-left flex items-center justify-between cursor-pointer ${
+                    financeLossType === 'repairable'
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-900 shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <span>Repairable (Workshop)</span>
+                  {financeLossType === 'repairable' && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+                </button>
+              </div>
+            </div>
+
+            {financeLossType === 'complete_loss' ? (
+              <div>
+                <label className="block text-[11px] font-bold text-rose-700 mb-1">Total Loss Amount (₹) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={financeLossAmount}
+                  onChange={(e) => setFinanceLossAmount(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-rose-900 bg-white"
+                  required
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-[11px] font-bold text-indigo-700 mb-1">Estimated Repair Amount (₹) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={financeRepairAmount}
+                  onChange={(e) => setFinanceRepairAmount(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-indigo-900 bg-white"
+                  required
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Financial Assessment Notes</label>
+              <textarea
+                value={financeAssessNotes}
+                onChange={(e) => setFinanceAssessNotes(e.target.value)}
+                rows={3}
+                placeholder="Details of insurance claim deduction, salvage value, or workshop estimate..."
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              <Button variant="outline" size="sm" type="button" onClick={() => setFinanceAssessIncident(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" type="submit" className="bg-purple-600 hover:bg-purple-700 text-white">
+                Save Financial Assessment
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* ADMIN FULFILLMENT ACTION MODAL */}
+      {adminDecideIncident && (
+        <Modal
+          isOpen={true}
+          onClose={() => setAdminDecideIncident(null)}
+          title={`Admin Fulfillment Directive: Incident ${adminDecideIncident.incidentNumber}`}
+          description={`Customer: ${adminDecideIncident.customerName || 'Direct Client'} | Product: ${adminDecideIncident.productName} (${adminDecideIncident.damagedQuantity} ${adminDecideIncident.unit})`}
+        >
+          <form onSubmit={handleAdminFulfillmentSubmit} className="space-y-4 text-xs">
+            <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200 space-y-2">
+              <span className="text-[11px] font-bold text-indigo-900 block">Executive Fulfillment Action *</span>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setAdminFulfillmentDecision('send_replacement')}
+                  className={`w-full p-2.5 rounded-lg border text-xs font-bold transition-all text-left flex items-center justify-between cursor-pointer ${
+                    adminFulfillmentDecision === 'send_replacement'
+                      ? 'border-indigo-600 bg-indigo-100/70 text-indigo-950 shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <div>
+                    <span className="block font-bold">1. Dispatch Immediate Replacement to Customer</span>
+                    <span className="text-[10px] text-slate-500 font-normal">
+                      Creates urgent priority dispatch task in Store Keeper action desk with delivery challan.
+                    </span>
+                  </div>
+                  {adminFulfillmentDecision === 'send_replacement' && <Check className="w-4 h-4 text-indigo-600 shrink-0" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAdminFulfillmentDecision('refund_customer')}
+                  className={`w-full p-2.5 rounded-lg border text-xs font-bold transition-all text-left flex items-center justify-between cursor-pointer ${
+                    adminFulfillmentDecision === 'refund_customer'
+                      ? 'border-emerald-600 bg-emerald-100/70 text-emerald-950 shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <div>
+                    <span className="block font-bold">2. Authorize Full Customer Refund</span>
+                    <span className="text-[10px] text-slate-500 font-normal">
+                      Pushes refund request to Finance refund center for credit note or bank remittance.
+                    </span>
+                  </div>
+                  {adminFulfillmentDecision === 'refund_customer' && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAdminFulfillmentDecision('repair_and_redeliver')}
+                  className={`w-full p-2.5 rounded-lg border text-xs font-bold transition-all text-left flex items-center justify-between cursor-pointer ${
+                    adminFulfillmentDecision === 'repair_and_redeliver'
+                      ? 'border-amber-600 bg-amber-100/70 text-amber-950 shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <div>
+                    <span className="block font-bold">3. Send for Repair and Re-deliver</span>
+                    <span className="text-[10px] text-slate-500 font-normal">
+                      Item is collected for workshop refurbishment and will be re-delivered upon repair.
+                    </span>
+                  </div>
+                  {adminFulfillmentDecision === 'repair_and_redeliver' && <Check className="w-4 h-4 text-amber-600 shrink-0" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Directive Instructions *</label>
+              <textarea
+                value={adminFulfillmentNotes}
+                onChange={(e) => setAdminFulfillmentNotes(e.target.value)}
+                rows={3}
+                placeholder="Instructions for Store Keeper replacement dispatch or Finance refund..."
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              <Button variant="outline" size="sm" type="button" onClick={() => setAdminDecideIncident(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                Authorize Fulfillment Directive
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* SET COMMERCIAL SELLING PRICE MODAL */}
+      {pricingTargetProduct && (
+        <Modal
+          isOpen={true}
+          onClose={() => setPricingTargetProduct(null)}
+          title={`Set Commercial Selling Price: ${pricingTargetProduct.name}`}
+          description={`SKU: ${pricingTargetProduct.sku} | Unit: ${pricingTargetProduct.unit} | Landed Cost: ${formatINR(pricingTargetProduct.actualLandedCost || pricingTargetProduct.actualCost || 0)}`}
+        >
+          <form onSubmit={handleSetProductSellingPriceSubmit} className="space-y-4 text-xs">
+            <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] text-emerald-800 uppercase font-bold block">Authoritative Landed Cost</span>
+                <span className="text-sm font-bold font-mono text-emerald-950">
+                  {formatINR(pricingTargetProduct.actualLandedCost || pricingTargetProduct.actualCost || 850)}
+                </span>
+              </div>
+              <Badge variant="success" size="sm">Gate Verified Intake</Badge>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Standard Selling Price (₹) *</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={inputStandardSellingPrice}
+                  onChange={(e) => setInputStandardSellingPrice(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-indigo-900 bg-white"
+                  required
+                />
+                <span className="text-[10px] text-slate-400 mt-0.5 block">Catalog list price for quotations</span>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Minimum Floor Price (₹) *</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={inputMinAllowedPrice}
+                  onChange={(e) => setInputMinAllowedPrice(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 bg-white"
+                  required
+                />
+                <span className="text-[10px] text-slate-400 mt-0.5 block">Hard margin limit (prevents below-cost sales)</span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Max Allowed Sales Discount (%)</label>
+              <input
+                type="number"
+                min="0"
+                max="50"
+                value={inputMaxDiscount}
+                onChange={(e) => setInputMaxDiscount(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 bg-white"
+                required
+              />
+              <span className="text-[10px] text-slate-400 mt-0.5 block">Sales reps cannot exceed without Admin maker-checker override</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              <Button variant="outline" size="sm" type="button" onClick={() => setPricingTargetProduct(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                Authorize Commercial Selling Price
+              </Button>
+            </div>
+          </form>
         </Modal>
       )}
     </div>

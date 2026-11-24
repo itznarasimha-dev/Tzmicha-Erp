@@ -92,19 +92,27 @@ export const StoreManagerRegionalStock: React.FC = () => {
     });
   }, [enrichedBatches, selectedRegionId, selectedCategoryCode, searchTerm]);
 
-  // Category Metrics
-  const categoryCounts = useMemo(() => {
+  // Dynamic Category Metrics
+  const dynamicCategories = useMemo(() => {
     const list = enrichedBatches.filter(
       (b) => selectedRegionId === 'all' || !b.regionId || b.regionId === selectedRegionId
     );
-    return {
-      all: list.length,
-      food_agro: list.filter((b) => b.category?.family === 'food_agro' || b.category?.code === 'FOOD-AGRO').length,
-      electronics_machinery: list.filter((b) => b.category?.family === 'electronics_machinery' || b.category?.code === 'ELEC-MACH').length,
-      industrial_chemicals: list.filter((b) => b.category?.family === 'industrial_chemicals' || b.category?.code === 'IND-CHEM').length,
-      packaging_raw: list.filter((b) => b.category?.family === 'packaging_raw' || b.category?.code === 'PACK-RAW').length,
-      safety_hardware: list.filter((b) => b.category?.family === 'safety_hardware' || b.category?.code === 'SAFE-PPE').length,
-    };
+    const catMap = new Map<string, { code: string; name: string; count: number }>();
+    list.forEach((b) => {
+      const code = b.category?.code || b.category?.family || 'general';
+      const name = b.category?.name || 'General Inventory';
+      if (!catMap.has(code)) {
+        catMap.set(code, { code, name, count: 0 });
+      }
+      catMap.get(code)!.count += 1;
+    });
+    return Array.from(catMap.values());
+  }, [enrichedBatches, selectedRegionId]);
+
+  const totalBatchesCount = useMemo(() => {
+    return enrichedBatches.filter(
+      (b) => selectedRegionId === 'all' || !b.regionId || b.regionId === selectedRegionId
+    ).length;
   }, [enrichedBatches, selectedRegionId]);
 
   // Expiry check helper
@@ -185,7 +193,7 @@ export const StoreManagerRegionalStock: React.FC = () => {
             Regional Stock &amp; Category Traceability
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Multi-category stock management: Food &amp; Agro (FEFO/Expiry), Electronics (Warranty/Serials), Industrial Resins (Hazard class), Packaging, and Safety tools.
+            Authoritative regional stock: batch-level tracking, landed cost records, expiry/FEFO monitoring, and storage bin traceability.
           </p>
         </div>
 
@@ -217,68 +225,23 @@ export const StoreManagerRegionalStock: React.FC = () => {
           }`}
         >
           <Boxes className="w-3.5 h-3.5" />
-          <span>All Categories ({categoryCounts.all})</span>
+          <span>All Stock ({totalBatchesCount})</span>
         </button>
 
-        <button
-          onClick={() => setSelectedCategoryCode('food_agro')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap border ${
-            selectedCategoryCode === 'food_agro'
-              ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
-              : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'
-          }`}
-        >
-          <UtensilsCrossed className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Food &amp; Agro (Expiry &amp; FEFO) ({categoryCounts.food_agro})</span>
-        </button>
-
-        <button
-          onClick={() => setSelectedCategoryCode('electronics_machinery')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap border ${
-            selectedCategoryCode === 'electronics_machinery'
-              ? 'bg-blue-700 text-white border-blue-700 shadow-sm'
-              : 'bg-white text-slate-600 border-slate-200 hover:bg-blue-50'
-          }`}
-        >
-          <Cpu className="w-3.5 h-3.5 text-blue-600" />
-          <span>Electronics &amp; Hardware (Warranty) ({categoryCounts.electronics_machinery})</span>
-        </button>
-
-        <button
-          onClick={() => setSelectedCategoryCode('industrial_chemicals')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap border ${
-            selectedCategoryCode === 'industrial_chemicals'
-              ? 'bg-purple-700 text-white border-purple-700 shadow-sm'
-              : 'bg-white text-slate-600 border-slate-200 hover:bg-purple-50'
-          }`}
-        >
-          <FlaskConical className="w-3.5 h-3.5 text-purple-600" />
-          <span>Resins &amp; Chemicals (Hazard/FEFO) ({categoryCounts.industrial_chemicals})</span>
-        </button>
-
-        <button
-          onClick={() => setSelectedCategoryCode('packaging_raw')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap border ${
-            selectedCategoryCode === 'packaging_raw'
-              ? 'bg-amber-700 text-white border-amber-700 shadow-sm'
-              : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'
-          }`}
-        >
-          <Package className="w-3.5 h-3.5 text-amber-600" />
-          <span>Packaging &amp; Raw Materials ({categoryCounts.packaging_raw})</span>
-        </button>
-
-        <button
-          onClick={() => setSelectedCategoryCode('safety_hardware')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap border ${
-            selectedCategoryCode === 'safety_hardware'
-              ? 'bg-orange-700 text-white border-orange-700 shadow-sm'
-              : 'bg-white text-slate-600 border-slate-200 hover:bg-orange-50'
-          }`}
-        >
-          <HardHat className="w-3.5 h-3.5 text-orange-600" />
-          <span>Safety PPE Tools ({categoryCounts.safety_hardware})</span>
-        </button>
+        {dynamicCategories.map((cat) => (
+          <button
+            key={cat.code}
+            onClick={() => setSelectedCategoryCode(cat.code)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap border ${
+              selectedCategoryCode === cat.code
+                ? 'bg-indigo-700 text-white border-indigo-700 shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-indigo-50/60'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5 text-indigo-600" />
+            <span>{cat.name} ({cat.count})</span>
+          </button>
+        ))}
       </div>
 
       {/* Search Input */}

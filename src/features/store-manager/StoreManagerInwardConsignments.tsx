@@ -83,8 +83,13 @@ export const StoreManagerInwardConsignments: React.FC = () => {
   const [planCarrier, setPlanCarrier] = useState('V-Trans Logistics Ltd');
   const [planMfgDate, setPlanMfgDate] = useState(new Date().toISOString().split('T')[0]);
   const [planExpDate, setPlanExpDate] = useState(new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0]);
+  const [planArrivedDate, setPlanArrivedDate] = useState(new Date().toISOString().split('T')[0]);
 
   // Report Transit Form State
+  const [transitDirection, setTransitDirection] = useState<'inward_supplier' | 'outward_customer'>('inward_supplier');
+  const [transitCustomerName, setTransitCustomerName] = useState('Apex Infrastructure Ltd');
+  const [transitSalesOrderNumber, setTransitSalesOrderNumber] = useState('SO-2026-9041');
+  const [transitDeliveryAddress, setTransitDeliveryAddress] = useState('Plot 42, Sector 18, Industrial Area, Pune 411019');
   const [transitCarrier, setTransitCarrier] = useState('SafeXpress Supply Chain');
   const [transitVehicle, setTransitVehicle] = useState('MH-04-AZ-8812');
   const [transitWaybill, setTransitWaybill] = useState(`WB-${Math.floor(100000 + Math.random() * 900000)}`);
@@ -194,8 +199,10 @@ export const StoreManagerInwardConsignments: React.FC = () => {
   const handlePostToStock = (receiptId: string) => {
     const res = postGoodsReceiptToInventory(receiptId);
     if (res.success) {
-      setActionSuccessMessage('Stock successfully verified and posted to regional active inventory!');
-      setTimeout(() => setActionSuccessMessage(null), 4000);
+      setActionSuccessMessage(
+        'Stock successfully verified and posted to regional inventory! Routed to Admin and Finance to set commercial selling price.'
+      );
+      setTimeout(() => setActionSuccessMessage(null), 5000);
     } else {
       alert(res.message);
     }
@@ -255,11 +262,16 @@ export const StoreManagerInwardConsignments: React.FC = () => {
     e.preventDefault();
     const prod = products.find((p) => p.id === transitProductId);
     const targetReceipt = inwardReceipts[0];
+    const isOutward = transitDirection === 'outward_customer';
     const newInc = addTransitIncident({
       receiptId: targetReceipt?.id || 'inw-default',
       receiptNumber: targetReceipt?.receiptNumber || 'INW-2026-001',
       poNumber: targetReceipt?.purchaseOrderNumber || 'PO-2026-001',
-      supplierName: targetReceipt?.supplierName || 'Primary Supplier',
+      supplierName: isOutward ? 'Regional Store Dispatch' : (targetReceipt?.supplierName || 'Primary Supplier'),
+      direction: transitDirection,
+      customerName: isOutward ? transitCustomerName : undefined,
+      salesOrderNumber: isOutward ? transitSalesOrderNumber : undefined,
+      deliveryAddress: isOutward ? transitDeliveryAddress : undefined,
       productId: transitProductId,
       productName: prod?.name || 'Selected Product',
       productSku: prod?.sku || 'SKU-TRN',
@@ -270,17 +282,19 @@ export const StoreManagerInwardConsignments: React.FC = () => {
       transporterName: transitCarrier,
       vehicleNumber: transitVehicle,
       consignmentNoteNumber: transitWaybill,
-      route: `${transitCarrier} Interstate Corridor`,
+      route: `${transitCarrier} (${isOutward ? `Store Dispatch -> ${transitCustomerName}` : 'Supplier -> Regional Dock'})`,
       damageLocationDescription: transitDescription,
       reportedDate: new Date().toISOString(),
       reportedByUserName: currentUser?.name || 'Store Keeper',
       evidenceAttachments: transitPhotos,
       responsibilityStatus: 'transporter_responsibility',
       resolutionStatus: 'transporter_claim_filed',
-      resolutionNotes: `Claim lodged with carrier ${transitCarrier} on ${new Date().toLocaleDateString('en-IN')}`,
+      resolutionNotes: `Logged by Store Manager: ${isOutward ? `Customer delivery transit damage for ${transitCustomerName} (Order: ${transitSalesOrderNumber})` : 'Supplier inbound consignment transit damage'}. Photo proof submitted for Admin & Finance assessment.`,
     });
 
-    setActionSuccessMessage(`Transit Incident ${newInc.incidentNumber} logged with photo attachments! Sent to Admin & Finance.`);
+    setActionSuccessMessage(
+      `Transit Incident ${newInc.incidentNumber} (${isOutward ? 'Customer Delivery' : 'Inward Sourcing'}) logged with photo evidence! Sent to Admin and Finance.`
+    );
     setTimeout(() => setActionSuccessMessage(null), 4000);
     setIsReportTransitOpen(false);
     setTransitPhotos([]);
@@ -1057,19 +1071,36 @@ export const StoreManagerInwardConsignments: React.FC = () => {
               filteredTransitIncidents.map((t) => (
                 <div key={t.id} className="p-5 space-y-3 hover:bg-slate-50/50 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono font-bold text-sm text-blue-700">{t.incidentNumber}</span>
-                      <Badge variant="info" size="sm">
+                      {t.direction === 'outward_customer' ? (
+                        <Badge variant="warning" size="sm">Customer Outward Delivery</Badge>
+                      ) : (
+                        <Badge variant="info" size="sm">Supplier Inward Sourcing</Badge>
+                      )}
+                      <Badge variant="neutral" size="sm">
                         {t.transporterName}
                       </Badge>
                       <span className="text-xs text-slate-600">
-                        Transporter: <strong>{t.transporterName}</strong> ({t.vehicleNumber})
+                        Vehicle: <strong>{t.vehicleNumber}</strong>
                       </span>
                     </div>
                     <span className="text-xs font-mono text-slate-400">
                       Waybill: {t.consignmentNoteNumber} • Date: {new Date(t.reportedDate).toLocaleDateString('en-IN')}
                     </span>
                   </div>
+
+                  {t.direction === 'outward_customer' && (
+                    <div className="p-2.5 bg-amber-50/60 rounded-xl border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-3">
+                        <span className="text-amber-800 font-bold">Client: {t.customerName || 'Direct Client'}</span>
+                        <span className="text-slate-500 font-mono">Order: {t.salesOrderNumber || 'SO-DIRECT'}</span>
+                      </div>
+                      {t.deliveryAddress && (
+                        <span className="text-[11px] text-slate-600 truncate max-w-md">Dest: {t.deliveryAddress}</span>
+                      )}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -1084,24 +1115,48 @@ export const StoreManagerInwardConsignments: React.FC = () => {
 
                     <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
                       <span className="text-[10px] font-bold text-rose-700 uppercase tracking-wider block">
-                        {currentUser?.role === 'store_manager' ? 'Damaged Quantity' : 'Carrier Loss Claim'}
+                        Finance Assessment
                       </span>
-                      <span className="text-sm font-bold font-mono text-rose-900">
-                        {currentUser?.role === 'store_manager' ? `${t.damagedQuantity} ${t.unit}` : formatINR(t.totalDamageValue)}
-                      </span>
-                      <div className="text-[10px] text-rose-600 font-medium">
-                        {currentUser?.role === 'store_manager' ? 'Physical Cargo Loss' : 'Carrier Liability Filed'}
-                      </div>
+                      {t.lossType ? (
+                        <div>
+                          <span className="text-xs font-bold font-mono text-rose-900 block capitalize">
+                            {t.lossType.replace(/_/g, ' ')}: {formatINR(t.lossType === 'complete_loss' ? (t.lossAmount || 0) : (t.repairAmount || 0))}
+                          </span>
+                          <span className="text-[10px] text-slate-500">By {t.financeAssessedBy || 'Finance'}</span>
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="text-sm font-bold font-mono text-rose-900">
+                            {formatINR(t.totalDamageValue)}
+                          </span>
+                          <span className="text-[10px] text-rose-600 block">Awaiting Finance Loss/Repair Check</span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
                       <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider block">
-                        Resolution Status
+                        Admin Disposition &amp; Resolution
                       </span>
-                      <span className="text-xs font-bold text-blue-900">
-                        {t.resolutionStatus.replace(/_/g, ' ').toUpperCase()}
-                      </span>
-                      <div className="text-[10px] text-blue-700">{t.responsibilityStatus.replace(/_/g, ' ')}</div>
+                      {t.adminDecision ? (
+                        <div>
+                          <span className="text-xs font-bold text-indigo-900 block capitalize">
+                            {t.adminDecision.replace(/_/g, ' ')}
+                          </span>
+                          {t.replacementDispatched ? (
+                            <Badge variant="success" size="sm" className="mt-1">Replacement Dispatched to Client</Badge>
+                          ) : t.adminDecision === 'send_replacement' ? (
+                            <Badge variant="warning" size="sm" className="mt-1">Store Keeper Dispatch Task Active</Badge>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="text-xs font-bold text-blue-900 block">
+                            {t.resolutionStatus.replace(/_/g, ' ').toUpperCase()}
+                          </span>
+                          <div className="text-[10px] text-blue-700">{t.responsibilityStatus.replace(/_/g, ' ')}</div>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1254,11 +1309,87 @@ export const StoreManagerInwardConsignments: React.FC = () => {
       <Modal
         isOpen={isReportTransitOpen}
         onClose={() => setIsReportTransitOpen(false)}
-        title="Report Freight Transit Damage Incident"
-        description="Log road transport damages, carrier vehicle accidents, or outward delivery damages to customer orders."
+        title="Report Transportation Damage Incident"
+        description="Log transit damage, carrier breakages, or outward delivery damages to customer orders with photo evidence."
         maxWidth="lg"
       >
         <form onSubmit={handleCreateTransitIncident} className="space-y-4 text-xs">
+          {/* Direction Selector */}
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+            <label className="block text-[11px] font-bold text-slate-700">Transportation Transit Direction *</label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setTransitDirection('inward_supplier')}
+                className={`p-2.5 rounded-lg border text-xs font-bold transition-all text-left flex items-center justify-between cursor-pointer ${
+                  transitDirection === 'inward_supplier'
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-900 shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                }`}
+              >
+                <span>Supplier Inward Consignment</span>
+                {transitDirection === 'inward_supplier' && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTransitDirection('outward_customer')}
+                className={`p-2.5 rounded-lg border text-xs font-bold transition-all text-left flex items-center justify-between cursor-pointer ${
+                  transitDirection === 'outward_customer'
+                    ? 'border-rose-600 bg-rose-50 text-rose-900 shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                }`}
+              >
+                <span>Customer Outward Delivery</span>
+                {transitDirection === 'outward_customer' && <Check className="w-3.5 h-3.5 text-rose-600" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Customer Delivery Fields (if outward) */}
+          {transitDirection === 'outward_customer' && (
+            <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
+              <div className="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 text-amber-700" />
+                Customer Delivery &amp; Sales Order Details
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Customer Name *</label>
+                  <input
+                    type="text"
+                    value={transitCustomerName}
+                    onChange={(e) => setTransitCustomerName(e.target.value)}
+                    className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white font-medium"
+                    placeholder="e.g. Apex Infrastructure Ltd"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Sales Order / Dispatch Ref # *</label>
+                  <input
+                    type="text"
+                    value={transitSalesOrderNumber}
+                    onChange={(e) => setTransitSalesOrderNumber(e.target.value)}
+                    className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white font-mono"
+                    placeholder="e.g. SO-2026-9041"
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Customer Delivery Destination *</label>
+                <input
+                  type="text"
+                  value={transitDeliveryAddress}
+                  onChange={(e) => setTransitDeliveryAddress(e.target.value)}
+                  className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                  placeholder="e.g. Plot 42, Sector 18, Industrial Area, Pune 411019"
+                  required
+                />
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">Transporter / Carrier *</label>
@@ -1518,7 +1649,17 @@ export const StoreManagerInwardConsignments: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Dock Arrived Date *</label>
+              <input
+                type="date"
+                value={planArrivedDate}
+                onChange={(e) => setPlanArrivedDate(e.target.value)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
+                required
+              />
+            </div>
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">Carrier / Transporter</label>
               <input
@@ -1538,7 +1679,7 @@ export const StoreManagerInwardConsignments: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">Expiry Date (Food/Chem)</label>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Expiry Date (Perishable/Batch)</label>
               <input
                 type="date"
                 value={planExpDate}

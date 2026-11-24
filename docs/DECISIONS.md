@@ -294,3 +294,32 @@ This document records all architectural, database, security, and operational dec
 
 
 
+
+
+---
+
+### DEC-026: Store Keeper Operations Purification, Inward Commercial Pricing Handoff, Outward Transportation Damage Governance, and Dedicated Depot Operational Expenses
+- **Date**: 2026-11-24
+- **Decision**:
+  1. **Store Keeper Operational Expenses Purification (`StoreManagerStoreExpenses.tsx`)**:
+     - Completely removed all Sales and Marketing references, tabs, and filters from the Store Keeper portal layout (`StoreKeeperPortalLayout.tsx`).
+     - Authored a dedicated `StoreManagerStoreExpenses.tsx` view strictly constrained to regional depot and firm operating expenses: Inward Freight & Logistics, Dock Handling & Hamali Labor, Packaging Materials & Cartons, Equipment & Maintenance, Depot Utilities & Supplies, and Firm Office Overhead.
+     - Provided receipt/bill photo attachment upload and seamless routing to Admin and Finance for reimbursement and imprest tracking.
+  2. **Inward Stock Intake & Commercial Pricing Cross-Role Handoff**:
+     - Removed rigid hardcoded category assumptions ("Food & Agro", "Electronics", etc.) during inward dock receiving in `StoreManagerInwardConsignments.tsx` and `StoreManagerSuppliersAndPOs.tsx`. Made category filters in `StoreManagerRegionalStock.tsx` dynamic to whatever categories actually exist in stock.
+     - Captured comprehensive dock receiving receipt details: Product Name, SKU, Arrived Date, Dock Intake Date, Expected vs Arrived Count, Landed Procurement Unit Cost (₹), Supplier Invoice & Challan #, Batch/Lot #, Mfg Date, and Expiry Date (perishable/batch tracked items).
+     - When stock is verified and posted to active inventory by the Store Manager (`handlePostToStock`), items without established commercial pricing are automatically flagged `pricingStatus: 'pending_pricing'`.
+     - Created the **Commercial Selling Price Desk** in `AdminInwardReceivingView.tsx` where Admin and Finance review landed procurement cost and assign **Standard Selling Price (₹)**, **Minimum Allowed Floor Price (₹)**, and **Max Allowed Sales Discount (%)** before items become eligible for sales order dispatch.
+  3. **Customer Outward Delivery Transportation Damage Flow**:
+     - Extended `TransitDamageIncident` and transit reporting to support both `inward_supplier` consignments and `outward_customer` delivery damages.
+     - For customer delivery breakages/accidents, Store Managers record customer name, sales order #, delivery address, carrier, vehicle, LR #, incident description, and **photo proof evidence**.
+     - **Finance Assessment**: Finance officers review photo evidence and record the financial liability: **Complete Loss (Write-off / Carrier Claim)** with Loss Amount (₹) vs **Repairable (Workshop Repair)** with Estimated Repair Amount (₹).
+     - **Admin Executive Fulfillment Directive**: Admin reviews the incident and authorizes fulfillment:
+       - **"Send Replacement Product to Customer"**: Dispatches another product of the same kind to customer immediately, which automatically creates an urgent priority task in the Store Keeper action desk (`taskType: 'customer_replacement_dispatch'`).
+       - **"Authorize Customer Refund"**: Automatically queues a customer refund request in the Finance refund center.
+       - **"Repair & Re-deliver"**: Records workshop reconditioning and re-delivery directive.
+     - **Store Keeper Execution**: Store Managers review active replacement tasks in `StoreManagerTasks.tsx`, execute physical packing and dispatch with carrier LR notes, and mark the task completed—which automatically transitions the linked transit incident to `replacement_dispatched: true` and status `'replacement_dispatched'`.
+  4. **Verification**:
+     - 0 TypeScript compiler errors (`npx tsc -b --noEmit`).
+     - 90 passed tests out of 90 in client test suite (`npm test`), including zero mock data enforcement.
+     - 414 passed tests out of 414 in backend integration test suite (`npx vitest run --config server/vitest.config.ts`) across all migrations 001 through 047.

@@ -211,9 +211,27 @@ interface ErpState {
   rejectPurchaseOrder: (poId: string, approverName: string, reason: string) => void;
   sendPurchaseOrderToSupplier: (poId: string) => void;
 
-  // Transit Damage Incident Review Actions
+  // Transit Damage Incident Review & Finance/Admin Decision Actions
   updateTransitIncident: (id: string, updates: Partial<TransitDamageIncident>) => void;
   addTransitIncident: (incident: Omit<TransitDamageIncident, 'id' | 'incidentNumber'>) => TransitDamageIncident;
+  assessTransitDamageFinance: (params: {
+    incidentId: string;
+    lossType: 'complete_loss' | 'repairable';
+    lossAmount: number;
+    repairAmount: number;
+    notes?: string;
+  }) => { success: boolean; message: string };
+  decideTransitDamageAdmin: (params: {
+    incidentId: string;
+    decision: 'send_replacement' | 'refund_customer' | 'repair_and_redeliver';
+    notes: string;
+  }) => { success: boolean; message: string; taskId?: string };
+  setProductSellingPrice: (
+    productId: string,
+    standardSellingPrice: number,
+    minAllowedPrice: number,
+    defaultMaxDiscountPercent: number
+  ) => { success: boolean; message: string };
   recordAdminInspectionDecision: (
     receiptId: string,
     decision: 'partial_acceptance' | 'full_rejection' | 'hold_for_clarification',
@@ -4010,6 +4028,193 @@ export const useErpStore = create<ErpState>()(
         return newIncident;
       },
 
+      assessTransitDamageFinance: (params) => {
+        const state = get();
+        const incident = state.transitDamageIncidents.find(
+          (t) => t.id === params.incidentId || t.incidentNumber === params.incidentId
+        );
+        if (!incident) return { success: false, message: 'Incident record not found.' };
+
+        const now = new Date().toISOString();
+        set((prev) => ({
+          transitDamageIncidents: prev.transitDamageIncidents.map((t) =>
+            t.id === incident.id
+              ? {
+                  ...t,
+                  lossType: params.lossType,
+                  lossAmount: params.lossAmount,
+                  repairAmount: params.repairAmount,
+                  financeAssessedBy: state.currentUser.name,
+                  financeAssessedAt: now,
+                  resolutionNotes: params.notes || t.resolutionNotes,
+                }
+              : t
+          ),
+        }));
+
+        state.addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentRole,
+          action: 'TRANSIT_FINANCE_ASSESSED',
+          entityType: 'inward_receipt',
+          entityId: incident.incidentNumber,
+          details: `Finance assessed transit incident ${incident.incidentNumber}: ${params.lossType === 'complete_loss' ? `Complete Loss of ₹${params.lossAmount}` : `Repair Cost of ₹${params.repairAmount}`}. Notes: ${params.notes || 'N/A'}`,
+        });
+
+        return { success: true, message: 'Financial loss/repair assessment recorded.' };
+      },
+
+      decideTransitDamageAdmin: (params) => {
+        const state = get();
+        const incident = state.transitDamageIncidents.find(
+          (t) => t.id === params.incidentId || t.incidentNumber === params.incidentId
+        );
+        if (!incident) return { success: false, message: 'Incident record not found.' };
+
+        const now = new Date().toISOString();
+        let createdTaskId: string | undefined;
+        const newTasks: StoreKeeperTask[] = [];
+
+        if (params.decision === 'send_replacement') {
+          const rand = Math.floor(1000 + Math.random() * 9000);
+          const taskId = `task-rep-${Date.now().toString().slice(-4)}-${rand}`;
+          createdTaskId = taskId;
+          newTasks.push({
+            id: taskId,
+            taskNumber: `TSK-REP-${rand}`,
+            taskType: 'customer_replacement_dispatch',
+            title: `Dispatch Immediate Replacement to: ${incident.customerName || 'Direct Client'}`,
+            description: `Transit damage replacement directive: Dispatch ${incident.damagedQuantity} ${incident.unit || 'Units'} of ${incident.productName} immediately. Ref Incident: ${incident.incidentNumber}. Notes: ${params.notes}`,
+            status: 'pending',
+            priority: 'urgent',
+            regionId: 'all',
+            sourceEntityType: 'transit_incident',
+            sourceEntityId: incident.incidentNumber,
+            productId: incident.productId,
+            productName: incident.productName,
+            productSku: incident.productSku,
+            quantity: incident.damagedQuantity,
+            unit: incident.unit,
+            sourceLocation: 'Regional Active Inventory',
+            targetLocation: `Customer Delivery Destination (${incident.customerName || 'Client Address'})`,
+            dispositionInstructions: `Pack and dispatch replacement units with priority delivery challan. Attach tracking LR.`,
+            createdAt: now,
+            updatedAt: now,
+          });
+        } else if (params.decision === 'refund_customer') {
+          const randRfd = Math.floor(1000 + Math.random() * 9000);
+          state.customerRefundRequests.push({
+            id: `rfd-tr-${Date.now()}`,
+            refundNumber: `RFD-2026-${randRfd}`,
+            customerId: incident.customerName || 'cust-direct',
+            customerName: incident.customerName || 'Commercial Client',
+            amountPaidOriginal: incident.totalDamageValue || 0,
+            priorRefundsTotal: 0,
+            maxRefundAllowed: incident.totalDamageValue || 0,
+            requestedAmount: incident.lossAmount || incident.totalDamageValue || 0,
+            approvedAmount: incident.lossAmount || incident.totalDamageValue || 0,
+            refundMode: 'original_source_neft',
+            reasonCategory: 'transit_damage',
+            reasonDetails: `Admin approved refund due to transit damage (${incident.incidentNumber}): ${params.notes}`,
+            raisedByRole: 'admin',
+            raisedByUserId: state.currentUser?.id || 'admin-01',
+            raisedByUserName: state.currentUser?.name || 'Administrator',
+            requiresAdminApproval: false,
+            adminApprovalNotes: params.notes,
+            adminApprovedAt: now,
+            status: 'approved',
+            createdAt: now,
+          });
+        }
+
+        set((prev) => ({
+          transitDamageIncidents: prev.transitDamageIncidents.map((t) =>
+            t.id === incident.id
+              ? {
+                  ...t,
+                  adminDecision: params.decision,
+                  adminDecisionNotes: params.notes,
+                  adminDecidedBy: state.currentUser.name,
+                  adminDecidedAt: now,
+                  replacementTaskId: createdTaskId,
+                  resolutionStatus:
+                    params.decision === 'send_replacement'
+                      ? 'unresolved'
+                      : params.decision === 'refund_customer'
+                      ? 'refund_processed'
+                      : 'repaired',
+                }
+              : t
+          ),
+          storeTasks: [...newTasks, ...(prev.storeTasks || [])],
+        }));
+
+        state.addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentRole,
+          action: 'ADMIN_TRANSIT_DECISION',
+          entityType: 'inward_receipt',
+          entityId: incident.incidentNumber,
+          details: `Admin decided '${params.decision}' for transit incident ${incident.incidentNumber}. Notes: ${params.notes}. ${createdTaskId ? `Created Store Keeper priority task ${createdTaskId}.` : ''}`,
+        });
+
+        return {
+          success: true,
+          message:
+            params.decision === 'send_replacement'
+              ? `Replacement authorized! Urgent Store Keeper dispatch task created.`
+              : params.decision === 'refund_customer'
+              ? `Customer refund approved and queued for Finance disbursement.`
+              : `Repair and re-delivery directive recorded.`,
+          taskId: createdTaskId,
+        };
+      },
+
+      setProductSellingPrice: (productId, standardSellingPrice, minAllowedPrice, defaultMaxDiscountPercent) => {
+        const state = get();
+        const prod = state.products.find((p) => p.id === productId);
+        if (!prod) return { success: false, message: 'Product not found in catalog.' };
+
+        const now = new Date().toISOString();
+        set((prev) => ({
+          products: prev.products.map((p) =>
+            p.id === productId
+              ? {
+                  ...p,
+                  standardSellingPrice,
+                  minAllowedPrice,
+                  defaultMaxDiscountPercent,
+                  pricingStatus: 'priced',
+                  pricedByUserId: state.currentUser.id,
+                  pricedByUserName: state.currentUser.name,
+                  pricedAt: now,
+                }
+              : p
+          ),
+        }));
+
+        state.addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentRole,
+          action: 'PRODUCT_PRICE_SET',
+          entityType: 'product',
+          entityId: prod.sku || prod.id,
+          details: `Authorized commercial selling price for ${prod.name}: Standard ₹${standardSellingPrice}, Floor ₹${minAllowedPrice}, Max Disc ${defaultMaxDiscountPercent}%. Ready for Sales order fulfillment.`,
+        });
+
+        state.addNotification({
+          userId: 'all',
+          title: `Commercial Pricing Active: ${prod.name}`,
+          message: `Selling price authorized at ₹${standardSellingPrice.toLocaleString('en-IN')}. Product is now active for commercial quotes and orders.`,
+          type: 'success',
+        });
+
+        return { success: true, message: `Selling price established for ${prod.name}!` };
+      },
+
       addCustomerReturn: (returnData) => {
         const rand = Math.floor(100 + Math.random() * 900);
         const returnNumber = `RET-2026-${rand}`;
@@ -4222,8 +4427,8 @@ export const useErpStore = create<ErpState>()(
         if (!task) return { success: false, message: 'Task not found.' };
 
         const now = new Date().toISOString();
-        set({
-          storeTasks: (state.storeTasks || []).map((t) =>
+        set((prev) => ({
+          storeTasks: (prev.storeTasks || []).map((t) =>
             t.id === task.id
               ? {
                   ...t,
@@ -4235,7 +4440,20 @@ export const useErpStore = create<ErpState>()(
                 }
               : t
           ),
-        });
+          transitDamageIncidents:
+            task.taskType === 'customer_replacement_dispatch'
+              ? prev.transitDamageIncidents.map((tdi) =>
+                  tdi.replacementTaskId === task.id || tdi.incidentNumber === task.sourceEntityId
+                    ? {
+                        ...tdi,
+                        resolutionStatus: 'replacement_dispatched',
+                        replacementDispatched: true,
+                        resolutionNotes: `${tdi.resolutionNotes ? `${tdi.resolutionNotes}. ` : ''}Store Keeper dispatched replacement: ${notes || 'Handed to carrier'}.`,
+                      }
+                    : tdi
+                )
+              : prev.transitDamageIncidents,
+        }));
 
         get().addAuditLog({
           userId: state.currentUser.id,
@@ -4622,9 +4840,46 @@ export const useErpStore = create<ErpState>()(
         };
 
         const postedAt = new Date().toISOString();
+        const existingProd = state.products.find((p) => p.id === receipt.productId);
+        const needsPricing = !existingProd || !existingProd.standardSellingPrice || existingProd.pricingStatus === 'pending_pricing';
+
+        let updatedProducts = state.products;
+        if (!existingProd) {
+          const newProd: Product = {
+            id: receipt.productId,
+            sku: receipt.productSku || `SKU-${Date.now().toString().slice(-4)}`,
+            name: receipt.productName,
+            categoryId: 'cat-gen',
+            categoryName: 'General Goods',
+            unit: receipt.unit || 'Units',
+            description: `Dock received item from ${receipt.supplierName}`,
+            minOrderQuantity: 1,
+            lowStockThreshold: 10,
+            actualCost: receipt.actualUnitCost || 1000,
+            standardSellingPrice: 0,
+            minAllowedPrice: 0,
+            defaultMaxDiscountPercent: 10,
+            hsnCode: '38140000',
+            taxRatePercent: 18,
+            pricingStatus: 'pending_pricing',
+          };
+          updatedProducts = [newProd, ...updatedProducts];
+        } else if (needsPricing) {
+          updatedProducts = updatedProducts.map((p) =>
+            p.id === receipt.productId
+              ? {
+                  ...p,
+                  actualCost: receipt.actualUnitCost || p.actualCost,
+                  pricingStatus: 'pending_pricing',
+                }
+              : p
+          );
+        }
+
         set((s) => ({
           batches: [newBatch, ...s.batches],
           stockMovements: [movement, ...s.stockMovements],
+          products: updatedProducts,
           inwardReceipts: s.inwardReceipts.map((r) =>
             r.id === receipt.id
               ? {
@@ -4636,6 +4891,16 @@ export const useErpStore = create<ErpState>()(
               : r
           ),
         }));
+
+        if (needsPricing) {
+          state.addNotification({
+            userId: 'role:admin',
+            title: `Pricing Required: ${receipt.productName}`,
+            message: `Store Manager completed dock intake of ${eligibleQty} units (Landed Cost: ₹${(receipt.actualUnitCost || 1000).toLocaleString('en-IN')}). Admin & Finance authorization required to establish Standard Selling Price.`,
+            type: 'alert',
+            actionUrl: '/admin/inward-receipts',
+          });
+        }
 
         state.addAuditLog({
           userId: state.currentUser.id,

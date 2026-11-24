@@ -82,7 +82,11 @@ export const StoreManagerTasks: React.FC = () => {
 
   const handleOpenComplete = (task: StoreKeeperTask) => {
     setCompletingTask(task);
-    setCompletionNotes(`Completed by Store Keeper ${currentUser?.name}: Movement and physical verification executed.`);
+    setCompletionNotes(
+      task.taskType === 'customer_replacement_dispatch'
+        ? 'Replacement units inspected, packed in protective secondary carton, and dispatched via priority courier. Outward delivery challan attached.'
+        : `Completed by Store Keeper ${currentUser?.name}: Movement and physical verification executed.`
+    );
   };
 
   const handleConfirmComplete = (e: React.FormEvent) => {
@@ -109,6 +113,8 @@ export const StoreManagerTasks: React.FC = () => {
         return <Badge variant="danger" size="sm">Scrap Record</Badge>;
       case 'restock_after_inspection':
         return <Badge variant="success" size="sm">Restock Inspection</Badge>;
+      case 'customer_replacement_dispatch':
+        return <Badge variant="warning" size="sm">Customer Replacement</Badge>;
       case 'dispatch_prep':
         return <Badge variant="info" size="sm">Dispatch Prep</Badge>;
       default:
@@ -253,6 +259,7 @@ export const StoreManagerTasks: React.FC = () => {
               <option value="return_to_vendor_gate_pass">Return to Vendor Gate Pass</option>
               <option value="scrap_record">Scrap Disposal</option>
               <option value="restock_after_inspection">Restock After Inspection</option>
+              <option value="customer_replacement_dispatch">Customer Replacement Dispatches</option>
               <option value="dispatch_prep">Dispatch Preparation</option>
             </select>
           </div>

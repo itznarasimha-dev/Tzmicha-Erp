@@ -427,8 +427,26 @@ export interface TransitDamageIncident {
   evidenceAttachments?: string[];
   responsibilityStatus: TransitResponsibility;
   responsibilityNotes?: string;
-  resolutionStatus: 'unresolved' | 'transporter_claim_filed' | 'supplier_credit_requested' | 'insurance_claim_filed' | 'absorbed_by_company';
+  resolutionStatus: 'unresolved' | 'transporter_claim_filed' | 'supplier_credit_requested' | 'insurance_claim_filed' | 'absorbed_by_company' | 'replacement_dispatched' | 'refund_processed' | 'repaired';
   resolutionNotes?: string;
+
+  // Outward Customer Transportation Damage & Finance/Admin Decision Fields
+  direction?: 'inward_supplier' | 'outward_customer';
+  customerName?: string;
+  salesOrderId?: string;
+  salesOrderNumber?: string;
+  deliveryAddress?: string;
+  lossType?: 'complete_loss' | 'repairable' | 'undetermined';
+  lossAmount?: number;
+  repairAmount?: number;
+  financeAssessedBy?: string;
+  financeAssessedAt?: string;
+  adminDecision?: 'send_replacement' | 'refund_customer' | 'repair_and_redeliver' | 'hold_for_inspection';
+  adminDecisionNotes?: string;
+  adminDecidedBy?: string;
+  adminDecidedAt?: string;
+  replacementTaskId?: string;
+  replacementDispatched?: boolean;
 }
 
 export interface Product {
@@ -481,6 +499,10 @@ export interface Product {
   hazardClass?: string;
   categoryFamily?: ProductCategoryFamily;
   attachments?: string[];
+  pricingStatus?: 'pending_pricing' | 'priced';
+  pricedByUserId?: string;
+  pricedByUserName?: string;
+  pricedAt?: string;
 }
 
 export interface SupplierCostBreakdown {
@@ -1778,7 +1800,8 @@ export type StoreTaskType =
   | 'scrap_record'
   | 'restock_after_inspection'
   | 'cycle_count'
-  | 'dispatch_prep';
+  | 'dispatch_prep'
+  | 'customer_replacement_dispatch';
 
 export type StoreTaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
 export type StoreTaskPriority = 'low' | 'normal' | 'high' | 'urgent';

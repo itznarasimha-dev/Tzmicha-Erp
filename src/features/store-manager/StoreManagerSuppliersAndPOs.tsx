@@ -665,7 +665,7 @@ export const StoreManagerSuppliersAndPOs: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Expiry Date (Food/Chem)</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Expiry Date (Perishable/Batch)</label>
                 <input
                   type="date"
                   value={expDate}
