@@ -105,15 +105,28 @@ const DEFAULT_ADMIN_USER: User = {
 function getDefaultRoleUser(role: UserRole): User {
   return {
     id: `usr-${role}-default`,
-    name: role === 'admin' ? 'Suresh MD (Admin)' : role === 'store_manager' ? 'Store Keeper' : role === 'finance' ? 'Finance Controller' : `${role.toUpperCase()} User`,
+    name:
+      role === 'admin'
+        ? 'Suresh MD (Admin)'
+        : role === 'store_manager'
+        ? 'Store Keeper'
+        : role === 'finance'
+        ? 'Finance Controller'
+        : role === 'accountant'
+        ? 'Rohan Sharma (Accountant)'
+        : `${role.toUpperCase()} User`,
     email: `${role}@tzmicha.com`,
     role,
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces',
+    financeSubRole: role === 'accountant' ? 'accountant' : role === 'finance' ? 'finance_manager' : undefined,
+    avatar:
+      role === 'accountant'
+        ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces'
+        : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces',
     phone: '+91 98000 00000',
     status: 'active',
     assignedRegionId: 'all',
     salesSubRole: 'sales_manager',
-    maxDiscountPercent: 15,
+    maxDiscountPercent: role === 'accountant' ? 0 : 15,
     walletBalance: 0,
   };
 }
@@ -790,6 +803,15 @@ export const useErpStore = create<ErpState>()(
             cleanEmail.includes('finance')
           ) {
             user = allUsers.find((u) => u.role === 'finance') || allUsers.find((u) => u.role === 'finance');
+          } else if (
+            cleanEmail === 'accountant' ||
+            cleanEmail === 'accountant@tzmicha.com' ||
+            cleanEmail.includes('rohan') ||
+            cleanEmail.includes('accountant')
+          ) {
+            user =
+              allUsers.find((u) => u.role === 'accountant' || u.financeSubRole === 'accountant') ||
+              getDefaultRoleUser('accountant');
           }
         }
 
@@ -1082,7 +1104,58 @@ export const useErpStore = create<ErpState>()(
       },
 
       switchUser: (userId: string) => {
-        const found = get().users.find((u) => u.id === userId);
+        let found = get().users.find((u) => u.id === userId);
+        if (!found && userId === 'usr-acc-01') {
+          found = {
+            id: 'usr-acc-01',
+            name: 'Rohan Sharma (Accountant)',
+            email: 'rohan.accountant@tzmicha.com',
+            role: 'accountant',
+            financeSubRole: 'accountant',
+            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces',
+            phone: '+91 98200 44122',
+            department: 'Finance & Accounts',
+            designation: 'General Ledger Accountant',
+            assignedRegionId: 'all',
+            status: 'active',
+            maxDiscountPercent: 0,
+            walletBalance: 0,
+          };
+          set((prev) => ({ users: [...prev.users, found!] }));
+        } else if (!found && userId === 'usr-fin-01') {
+          found = {
+            id: 'usr-fin-01',
+            name: 'Suresh Singhania (CFO)',
+            email: 'suresh.cfo@tzmicha.com',
+            role: 'finance',
+            financeSubRole: 'finance_manager',
+            avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces',
+            phone: '+91 98490 88210',
+            department: 'Finance & Treasury',
+            designation: 'Finance Controller',
+            assignedRegionId: 'all',
+            status: 'active',
+            maxDiscountPercent: 15,
+            walletBalance: 0,
+          };
+          set((prev) => ({ users: [...prev.users, found!] }));
+        } else if (!found && userId === 'usr-store-01') {
+          found = {
+            id: 'usr-store-01',
+            name: 'Devendra Kumar (Store Keeper)',
+            email: 'devendra.store@tzmicha.com',
+            role: 'store_manager',
+            avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces',
+            phone: '+91 98110 33455',
+            department: 'Regional Depot & Logistics',
+            designation: 'Regional Store Keeper',
+            assignedRegionId: 'all',
+            status: 'active',
+            maxDiscountPercent: 0,
+            walletBalance: 0,
+          };
+          set((prev) => ({ users: [...prev.users, found!] }));
+        }
         if (found) {
           if (found.role === 'marketing') {
             const targetRoleId =

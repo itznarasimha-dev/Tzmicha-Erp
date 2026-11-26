@@ -217,7 +217,9 @@ export const BillingSettingsView: React.FC = () => {
     updateDocumentTemplate,
   } = useErpStore();
 
-  const isAuthorized = currentRole === 'admin' || currentRole === 'finance';
+  const isAuthorized =
+    (currentRole === 'admin' || currentRole === 'finance') &&
+    currentUser?.financeSubRole !== 'accountant';
 
   const [activeTab, setActiveTab] = useState<
     'identity' | 'banks' | 'gst' | 'branding' | 'templates' | 'terms' | 'numbering'

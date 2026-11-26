@@ -45,7 +45,13 @@ export const FinanceBudgetRequestsView: React.FC = () => {
     approveBudgetRequest,
     rejectBudgetRequest,
     partiallyApproveBudgetRequest,
+    currentUser,
+    currentRole,
   } = useErpStore();
+
+  const isAuthorizedApprover =
+    (currentRole === 'admin' || currentRole === 'finance') &&
+    currentUser?.financeSubRole !== 'accountant';
 
   const [activeTab, setActiveTab] = useState<'department_budgets' | 'campaign_requests'>('department_budgets');
   const [searchTerm, setSearchTerm] = useState('');
@@ -441,7 +447,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
                             <Eye className="w-3.5 h-3.5 mr-1" />
                             View
                           </Button>
-                          {b.status === 'pending' && (
+                          {b.status === 'pending' && isAuthorizedApprover && (
                             <>
                               <Button
                                 size="sm"

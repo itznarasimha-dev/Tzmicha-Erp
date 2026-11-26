@@ -795,6 +795,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const pendingRemittancesCount = (salesRemittances || []).filter((r) => r.status === 'pending_verification').length;
   const pendingBudgetRequestsCount = (budgetRequests || []).filter((b) => b.status === 'pending').length;
 
+  const isAccountant =
+    currentUser?.role === 'accountant' ||
+    currentUser?.financeSubRole === 'accountant' ||
+    activeRole === 'accountant';
+
+  const accountantNavItems: NavEntry[] = [
+    { group: 'Accounting & Ledger' },
+    {
+      name: 'General Ledger & Accounts',
+      path: '/finance/general-ledger',
+      icon: <Landmark className="w-4 h-4" />,
+    },
+    {
+      name: 'Journal Vouchers & Entries',
+      path: '/finance/journal',
+      icon: <FileSpreadsheet className="w-4 h-4" />,
+    },
+    { group: 'Transactions & Records' },
+    {
+      name: 'Customer Receipts & Payments',
+      path: '/finance/receivables',
+      icon: <DollarSign className="w-4 h-4" />,
+      badge: pendingRemittancesCount > 0 ? pendingRemittancesCount : undefined,
+      badgeVariant: 'warning',
+    },
+    {
+      name: 'Invoices Register',
+      path: '/finance/invoices',
+      icon: <Receipt className="w-4 h-4" />,
+    },
+    {
+      name: 'Supplier Bills & Payables',
+      path: '/finance/payables',
+      icon: <Building2 className="w-4 h-4" />,
+    },
+    {
+      name: 'Expense Vouchers',
+      path: '/finance/expenses',
+      icon: <Receipt className="w-4 h-4" />,
+    },
+    { group: 'Support' },
+    {
+      name: 'Accounts Helpdesk & Queries',
+      path: '/finance/queries',
+      icon: <MessageSquare className="w-4 h-4" />,
+      badge: (roleQueries || []).filter((q) => (q.requesterRole === 'finance' || q.requesterId === currentUser?.id) && q.status === 'open').length || undefined,
+      badgeVariant: 'warning',
+    },
+  ];
+
   const financeNavItems: NavEntry[] = [
     { group: 'Executive Treasury' },
     {
@@ -1087,6 +1137,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ? storeKeeperNavItems
       : activeRole === 'marketing'
       ? marketingNavItems
+      : activeRole === 'accountant' || (activeRole === 'finance' && isAccountant)
+      ? accountantNavItems
       : activeRole === 'finance'
       ? financeNavItems
       : activeRole === 'service'
@@ -1151,6 +1203,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         : currentUser.marketingSubRole === 'marketing_senior'
                         ? 'Senior Marketing Exec'
                         : 'Junior Marketing Exec')
+                    : activeRole === 'accountant' || (activeRole === 'finance' && isAccountant)
+                    ? 'Accountant Desk'
                     : activeRole === 'finance'
                     ? 'Finance Hub'
                     : activeRole === 'service'

@@ -208,6 +208,8 @@ export const Header: React.FC<HeaderProps> = ({
         return 'success';
       case 'finance':
         return 'purple';
+      case 'accountant':
+        return 'primary';
       case 'service':
         return 'primary';
       case 'hr':
@@ -228,7 +230,9 @@ export const Header: React.FC<HeaderProps> = ({
       case 'marketing':
         return 'Ground Marketing';
       case 'finance':
-        return 'Finance Controller';
+        return currentUser?.financeSubRole === 'accountant' ? 'General Accountant' : 'Finance Controller';
+      case 'accountant':
+        return 'General Accountant';
       case 'service':
         return 'Service Support';
       case 'hr':
@@ -597,13 +601,34 @@ export const Header: React.FC<HeaderProps> = ({
                         navigate('/finance');
                       }}
                       className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'finance'
+                        currentUser.role === 'finance' && currentUser.financeSubRole !== 'accountant'
                           ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-300'
                           : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <span>Finance Lead</span>
-                      {currentUser.role === 'finance' && <Check className="w-3 h-3 text-purple-600" />}
+                      <span>Finance Lead (CFO)</span>
+                      {currentUser.role === 'finance' && currentUser.financeSubRole !== 'accountant' && (
+                        <Check className="w-3 h-3 text-purple-600" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        switchUser('usr-acc-01');
+                        setUserMenuOpen(false);
+                        navigate('/finance/general-ledger');
+                      }}
+                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                        currentUser.role === 'accountant' || currentUser.financeSubRole === 'accountant'
+                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-300'
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span>Accountant (Ledgers &amp; Records)</span>
+                      {(currentUser.role === 'accountant' || currentUser.financeSubRole === 'accountant') && (
+                        <Check className="w-3 h-3 text-blue-600" />
+                      )}
                     </button>
 
                     <button

@@ -1,6 +1,6 @@
 // Comprehensive Domain Type Definitions for ApexFlow Manufacturing & Regional ERP
 
-export type UserRole = 'admin' | 'manager' | 'sales' | 'marketing' | 'store_manager' | 'finance' | 'service' | 'hr';
+export type UserRole = 'admin' | 'manager' | 'sales' | 'marketing' | 'store_manager' | 'finance' | 'accountant' | 'service' | 'hr';
 
 export type SubscriptionPlan = 'Standard' | 'Professional' | 'Enterprise';
 
@@ -92,6 +92,7 @@ export interface User {
   salesSubRole?: 'sales_manager' | 'sales_coordinator' | 'sales_rep' | 'junior_sales';
   marketingSubRole?: 'marketing_manager' | 'marketing_senior' | 'marketing_junior';
   serviceSubRole?: 'manager' | 'coordinator' | 'engineer' | 'employee';
+  financeSubRole?: 'finance_manager' | 'accountant';
   avatar: string;
   phone: string;
   employeeId?: string;

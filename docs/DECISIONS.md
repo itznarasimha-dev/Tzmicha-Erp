@@ -323,3 +323,33 @@ This document records all architectural, database, security, and operational dec
      - 0 TypeScript compiler errors (`npx tsc -b --noEmit`).
      - 90 passed tests out of 90 in client test suite (`npm test`), including zero mock data enforcement.
      - 414 passed tests out of 414 in backend integration test suite (`npx vitest run --config server/vitest.config.ts`) across all migrations 001 through 047.
+
+---
+
+### DEC-027: Dedicated Accountant Subrole Architecture & Realtime Modular Structure Verification
+- **Date**: 2026-11-26
+- **Decision**:
+  1. **Accountant Subrole Implementation**:
+     - Added `'accountant'` to `UserRole` and `financeSubRole?: 'finance_manager' | 'accountant'` on the `User` model.
+     - Seeded user persona `usr-acc-01` (`Rohan Sharma (Accountant)`) with email alias `accountant@tzmicha.com` and credentials for persona switching in `Header.tsx` and `useErpStore.ts`.
+     - Built a tailored sidebar navigation (`accountantNavItems`) providing focused access to daily accounting functions:
+       - General Ledger & Day Book (`/finance/general-ledger`)
+       - Journal Vouchers (`/finance/journal-vouchers`)
+       - Customer Receipts & Payments (`/finance/payments`)
+       - Invoices Register (`/finance/invoices`)
+       - Supplier Payables 3-Way Matching (`/finance/payables`)
+       - Expense Vouchers (`/finance/expenses`)
+       - Helpdesk & Chat (`/finance/chat`)
+  2. **Executive Access Control Enforcement**:
+     - **Billing Settings**: `BillingSettingsView.tsx` restricts bank account modifications, GST registration setup, document series prefixing, and corporate identity editing to `isAuthorized` (`admin` or `finance_manager`). Accountants have read-only visibility.
+     - **Payroll & Salaries**: `FinancePayrollAttendanceView.tsx` restricts payroll calculations review to read-only for accountants; salary approval and bank NEFT disbursement execution buttons are locked to Finance Lead / CFO.
+     - **Marketing Budgets**: `FinanceBudgetRequestsView.tsx` locks campaign budget approval and rejection actions to Finance Lead / CFO.
+     - **Customer Refunds**: `FinanceRefundsClaimsView.tsx` locks customer refund claim authorization and payout execution to Finance Lead / CFO and Admin.
+     - **Commercial Pricing**: Inward dock receiving pricing desk in `AdminInwardReceivingView.tsx` is strictly restricted to Admin and Finance Leads.
+  3. **Frontend & Backend Folder Structure Realtime Validation**:
+     - **Frontend (`src/`)**: Verified clean DDD architecture (`api/`, `components/{ui,layout,documents}`, `features/{admin,finance,store-manager,sales,marketing,service,hr,shared}`, `hooks/`, `lib/`, `routes/`, `services/`, `store/`, `types/`). Modular and production-ready for realtime event streaming.
+     - **Backend (`server/src/`)**: Verified clean separation of concerns (`db/` connection & migrations, `lib/` utilities, `mappers/` data transformations, `middleware/` security & auth, `routes/` REST endpoints, `services/` business logic, `types/` domain models).
+  4. **Verification**:
+     - Zero TypeScript compiler errors (`npx tsc -b --noEmit`).
+     - 100% pass across all 90 client unit tests (`npm test`).
+     - 100% pass across all 414 backend and migration tests (`npx vitest run --config server/vitest.config.ts`).

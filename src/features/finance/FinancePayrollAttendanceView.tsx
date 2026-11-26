@@ -34,7 +34,13 @@ export const FinancePayrollAttendanceView: React.FC = () => {
     users,
     approvePayrollRecord,
     disbursePayrollRecord,
+    currentUser,
+    currentRole,
   } = useErpStore();
+
+  const isAuthorizedApprover =
+    (currentRole === 'admin' || currentRole === 'finance') &&
+    currentUser?.financeSubRole !== 'accountant';
 
   const [activeTab, setActiveTab] = useState<'payroll' | 'attendance'>('payroll');
   const [selectedMonth, setSelectedMonth] = useState('October 2026');
@@ -320,7 +326,7 @@ export const FinancePayrollAttendanceView: React.FC = () => {
                             Payslip
                           </Button>
 
-                          {p.status === 'draft_calculated' && (
+                          {p.status === 'draft_calculated' && isAuthorizedApprover && (
                             <Button
                               size="sm"
                               variant="outline"
@@ -331,7 +337,7 @@ export const FinancePayrollAttendanceView: React.FC = () => {
                             </Button>
                           )}
 
-                          {p.status === 'approved' && (
+                          {p.status === 'approved' && isAuthorizedApprover && (
                             <Button
                               size="sm"
                               variant="primary"
@@ -561,7 +567,7 @@ export const FinancePayrollAttendanceView: React.FC = () => {
                 <Button variant="outline" size="sm" onClick={() => setSelectedPayroll(null)}>
                   Close
                 </Button>
-                {selectedPayroll.status === 'approved' && (
+                {selectedPayroll.status === 'approved' && isAuthorizedApprover && (
                   <Button
                     variant="primary"
                     size="sm"

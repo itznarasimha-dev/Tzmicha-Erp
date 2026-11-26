@@ -79,6 +79,7 @@ const RoleBasedRedirect: React.FC = () => {
   if (currentRole === 'store_manager') return <Navigate to="/store-manager/overview" replace />;
   if (currentRole === 'marketing') return <Navigate to="/marketing" replace />;
   if (currentRole === 'finance') return <Navigate to="/finance" replace />;
+  if (currentRole === 'accountant') return <Navigate to="/finance/general-ledger" replace />;
   if (currentRole === 'service') return <Navigate to="/service" replace />;
   if (currentRole === 'hr') return <Navigate to="/hr" replace />;
   return <Navigate to="/admin/dashboard" replace />;
@@ -150,7 +151,7 @@ export const App: React.FC = () => {
         <Route
           path="/"
           element={
-            <RoleGuard allowedRoles={['admin', 'sales', 'store_manager', 'marketing', 'finance', 'service', 'hr']}>
+            <RoleGuard allowedRoles={['admin', 'sales', 'store_manager', 'marketing', 'finance', 'accountant', 'service', 'hr']}>
               <AppLayout />
             </RoleGuard>
           }
