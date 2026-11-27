@@ -42,10 +42,8 @@ import {
 
 export interface ServiceSubRoleInfo {
   id: 'manager' | 'coordinator' | 'engineer' | 'employee';
-  userId: string;
   level: string;
   title: string;
-  person: string;
   badge: string;
   badgeClass: string;
   desc: string;
@@ -54,40 +52,32 @@ export interface ServiceSubRoleInfo {
 export const SERVICE_SUB_ROLES: ServiceSubRoleInfo[] = [
   {
     id: 'manager',
-    userId: 'usr-svc-mgr',
     level: 'Tier 1',
     title: 'Service Manager',
-    person: 'Ramesh Kulkarni',
     badge: 'Company-wide Authority',
     badgeClass: 'bg-purple-100 text-purple-800 border-purple-200',
     desc: 'Full operations visibility • Request approvals & closure • Service Billing & Finance sign-off • Escalations',
   },
   {
     id: 'coordinator',
-    userId: 'usr-svc-coord',
     level: 'Tier 2',
     title: 'Service Coordinator',
-    person: 'Priya Sharma',
     badge: 'Regional Dispatch Operations',
     badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
     desc: 'Request intake & triage • Technician allocation & reassignment • Dispatch scheduling & monitoring',
   },
   {
     id: 'engineer',
-    userId: 'usr-svc-01',
     level: 'Tier 3',
     title: 'Service Engineer',
-    person: 'Deepak Chawla',
     badge: 'Field Technical Specialist',
     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
     desc: 'Personal assigned jobs • On-site technical diagnostics • Parts consumption logging • Customer sign-off',
   },
   {
     id: 'employee',
-    userId: 'usr-svc-emp',
     level: 'Tier 4',
     title: 'Service Employee',
-    person: 'Alex Taylor',
     badge: 'Field Support Associate',
     badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
     desc: 'Supporting maintenance tasks • Daily work update submissions • Material requisitions & attendance',
@@ -97,7 +87,7 @@ export const SERVICE_SUB_ROLES: ServiceSubRoleInfo[] = [
 const ServicePortalInner: React.FC = () => {
   const roleContext = (useRole as any)();
   const { roleId, setRole } = roleContext;
-  const { currentUser, switchUser } = useErpStore();
+  const { currentUser } = useErpStore();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -107,17 +97,6 @@ const ServicePortalInner: React.FC = () => {
       setRole(currentUser.serviceSubRole);
     }
   }, [currentUser?.serviceSubRole, roleId, setRole]);
-
-  const handleSubRoleSwitch = (subRoleId: 'manager' | 'coordinator' | 'engineer' | 'employee', userId: string) => {
-    setRole(subRoleId);
-    if (userId) {
-      switchUser(userId);
-    }
-  };
-
-  const activeSubRoleInfo = useMemo(() => {
-    return SERVICE_SUB_ROLES.find((r) => r.id === roleId) || SERVICE_SUB_ROLES[0];
-  }, [roleId]);
 
   return (
     <div className="service-portal-workspace w-full max-w-[1600px] mx-auto pb-16 font-sans">

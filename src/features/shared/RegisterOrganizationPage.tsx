@@ -37,8 +37,8 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
   const navigate = useNavigate();
   const { organizations, registerOrganizationWithAdmin } = useErpStore();
 
-  // Plan Selection
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>('Professional');
+  // Organization Plan: Standardized Enterprise Access
+  const selectedPlan: SubscriptionPlan = 'Enterprise';
 
   // Organization Identity
   const [teamId, setTeamId] = useState('');
@@ -210,37 +210,8 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
       setProvisionSuccess(apiResult);
     } catch (err: any) {
       setIsSubmitting(false);
-      // Fallback to local store if backend unreachable
-      const res = registerOrganizationWithAdmin({
-        organization: {
-          teamId: cleanTeamId,
-          name: companyName.trim(),
-          legalName: legalName.trim() || companyName.trim(),
-          taxGstNumber: taxGstNumber.trim(),
-          industry,
-          currency,
-          plan: selectedPlan,
-        },
-        adminUser: {
-          name: adminName.trim(),
-          email: adminEmail.trim().toLowerCase(),
-          password,
-          phone: adminPhone.trim() || '+91 98000 00000',
-          assignedRegionId: 'all',
-        },
-        autoLogin: !isAdminMode,
-      });
-
-      if (!res.success) {
-        setError(err?.message || res.message);
-        return;
-      }
-
-      if (isAdminMode) {
-        navigate('/admin/users');
-      } else {
-        navigate('/admin/dashboard');
-      }
+      setError(err?.message || 'Unable to provision organization in the database. Please try again.');
+      return;
     }
   };
 
@@ -393,90 +364,13 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
           <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Form Steps (8 Cols) */}
           <div className="lg:col-span-8 space-y-6">
-            {/* Step 1: Plan Selection Cards */}
-            <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_40px_80px_-60px_rgba(15,23,42,0.4)]">
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-lime-400 via-emerald-400 to-cyan-400" />
-              <div className="p-6 sm:p-8 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-slate-400">
-                      Step 1 of 3
-                    </span>
-                    <h2 className="mt-1 text-xl font-bold text-slate-900">Choose Subscription Plan & Quotas</h2>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                    <Shield className="w-3.5 h-3.5" />
-                    Enforces Authentic RBAC Limits
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {(['Standard', 'Professional', 'Enterprise'] as SubscriptionPlan[]).map((planKey) => {
-                    const p = PLAN_TIERS[planKey];
-                    const isSelected = selectedPlan === planKey;
-
-                    return (
-                      <button
-                        type="button"
-                        key={planKey}
-                        onClick={() => setSelectedPlan(planKey)}
-                        className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 ${
-                          isSelected
-                            ? 'border-slate-900 bg-slate-900 text-white shadow-[0_40px_60px_-40px_rgba(15,23,42,0.9)]'
-                            : 'border-slate-200/80 bg-white hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_40px_60px_-50px_rgba(15,23,42,0.6)]'
-                        }`}
-                      >
-                        {isSelected && (
-                          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-lime-400 via-emerald-400 to-cyan-400" />
-                        )}
-                        <div className="flex items-center justify-between mb-3">
-                          <span
-                            className={`inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-semibold ${
-                              isSelected ? 'bg-lime-400 text-slate-950' : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {p.title}
-                          </span>
-                          {isSelected && <CheckCircle2 className="w-4 h-4 text-lime-400" />}
-                        </div>
-                        <div className={`text-2xl font-bold ${isSelected ? 'text-white' : 'text-slate-900'}`}>{p.price}</div>
-                        <p className={`mt-1 text-[11px] leading-relaxed ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
-                          {p.description}
-                        </p>
-                        <div className={`mt-4 space-y-1.5 border-t pt-3 text-[11px] ${isSelected ? 'border-white/10' : 'border-slate-100'}`}>
-                          <div className="flex items-center justify-between">
-                            <span className={isSelected ? 'text-slate-300' : 'text-slate-500'}>Seat Limit</span>
-                            <span className={`font-semibold ${isSelected ? 'text-lime-300' : 'text-slate-900'}`}>
-                              {p.maxEmployees >= 999 ? 'Unlimited' : `${p.maxEmployees} Reps & Staff`}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className={isSelected ? 'text-slate-300' : 'text-slate-500'}>Territories</span>
-                            <span className={`font-semibold ${isSelected ? 'text-lime-300' : 'text-slate-900'}`}>
-                              {p.maxRegions >= 999 ? 'Unlimited' : `${p.maxRegions} Regions`}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className={isSelected ? 'text-slate-300' : 'text-slate-500'}>Depot Hubs</span>
-                            <span className={`font-semibold ${isSelected ? 'text-lime-300' : 'text-slate-900'}`}>
-                              {p.maxWarehouses >= 999 ? 'Unlimited' : `${p.maxWarehouses} Warehouses`}
-                            </span>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Step 2: Organization & Team Identity */}
+            {/* Step 1: Organization & Team Identity */}
             <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_40px_80px_-60px_rgba(15,23,42,0.4)]">
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500" />
               <div className="p-6 sm:p-8 space-y-6">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-slate-400">
-                    Step 2 of 3
+                    Step 1 of 2
                   </span>
                   <h2 className="mt-1 text-xl font-bold text-slate-900">Organization & Team Workspace Identity</h2>
                 </div>
@@ -605,13 +499,13 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
               </div>
             </div>
 
-            {/* Step 3: Executive Administrator Account */}
+            {/* Step 2: Executive Administrator Account */}
             <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_40px_80px_-60px_rgba(15,23,42,0.4)]">
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 via-lime-400 to-teal-400" />
               <div className="p-6 sm:p-8 space-y-6">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-slate-400">
-                    Step 3 of 3
+                    Step 2 of 2
                   </span>
                   <h2 className="mt-1 text-xl font-bold text-slate-900">Primary Executive Administrator Account</h2>
                   <p className="mt-1 text-sm text-slate-500">
@@ -811,9 +705,9 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
                     <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-lime-100 text-lime-700">
                       <Zap className="w-4 h-4" />
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900">{selectedPlan} Plan Quotas</h3>
+                    <h3 className="text-sm font-semibold text-slate-900">Enterprise Capabilities</h3>
                   </div>
-                  <span className="text-sm font-semibold text-slate-900">{currentPlanLimits.price}</span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">Active</span>
                 </div>
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center justify-between">

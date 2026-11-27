@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Activity, Database } from './types'
-import { createDemoDatabase } from './data/demo'
+import { createEmptyHrDatabase } from './data/defaults'
 import { uid } from './lib/utils'
 import { fetchHrDatabase } from './api-sync'
 import {
@@ -43,14 +43,14 @@ function loadDb(): Database {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Database
-      if (parsed && Array.isArray(parsed.employees) && parsed.employees.length > 0) {
+      if (parsed && Array.isArray(parsed.employees) && parsed.settings) {
         return reconcileEmployeeStructure(parsed)
       }
     }
   } catch {
-    // corrupted store — fall back to demo data
+    // corrupted store — fall back to clean database defaults
   }
-  return createDemoDatabase()
+  return createEmptyHrDatabase()
 }
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning'
@@ -99,9 +99,9 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | null>(null)
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [db, setDb] = useState<Database>(loadDb)
+  const [db, setDb] = useState<Database>(() => createEmptyHrDatabase())
   const [toasts, setToasts] = useState<Toast[]>([])
-  const [dataSource, setDataSource] = useState<HrDataSource>('demo')
+  const [dataSource, setDataSource] = useState<HrDataSource>('api')
   const [syncStatus, setSyncStatus] = useState<HrSyncStatus>('idle')
   const [syncError, setSyncError] = useState<string | null>(null)
   const [identity, setIdentity] = useState<ApiMe | null>(null)
@@ -128,9 +128,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setIdentity(null)
       setIdentityStatus('anonymous')
       setIdentityError(null)
-      setDataSource('demo')
+      setDataSource('api')
+      setDb(createEmptyHrDatabase())
       setSyncStatus('idle')
-      setSyncError(null)
+      setSyncError('Sign in to load live HR data.')
       return
     }
     setSyncStatus('loading')
@@ -146,11 +147,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       setIdentity(null)
       setIdentityStatus('error')
-      setDataSource('demo')
+      setDataSource('api')
+      setDb(createEmptyHrDatabase())
       setSyncStatus('error')
       setSyncError(
         error instanceof ApiError && error.code === 'network_error'
-          ? 'The ERP API is unreachable. Showing demo data.'
+          ? 'The ERP API is unreachable. Live HR data could not be loaded.'
           : error instanceof Error
             ? error.message
             : 'Could not load HR data from the API.',
@@ -210,7 +212,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setIdentity(null)
       setIdentityStatus('anonymous')
       setIdentityError(null)
-      setDataSource('demo')
+      setDataSource('api')
       setSyncStatus('idle')
     })
     if (hydrationStarted.current) return
@@ -252,7 +254,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const resetDemo = useCallback(() => {
-    const fresh = createDemoDatabase()
+    const fresh = createEmptyHrDatabase()
     setDb(fresh)
     setIdentity(null)
     setIdentityStatus('anonymous')
@@ -267,7 +269,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
-    toast('Demo workspace reset', 'success', 'All modules have been restored to their original demo data.')
+    toast('Workspace reset', 'success', 'HR workspace cleared to empty defaults.')
   }, [toast])
 
   const refreshFromApi = useCallback(async () => {

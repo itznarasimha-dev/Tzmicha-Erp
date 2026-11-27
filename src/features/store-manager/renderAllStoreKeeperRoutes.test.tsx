@@ -15,6 +15,7 @@ import { useErpStore } from '../../store/useErpStore';
 describe('Store Keeper Role: Route Rendering & Zero Mock Data Guarantee', () => {
   beforeEach(() => {
     useErpStore.setState({
+      isAuthenticated: true,
       currentRole: 'store_manager',
       currentUser: {
         id: 'usr-store-01',

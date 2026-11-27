@@ -26,15 +26,6 @@ import type {
   WorkspaceTaskDraft,
   WorkspaceTimelineEntry,
 } from '../types/workspace'
-import {
-  SEED_ACTIVITIES,
-  SEED_APPROVALS,
-  SEED_EXPENSES,
-  SEED_IDEAS,
-  SEED_PLANS,
-  SEED_TASKS,
-  SEED_WORKSPACE_LEADS,
-} from '../data/marketing/workspace'
 import { uid } from '../utils/format'
 import { useMarketingDepartment } from './MarketingDepartmentContext'
 import type { Actor } from './MarketingDepartmentContext'
@@ -106,13 +97,13 @@ const RoleWorkspaceContext = createContext<RoleWorkspaceContextValue | null>(nul
 
 function seedState(): WorkspaceState {
   return {
-    tasks: structuredClone(SEED_TASKS),
-    ideas: structuredClone(SEED_IDEAS),
-    expenses: structuredClone(SEED_EXPENSES),
-    approvals: structuredClone(SEED_APPROVALS),
-    plans: structuredClone(SEED_PLANS),
-    activities: structuredClone(SEED_ACTIVITIES),
-    leads: structuredClone(SEED_WORKSPACE_LEADS),
+    tasks: [],
+    ideas: [],
+    expenses: [],
+    approvals: [],
+    plans: [],
+    activities: [],
+    leads: [],
     leadIncrements: {},
   }
 }

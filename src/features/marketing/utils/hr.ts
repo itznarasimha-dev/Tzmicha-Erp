@@ -1,4 +1,4 @@
-import { HR_TODAY } from '../data/hr'
+import { HR_TODAY } from './marketingHelpers'
 import type {
   HRAttendanceRecord,
   HRDataState,

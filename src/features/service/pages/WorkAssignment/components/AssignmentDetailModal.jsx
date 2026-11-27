@@ -17,11 +17,10 @@ import {
 } from 'lucide-react';
 import { useRole } from '../../../context/RoleContext';
 import { useSchedule } from '../../../context/ScheduleContext';
-import { DEMO_ENGINEERS } from '../../../data/initialServiceData';
 
 export default function AssignmentDetailModal({ assignment, onClose, onUpdated }) {
   const { roleId } = useRole();
-  const { reassignAssignment, rescheduleAssignment, cancelAssignment } = useSchedule();
+  const { engineers = [], reassignAssignment, rescheduleAssignment, cancelAssignment } = useSchedule();
 
   const isManager = roleId === 'manager';
   const isCoordinator = roleId === 'coordinator';
@@ -46,7 +45,8 @@ export default function AssignmentDetailModal({ assignment, onClose, onUpdated }
       alert('Please select a new engineer.');
       return;
     }
-    const eng = DEMO_ENGINEERS.find((e) => e.id === newEngineerId);
+    const eng = engineers.find((e) => e.id === newEngineerId);
+    if (!eng) return;
     reassignAssignment(assignment.id, {
       newEngineerId: eng.id,
       newEngineerName: eng.name,
@@ -245,7 +245,7 @@ export default function AssignmentDetailModal({ assignment, onClose, onUpdated }
                     required
                   >
                     <option value="">-- Choose Engineer --</option>
-                    {DEMO_ENGINEERS.filter((e) => e.id !== assignment.assignedEngineerId).map((eng) => (
+                    {engineers.filter((e) => e.id !== assignment.assignedEngineerId).map((eng) => (
                       <option key={eng.id} value={eng.id}>
                         {eng.name} ({eng.id}) — {eng.status} • {eng.specialization}
                       </option>

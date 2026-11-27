@@ -37,7 +37,7 @@ import type {
   TaskDraft,
   ExpenseDraft,
 } from '../types/marketingDepartment'
-import { buildMarketingDepartmentSeed } from '../data/marketingDepartment'
+import { buildEmptyMarketingDepartmentState } from '../utils/marketingHelpers'
 import { uid } from '../utils/format'
 import { dateOnlyFromNow } from '../utils/dates'
 import { forwardMarketingLeadToSales } from '../utils/salesLeadForward'
@@ -288,7 +288,7 @@ const LEGACY_PLAN_STATUS: Record<string, PlanStatus> = {
 }
 
 function hydrate(): MarketingDepartmentState {
-  const seed = buildMarketingDepartmentSeed()
+  const seed = buildEmptyMarketingDepartmentState()
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return seed
@@ -2438,7 +2438,7 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
   )
 
   const resetDepartment = useCallback(() => {
-    setState(withHrEmployees(buildMarketingDepartmentSeed()))
+    setState(withHrEmployees(buildEmptyMarketingDepartmentState()))
     try {
       localStorage.removeItem(STORAGE_KEY)
     } catch {

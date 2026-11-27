@@ -4,14 +4,14 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   BarChart3, Bell, BriefcaseBusiness, CalendarCheck, CalendarDays, ChevronDown, ChevronLeft,
   Command, FileSignature, HelpCircle, LayoutDashboard, LogOut, Menu, MessageSquareText, Moon,
-  PanelLeftClose, PanelLeftOpen, Receipt, RotateCcw, Search, Settings2, Sparkles, Sun, Target, User,
+  PanelLeftClose, PanelLeftOpen, Receipt, Search, Settings2, Sparkles, Sun, Target, User,
   UserMinus, UserPlus, Users, Wallet, X, CheckCheck,
 } from 'lucide-react'
 import { useStore, useTheme } from '../store'
 import { useHrAccess } from '../lib/access'
 import type { Employee } from '../types'
 import { cn, fullName, relativeTime } from '../lib/utils'
-import { Avatar, Badge, Button, ConfirmDialog, IconButton, Kbd } from './ui'
+import { Avatar, Badge, IconButton, Kbd } from './ui'
 
 type NavItem = { label: string; to: string; icon: React.ComponentType<{ className?: string }>; badge?: number; accessId: string }
 
@@ -73,7 +73,7 @@ function useClickOutside<T extends HTMLElement>(onOutside: () => void) {
 }
 
 export function AppLayout() {
-  const { db, update, resetDemo, toast } = useStore()
+  const { db, update, toast } = useStore()
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
@@ -84,7 +84,6 @@ export function AppLayout() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
-  const [resetOpen, setResetOpen] = useState(false)
   const searchRef = useClickOutside<HTMLDivElement>(() => setSearchOpen(false))
   const notifRef = useClickOutside<HTMLDivElement>(() => setNotifOpen(false))
   const profileRef = useClickOutside<HTMLDivElement>(() => setProfileOpen(false))
@@ -227,20 +226,15 @@ export function AppLayout() {
       </nav>
 
       <div className={cn('shrink-0 border-t border-white/[0.06] p-3', collapsed && 'p-2')}>
-        {!collapsed ? (
+        {!collapsed && (
           <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-brand-600/25 via-violet-600/15 to-transparent p-3 ring-1 ring-inset ring-white/[0.08]">
             <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-brand-400/20 blur-2xl" />
             <div className="flex items-center gap-2">
               <div className="flex h-6 w-6 items-center justify-center rounded-md bg-white/10"><HelpCircle className="h-3.5 w-3.5 text-brand-200" /></div>
-              <p className="text-xs font-semibold text-slate-100">Demo workspace</p>
+              <p className="text-xs font-semibold text-slate-100">HR workspace</p>
             </div>
-            <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-400">All data is local and illustrative. Changes persist in your browser.</p>
-            <button onClick={() => setResetOpen(true)} className="mt-2 flex items-center gap-1 text-[10.5px] font-semibold text-brand-300 hover:text-brand-200">
-              <RotateCcw className="h-3 w-3" /> Reset demo data
-            </button>
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-400">Live ERP HR management, attendance, leave, and payroll controls.</p>
           </div>
-        ) : (
-          <button onClick={() => setResetOpen(true)} title="Reset demo data" className="flex w-full items-center justify-center rounded-lg py-2 text-slate-500 hover:bg-white/[0.05] hover:text-slate-300"><RotateCcw className="h-4 w-4" /></button>
         )}
         <button
           onClick={() => setCollapsed((c) => !c)}
@@ -395,7 +389,6 @@ export function AppLayout() {
                       <div className="my-1 h-px bg-slate-100 dark:bg-white/[0.06]" />
                       <button onClick={() => { setProfileOpen(false); navigate('/hr/employees/EMP-001') }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-600 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.05]"><User className="h-4 w-4 text-slate-400" /> My profile</button>
                       <button onClick={() => { setProfileOpen(false); navigate('/hr/settings') }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-600 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.05]"><Settings2 className="h-4 w-4 text-slate-400" /> HR settings</button>
-                      <button onClick={() => { setProfileOpen(false); setResetOpen(true) }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-600 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.05]"><RotateCcw className="h-4 w-4 text-slate-400" /> Reset demo data</button>
                       <div className="my-1 h-px bg-slate-100 dark:bg-white/[0.06]" />
                       <button onClick={() => { setProfileOpen(false); toast('Demo session ended', 'info', 'This is a frontend-only demo — there is no authentication.') }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"><LogOut className="h-4 w-4" /> Sign out</button>
                     </motion.div>
@@ -416,16 +409,6 @@ export function AppLayout() {
           </footer>
         </main>
       </div>
-
-      <ConfirmDialog
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        title="Reset demo workspace?"
-        description="This restores all 14 modules, employees, contracts, payments, and settings to the original demo dataset. Any changes you made in this browser will be lost."
-        confirmLabel="Reset demo data"
-        tone="danger"
-        onConfirm={() => { resetDemo(); setResetOpen(false) }}
-      />
     </div>
   )
 }

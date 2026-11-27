@@ -14,12 +14,12 @@ export default function CreateServiceBillModal({ isOpen, onClose }) {
   const customerRequests = serviceRequests.filter((sr) => sr.customerId === customerId);
   const defaultSR = customerRequests[0] || serviceRequests[0];
 
-  const [serviceRequestId, setServiceRequestId] = useState(defaultSR?.id || 'SR-2026-001');
+  const [serviceRequestId, setServiceRequestId] = useState(defaultSR?.id || '');
   const selectedSR = serviceRequests.find((s) => s.id === serviceRequestId) || defaultSR;
 
-  const [salesInvoiceRef, setSalesInvoiceRef] = useState(selectedSR?.invoiceNo || 'INV-2026-090');
-  const [productName, setProductName] = useState(selectedSR?.productName || 'Industrial Equipment');
-  const [assignedEngineerName, setAssignedEngineerName] = useState(selectedSR?.assignedEngineerName || 'David Chen');
+  const [salesInvoiceRef, setSalesInvoiceRef] = useState(selectedSR?.invoiceNo || '');
+  const [productName, setProductName] = useState(selectedSR?.productName || '');
+  const [assignedEngineerName, setAssignedEngineerName] = useState(selectedSR?.assignedEngineerName || '');
   const [completionDate, setCompletionDate] = useState(new Date().toISOString().slice(0, 10));
 
   // Billing Charges
@@ -50,9 +50,9 @@ export default function CreateServiceBillModal({ isOpen, onClose }) {
     const related = serviceRequests.filter((s) => s.customerId === custId);
     if (related.length > 0) {
       setServiceRequestId(related[0].id);
-      setSalesInvoiceRef(related[0].invoiceNo || 'INV-2026-090');
+      setSalesInvoiceRef(related[0].invoiceNo || '');
       setProductName(related[0].productName);
-      setAssignedEngineerName(related[0].assignedEngineerName || 'David Chen');
+      setAssignedEngineerName(related[0].assignedEngineerName || '');
     }
   };
 
@@ -60,9 +60,9 @@ export default function CreateServiceBillModal({ isOpen, onClose }) {
     setServiceRequestId(srId);
     const found = serviceRequests.find((s) => s.id === srId);
     if (found) {
-      setSalesInvoiceRef(found.invoiceNo || 'INV-2026-090');
+      setSalesInvoiceRef(found.invoiceNo || '');
       setProductName(found.productName);
-      setAssignedEngineerName(found.assignedEngineerName || 'David Chen');
+      setAssignedEngineerName(found.assignedEngineerName || '');
     }
   };
 

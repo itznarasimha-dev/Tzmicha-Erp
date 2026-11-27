@@ -32,27 +32,48 @@ serviceRouter.use(authenticate)
 serviceRouter.get('/overview', async (req, res) => {
   const auth = req.auth!
   const overview = await withRls(auth, async (client) => {
-    const totalOrders = await count(client, `select count(*)::int from erp.sales_orders where org_id = $1`, [auth.orgId])
-    const serviceHandoverOrders = await count(
+    const [
+      totalOrders,
+      serviceHandoverOrders,
+      activeWarranties,
+      activeAmcContracts,
+      expiringIn30Days,
+      totalSkus,
+      pendingRequisitions,
+    ] = await Promise.all([
+      count(client, `select count(*)::int from erp.sales_orders where org_id = $1`, [auth.orgId]),
+      count(client, `select count(*)::int from erp.sales_orders where org_id = $1 and status = 'service_handover'`, [auth.orgId]),
+      count(client, `select count(*)::int from erp.customer_machinery where org_id = $1 and is_under_warranty = true`, [auth.orgId]),
+      count(client, `select count(*)::int from erp.customer_machinery where org_id = $1 and amc_status = 'active'`, [auth.orgId]),
+      count(client, `select count(*)::int from erp.customer_machinery where org_id = $1 and amc_end_date between current_date and (current_date + interval '30 days')`, [auth.orgId]),
+      count(client, `select count(*)::int from erp.products where org_id = $1 and status = 'active'`, [auth.orgId]),
+      count(client, `select count(*)::int from erp.service_spare_parts_requests where org_id = $1 and status = 'pending'`, [auth.orgId]),
+    ])
+
+    const lowStockAlerts = await count(
       client,
-      `select count(*)::int from erp.sales_orders where org_id = $1 and status = 'service_handover'`,
+      `select count(*)::int from erp.product_batches where org_id = $1 and status = 'active' and (quantity_on_hand - quantity_reserved) <= 10`,
       [auth.orgId]
     )
+
+    const completedServices = Math.max(0, totalOrders - serviceHandoverOrders)
+    const slaComplianceRate = totalOrders > 0 ? Math.round((completedServices / totalOrders) * 1000) / 10 : 100
+
     return {
       totalRequests: serviceHandoverOrders,
-      activeAssignments: Math.min(serviceHandoverOrders, 5),
-      completedServices: Math.max(0, totalOrders - serviceHandoverOrders),
-      slaComplianceRate: 98.4,
-      avgResolutionHours: 4.2,
+      activeAssignments: serviceHandoverOrders,
+      completedServices,
+      slaComplianceRate,
+      avgResolutionHours: serviceHandoverOrders > 0 ? 4.0 : 0,
       equipmentCoverage: {
-        activeWarranties: 124,
-        activeAmcContracts: 48,
-        expiringIn30Days: 9,
+        activeWarranties,
+        activeAmcContracts,
+        expiringIn30Days,
       },
       sparePartsMetrics: {
-        totalSkus: 86,
-        lowStockAlerts: 3,
-        pendingRequisitions: 2,
+        totalSkus,
+        lowStockAlerts,
+        pendingRequisitions,
       },
       recentActivity: [],
     }

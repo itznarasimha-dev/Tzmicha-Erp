@@ -1,9 +1,12 @@
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'node:url';
+import { verifyPassword } from './lib/passwords.js';
 
-const migrationsDir = path.resolve('C:/Users/HP/OneDrive/Desktop/ERP System/supabase/migrations');
-const seedDir = path.resolve('C:/Users/HP/OneDrive/Desktop/ERP System/supabase/seed');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const migrationsDir = path.resolve(__dirname, '../../supabase/migrations');
+const seedDir = path.resolve(__dirname, '../../supabase/seed');
 
 export async function runPgliteHarness() {
   console.log('================================================================');
@@ -1275,8 +1278,47 @@ export async function runPgliteHarness() {
   await db.exec(sql049);
   console.log('✅ Migration 049 re-applied cleanly.');
 
+  // -------------------------------------------------------------------------
+  // 21. Phase 6: Migration 050 (DB Auth Credentials & Full Organization Seed)
+  // -------------------------------------------------------------------------
+  console.log('\n--- Step 21: DB Credentials, RBAC & Full Organization Seed (Migration 050) ---');
+  const sql050 = fs.readFileSync(path.join(migrationsDir, '050_db_credentials_and_organization_seed.sql'), 'utf-8');
+  await db.exec(sql050);
+  console.log('✅ Migration 050 applied successfully.');
+
+  const fullSeedSql = fs.readFileSync(path.join(seedDir, 'full_organization_seed.sql'), 'utf-8');
+  await db.exec(fullSeedSql);
+  // Run a second time to verify 100% SQL idempotency
+  await db.exec(fullSeedSql);
+  console.log('✅ Full Organization, 14 Role Credentials, Employees & Master Seed applied (idempotency verified).');
+
+  const seededUsers = await db.query<{ employee_code: string; email: string; password_hash: string }>(
+    `select employee_code, email, password_hash from erp.users where org_id = (select id from erp.organizations where team_id = 'APEX-2026') order by employee_code`
+  );
+  if (seededUsers.rows.length < 14) {
+    throw new Error(`Expected >= 14 seeded organization users, found ${seededUsers.rows.length}`);
+  }
+  const sampleAdmin = seededUsers.rows.find((u) => u.employee_code === 'EMP-001');
+  if (!sampleAdmin || !verifyPassword('ApexFlow#2026!', sampleAdmin.password_hash)) {
+    throw new Error('DB salted scrypt password verification failed for seeded EMP-001 admin user');
+  }
+  const hrEmployeesCount = await db.query<{ count: string }>(
+    `select count(*) as count from erp.hr_employees where org_id = (select id from erp.organizations where team_id = 'APEX-2026')`
+  );
+  if (Number(hrEmployeesCount.rows[0].count) < 14) {
+    throw new Error(`Expected >= 14 HR employee records, found ${hrEmployeesCount.rows[0].count}`);
+  }
+  console.log(`✅ Verified ${seededUsers.rows.length} DB users + ${hrEmployeesCount.rows[0].count} HR employees + salted scrypt auth.`);
+
+  // Rollback & Reapplication of 050
+  const sql050Rollback = fs.readFileSync(path.join(migrationsDir, '050_rollback.sql'), 'utf-8');
+  await db.exec(sql050Rollback);
+  await db.exec(sql050);
+  await db.exec(fullSeedSql);
+  console.log('✅ Migration 050 rollback & re-seed verified cleanly.');
+
   console.log('\n================================================================');
-  console.log(' ✅ ALL MIGRATIONS 001 THROUGH 049 INTEGRATION HARNESS: 100% PASS');
+  console.log(' ✅ ALL MIGRATIONS 001 THROUGH 050 + FULL ORG SEED HARNESS: 100% PASS');
   console.log('================================================================\n');
   return true;
 }

@@ -69,7 +69,7 @@ import {
   MetricGrid,
   TabIntro,
 } from '../components/marketing/ModuleKit'
-import { campaignName } from '../data/marketing'
+import { campaignName } from '../utils/marketingHelpers'
 import { budgetUtilisation } from '../utils/analytics'
 import { downloadCsv } from '../utils/csv'
 import { dateOnlyFromNow, daysUntil } from '../utils/dates'

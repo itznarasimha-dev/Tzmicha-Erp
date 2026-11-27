@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import type { WorkflowStage, WorkflowStatus } from '../../data/marketing/workflow'
+import type { WorkflowStage, WorkflowStatus } from '../../utils/marketingHelpers'
 
 const toneMap: Record<string, string> = {
   indigo: 'var(--chart-1)',

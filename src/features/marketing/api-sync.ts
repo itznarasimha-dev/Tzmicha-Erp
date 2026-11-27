@@ -29,7 +29,7 @@ import type {
   PlanWorkflowStatus,
   WorkflowApprovalEntry,
 } from './types/workflow'
-import { buildSeedData } from './data/marketing'
+import { buildEmptyDemoData } from './utils/marketingHelpers'
 import * as api from '@/lib/api/marketing'
 import * as hrApi from '@/lib/api/hr'
 
@@ -670,7 +670,7 @@ export interface MarketingSyncOptions {
 
 /** Build the full Marketing `DemoData` shape from the API. */
 export async function fetchMarketingDatabase(options: MarketingSyncOptions = {}): Promise<DemoData> {
-  const seed = buildSeedData()
+  const seed = buildEmptyDemoData()
 
   const [
     leadsResult,

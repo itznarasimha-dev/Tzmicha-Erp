@@ -17,9 +17,6 @@ import {
   ACTIVITY_TYPES,
   LEAD_STATUSES,
 } from '../../../context/RoleWorkspaceContext'
-import {
-  WORKSPACE_EMPLOYEES,
-} from '../../../data/marketing/workspace'
 import { dateOnlyFromNow } from '../../../utils/dates'
 import { formatINR } from '../../../utils/format'
 
@@ -1013,4 +1010,4 @@ export function ExpenseReviewModal({
   )
 }
 
-export const WORKSHEET_EMPLOYEES: WorkspaceEmployee[] = WORKSPACE_EMPLOYEES
+export const WORKSHEET_EMPLOYEES: WorkspaceEmployee[] = []

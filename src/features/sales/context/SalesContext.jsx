@@ -1,30 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import {
-  INITIAL_PRODUCTS,
-  INITIAL_CUSTOMERS,
-  INITIAL_QUOTATIONS,
-  INITIAL_OPPORTUNITIES,
-  INITIAL_ORDERS,
-  INITIAL_DISPATCHES,
-  INITIAL_INVOICES,
-  INITIAL_PAYMENTS,
-  INITIAL_RETURNS,
-  INITIAL_EXPENSES,
-  INITIAL_FOLLOWUPS,
-  INITIAL_NOTIFICATIONS,
-  COMPANY_ATTENDANCE_POLICY,
-  TEAM_ROSTER,
-  INITIAL_ATTENDANCE,
-  INITIAL_WORK_UPDATES,
-  INITIAL_LEAVES,
-  INITIAL_TARGETS,
-  INITIAL_REGIONS,
-  INITIAL_ACTIVITIES,
-  DEFAULT_COMPANY_CONFIG,
-  INITIAL_EMPLOYEE_BUDGETS,
-  INITIAL_MARKETING_LEADS,
-} from '../data/mockData';
+import { DEFAULT_COMPANY_CONFIG } from '../config/companyConfig';
+import { COMPANY_ATTENDANCE_POLICY, EMPTY_SALES_PROFILE } from '../config/defaults';
 import { generateReference } from '../utils/formatters';
 import { downloadQuotationDocument } from '../utils/documentGenerator';
 import { fetchSalesBootstrapData, fetchSalesLeads, persistSalesAction } from './salesApiSync';
@@ -77,6 +54,7 @@ const HR_JUNIOR_RE = /\b(junior|trainee|intern|associate|executive)\b/i;
  * conservatively. Never duplicates an employee already in the roster by id.
  */
 function readHrSalesRoster() {
+  if (getAuthToken()) return [];
   try {
     const raw = localStorage.getItem(HR_STORAGE_KEY);
     if (!raw) return [];
@@ -175,80 +153,40 @@ function pushSalesLeadUpdateToMarketing(lead, { status, note, by, byRole } = {})
 
 const SalesContext = createContext(null);
 
-const STORAGE_KEY = 'apex_erp_sales_state_v11';
-const PREV_STORAGE_KEY = 'apex_erp_sales_state_v10';
-
-const PRODUCT_MIGRATION_MAP = {
-  'PRD-M-101': '2026-10-HV25-0101',
-  'PRD-M-102': '2026-10-FP40-0102',
-  'PRD-R-201': '2026-10-DM60-0201',
-  'PRD-R-202': '2026-10-FG20-0202',
-  'PRD-B-301': '2026-10-HT12-0301',
-  'PRD-M-103': '2026-10-CH50-0103',
-  'PRD-R-203': '2026-10-CT05-0203',
-};
-
-const DEFAULT_PROFILE = {
-  fullName: 'Vikram Mehta',
-  employeeId: 'APX-EMP-4091',
-  email: 'vikram.mehta@apexerpsolutions.demo',
-  phone: '+91 98200 45678',
-  jobTitle: 'Senior Sales Representative',
-  department: 'Field Sales & Customer Accounts',
-  reportingManager: 'Ananya Roy (Sales Manager) / Sneha Patil (Sales Coordinator)',
-  officeLocation: 'Hyderabad Regional Hub (Hitec City)',
-  role: 'Sales Representative',
-  level: 3,
-  regionId: 'REG-HYD',
-  territoryId: 'TERR-HYD-A',
-  territoryName: 'Distributor Territory A (Kukatpally, Jubilee Hills, Banjara Hills)',
-  avatarUrl: '',
-  bio: 'Managing regional industrial OEM and dealer networks for precision manufacturing products.',
-};
+const STORAGE_KEY = 'apex_erp_sales_state_v12';
+const PREV_STORAGE_KEY = 'apex_erp_sales_state_v11';
 
 export function SalesProvider({ children }) {
+  const storeUser = useErpStore((s) => s.currentUser);
+  const storeOrg = useErpStore((s) => s.currentOrganization);
+  const storeProfiles = useErpStore((s) => s.companyProfiles);
+  const storeUsers = useErpStore((s) => s.users);
+
   // Products
   const [products, setProducts] = useState(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_products`) || localStorage.getItem(`${PREV_STORAGE_KEY}_products`);
+      const saved = localStorage.getItem(`${STORAGE_KEY}_products`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.some((p) => p.id?.startsWith('PRD-') || p.code?.startsWith('PRD-'))) {
-          return INITIAL_PRODUCTS;
-        }
-        return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
-      return INITIAL_PRODUCTS;
+      return [];
     } catch {
-      return INITIAL_PRODUCTS;
+      return [];
     }
   });
 
   // Customers
   const [customers, setCustomers] = useState(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_customers`) || localStorage.getItem(`${PREV_STORAGE_KEY}_customers`);
+      const saved = localStorage.getItem(`${STORAGE_KEY}_customers`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.map((c, idx) => {
-            let cusId = c.customerId;
-            if (!cusId || !cusId.startsWith('CUS-')) {
-              const m = (c.id || '').match(/\d+/);
-              const num = m ? parseInt(m[0], 10) : idx + 1;
-              cusId = `CUS-${String(num).padStart(6, '0')}`;
-            }
-            return {
-              ...c,
-              customerId: cusId,
-              code: c.code || cusId,
-            };
-          });
-        }
+        if (Array.isArray(parsed)) return parsed;
       }
-      return INITIAL_CUSTOMERS;
+      return [];
     } catch {
-      return INITIAL_CUSTOMERS;
+      return [];
     }
   });
 
@@ -258,110 +196,39 @@ export function SalesProvider({ children }) {
       const saved = localStorage.getItem(`${STORAGE_KEY}_quotations`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        return parsed.map((q) => {
-          let convertedOrderNo = q.convertedOrderNo;
-          if (q.id === 'QT-2026-084' || q.id === 'QT-2026-079') {
-            convertedOrderNo = null;
-          }
-          const roleLabel =
-            q.createdByRole === 'sales_coordinator'
-              ? 'Sales Coordinator'
-              : q.createdByRole === 'sales_manager'
-              ? 'Sales Manager'
-              : 'Sales Rep';
-          const fallbackRaisedBy =
-            q.raisedBy ||
-            q.salesOwner ||
-            (q.createdByName ? `${q.createdByName} (${roleLabel})` : 'Vikram Mehta (Sales Rep)');
-          const fallbackRole =
-            q.createdByRole ||
-            (fallbackRaisedBy.includes('Coordinator')
-              ? 'sales_coordinator'
-              : fallbackRaisedBy.includes('Manager')
-              ? 'sales_manager'
-              : 'sales_rep');
-
-          return {
-            ...q,
-            raisedBy: fallbackRaisedBy,
-            salesOwner: fallbackRaisedBy,
-            createdByRole: fallbackRole,
-            createdByName:
-              q.createdByName ||
-              (fallbackRole === 'sales_coordinator'
-                ? 'Sneha Patil'
-                : fallbackRole === 'sales_manager'
-                ? 'Ananya Roy'
-                : 'Vikram Mehta'),
-            convertedOrderNo,
-            items: (q.items || []).map((it) => ({
-              ...it,
-              productId: PRODUCT_MIGRATION_MAP[it.productId] || it.productId,
-            })),
-          };
-        });
+        if (Array.isArray(parsed)) return parsed;
       }
-      return INITIAL_QUOTATIONS;
+      return [];
     } catch {
-      return INITIAL_QUOTATIONS;
+      return [];
     }
   });
 
   // Orders
   const [orders, setOrders] = useState(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_orders`) || localStorage.getItem(`${PREV_STORAGE_KEY}_orders`);
+      const saved = localStorage.getItem(`${STORAGE_KEY}_orders`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        const savedOrderNos = new Set(parsed.map((o) => o.orderNo));
-        const missingInitial = INITIAL_ORDERS.filter((init) => !savedOrderNos.has(init.orderNo));
-        const combined = [...parsed, ...missingInitial];
-
-        // Ensure the initial demonstration orders are preserved at the top
-        combined.sort((a, b) => {
-          const indexA = INITIAL_ORDERS.findIndex((init) => init.orderNo === a.orderNo);
-          const indexB = INITIAL_ORDERS.findIndex((init) => init.orderNo === b.orderNo);
-          if (indexA !== -1 && indexB !== -1) return indexA - indexB;
-          if (indexA !== -1) return -1;
-          if (indexB !== -1) return 1;
-          return 0;
-        });
-
-        return combined.map((o) => {
-          const items = (o.items || []).map((it) => ({
-            ...it,
-            productId: PRODUCT_MIGRATION_MAP[it.productId] || it.productId,
-          }));
-          const initialOrder = INITIAL_ORDERS.find((init) => init.orderNo === o.orderNo);
-          const paid = o.amountPaid !== undefined ? Number(o.amountPaid) : (initialOrder?.amountPaid || 0);
-          const bal = o.pendingBalance !== undefined ? Number(o.pendingBalance) : Math.max(0, Number(o.totalAmount || 0) - paid);
-          return {
-            ...o,
-            quotationNo: o.quotationNo || initialOrder?.quotationNo || null,
-            invoiceNo: o.invoiceNo || initialOrder?.invoiceNo || null,
-            amountPaid: paid,
-            pendingBalance: bal,
-            items,
-          };
-        });
+        if (Array.isArray(parsed)) return parsed;
       }
-      return INITIAL_ORDERS;
+      return [];
     } catch {
-      return INITIAL_ORDERS;
+      return [];
     }
   });
 
-  // Opportunities / Sales Pipeline (7 stages: New Lead, Quotation Sent, Negotiation, Quotation Finalized, Active Order, Closed Won, Closed Lost)
+  // Opportunities / Sales Pipeline
   const [opportunities, setOpportunities] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_opportunities`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
-      return INITIAL_OPPORTUNITIES;
+      return [];
     } catch {
-      return INITIAL_OPPORTUNITIES;
+      return [];
     }
   });
 
@@ -404,45 +271,23 @@ export function SalesProvider({ children }) {
   const [dispatches, setDispatches] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_dispatches`);
-      return saved ? JSON.parse(saved) : INITIAL_DISPATCHES;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_DISPATCHES;
+      return [];
     }
   });
 
   // Invoices
   const [invoices, setInvoices] = useState(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_invoices`) || localStorage.getItem(`${PREV_STORAGE_KEY}_invoices`);
+      const saved = localStorage.getItem(`${STORAGE_KEY}_invoices`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        return parsed.map((i) => {
-          const initialInv = INITIAL_INVOICES.find((init) => init.invoiceNo === i.invoiceNo);
-          return {
-            ...i,
-            quotationNo: i.quotationNo || initialInv?.quotationNo || null,
-            approvalStatus: i.approvalStatus || 'Approved',
-            approvedBy: i.approvedBy || 'Rajesh Singhania',
-            approvedRole: i.approvedRole || 'Accountant',
-            approvedAt: i.approvedAt || i.invoiceDate,
-          };
-        });
+        if (Array.isArray(parsed)) return parsed;
       }
-      return INITIAL_INVOICES.map((i) => ({
-        ...i,
-        approvalStatus: i.approvalStatus || 'Approved',
-        approvedBy: i.approvedBy || 'Rajesh Singhania',
-        approvedRole: i.approvedRole || 'Accountant',
-        approvedAt: i.approvedAt || i.invoiceDate,
-      }));
+      return [];
     } catch {
-      return INITIAL_INVOICES.map((i) => ({
-        ...i,
-        approvalStatus: i.approvalStatus || 'Approved',
-        approvedBy: i.approvedBy || 'Rajesh Singhania',
-        approvedRole: i.approvedRole || 'Accountant',
-        approvedAt: i.approvedAt || i.invoiceDate,
-      }));
+      return [];
     }
   });
 
@@ -460,9 +305,9 @@ export function SalesProvider({ children }) {
   const [payments, setPayments] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_payments`);
-      return saved ? JSON.parse(saved) : INITIAL_PAYMENTS;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_PAYMENTS;
+      return [];
     }
   });
 
@@ -470,9 +315,9 @@ export function SalesProvider({ children }) {
   const [returns, setReturns] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_returns`);
-      return saved ? JSON.parse(saved) : INITIAL_RETURNS;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_RETURNS;
+      return [];
     }
   });
 
@@ -480,9 +325,9 @@ export function SalesProvider({ children }) {
   const [expenses, setExpenses] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_expenses`);
-      return saved ? JSON.parse(saved) : INITIAL_EXPENSES;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_EXPENSES;
+      return [];
     }
   });
 
@@ -490,9 +335,9 @@ export function SalesProvider({ children }) {
   const [employeeBudgets, setEmployeeBudgets] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_employee_budgets`);
-      return saved ? JSON.parse(saved) : INITIAL_EMPLOYEE_BUDGETS;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_EMPLOYEE_BUDGETS;
+      return [];
     }
   });
 
@@ -508,9 +353,9 @@ export function SalesProvider({ children }) {
   const [followups, setFollowups] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_followups`);
-      return saved ? JSON.parse(saved) : INITIAL_FOLLOWUPS;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_FOLLOWUPS;
+      return [];
     }
   });
 
@@ -518,9 +363,9 @@ export function SalesProvider({ children }) {
   const [notifications, setNotifications] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_notifications`);
-      return saved ? JSON.parse(saved) : INITIAL_NOTIFICATIONS;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_NOTIFICATIONS;
+      return [];
     }
   });
 
@@ -530,11 +375,11 @@ export function SalesProvider({ children }) {
       const saved = localStorage.getItem(`${STORAGE_KEY}_marketing_leads`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
-      return INITIAL_MARKETING_LEADS;
+      return [];
     } catch {
-      return INITIAL_MARKETING_LEADS;
+      return [];
     }
   });
 
@@ -542,9 +387,9 @@ export function SalesProvider({ children }) {
   const [attendanceRecords, setAttendanceRecords] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_attendance`);
-      return saved ? JSON.parse(saved) : INITIAL_ATTENDANCE;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_ATTENDANCE;
+      return [];
     }
   });
 
@@ -558,90 +403,168 @@ export function SalesProvider({ children }) {
   });
 
   const [teamRoster, setTeamRoster] = useState(() => {
-    return mergeHrIntoRoster(TEAM_ROSTER).roster;
+    return mergeHrIntoRoster([]).roster;
   });
 
   const [workUpdates, setWorkUpdates] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_work_updates`);
-      return saved ? JSON.parse(saved) : INITIAL_WORK_UPDATES;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_WORK_UPDATES;
+      return [];
     }
   });
 
   const [leaveRequests, setLeaveRequests] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_leave_requests`);
-      return saved ? JSON.parse(saved) : INITIAL_LEAVES;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_LEAVES;
+      return [];
     }
   });
 
   const [targets, setTargets] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_targets`);
-      return saved ? JSON.parse(saved) : INITIAL_TARGETS;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_TARGETS;
+      return [];
     }
   });
 
-  // Regional and Distributor Organization (Section 2)
+  // Regional and Distributor Organization
   const [regions, setRegions] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_regions`);
-      return saved ? JSON.parse(saved) : INITIAL_REGIONS;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return INITIAL_REGIONS;
+      return [];
     }
   });
 
-  // Regional Task Scheduling & Customer Visits (Section 3)
+  // Regional Task Scheduling & Customer Visits
   const [activities, setActivities] = useState(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY}_activities`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= INITIAL_ACTIVITIES.length) {
-          return parsed;
-        }
+        if (Array.isArray(parsed)) return parsed;
       }
-      return INITIAL_ACTIVITIES;
+      return [];
     } catch {
-      return INITIAL_ACTIVITIES;
+      return [];
     }
   });
 
-  // Centralized Company Configuration & Terms (Sections 6 & 7)
-  const [companyConfig, setCompanyConfig] = useState(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_company_config`);
-      return saved ? JSON.parse(saved) : DEFAULT_COMPANY_CONFIG;
-    } catch {
-      return DEFAULT_COMPANY_CONFIG;
-    }
-  });
+  // Centralized Company Configuration & Terms (Hydrated from Organization Company Profile)
+  const [companyConfig, setCompanyConfig] = useState(DEFAULT_COMPANY_CONFIG);
 
-  // Profile and Session State
-  const [userProfile, setUserProfile] = useState(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_profile`);
-      return saved ? JSON.parse(saved) : DEFAULT_PROFILE;
-    } catch {
-      return DEFAULT_PROFILE;
-    }
-  });
+  // Profile and Session State (Hydrated from authenticated ERP user)
+  const [userProfile, setUserProfile] = useState(EMPTY_SALES_PROFILE);
 
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_auth`);
-      return saved !== null ? JSON.parse(saved) : true;
-    } catch {
-      return true;
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  // Synchronize authenticated ERP user, team roster, and company profile from global store
+  useEffect(() => {
+    if (storeUser?.id) {
+      setIsAuthenticated(true);
+      setUserProfile({
+        fullName: storeUser.name || '',
+        employeeId: storeUser.employeeId || storeUser.id,
+        email: storeUser.email || '',
+        phone: storeUser.phone || '',
+        jobTitle: storeUser.designation || 'Sales Member',
+        department: storeUser.department || 'Commercial Sales',
+        reportingManager: '',
+        officeLocation: '',
+        role: storeUser.salesSubRole || storeUser.role || 'sales_rep',
+        level:
+          storeUser.salesSubRole === 'sales_manager' || storeUser.role === 'admin'
+            ? 1
+            : storeUser.salesSubRole === 'sales_coordinator'
+            ? 2
+            : storeUser.salesSubRole === 'junior_sales'
+            ? 4
+            : 3,
+        regionId: storeUser.assignedRegionId || 'all',
+        territoryId: storeUser.assignedRegionId || '',
+        territoryName: '',
+        avatarUrl: storeUser.avatar || '',
+        bio: '',
+      });
+    } else {
+      setIsAuthenticated(false);
+      setUserProfile(EMPTY_SALES_PROFILE);
     }
-  });
+  }, [storeUser]);
+
+  useEffect(() => {
+    const primary = storeProfiles?.find((p) => p.isDefault) || storeProfiles?.[0];
+    if (primary || storeOrg?.name) {
+      const bank = primary?.bankAccounts?.[0];
+      const fullAddress = primary
+        ? [primary.addressLine1, primary.addressLine2, primary.city, primary.state, primary.pincode]
+            .filter(Boolean)
+            .join(', ')
+        : '';
+      setCompanyConfig({
+        ...DEFAULT_COMPANY_CONFIG,
+        name: primary?.legalName || primary?.tradeName || storeOrg?.name || '',
+        brandName: primary?.tradeName || storeOrg?.name || '',
+        logoUrl: primary?.logoUrl || '',
+        registeredAddress: fullAddress,
+        phone: primary?.phone || '',
+        email: primary?.email || '',
+        website: primary?.website || '',
+        gstin: primary?.gstin || '',
+        pan: primary?.pan || '',
+        cin: primary?.cin || '',
+        bankDetails: {
+          ...DEFAULT_COMPANY_CONFIG.bankDetails,
+          accountHolderName: bank?.accountHolderName || primary?.legalName || storeOrg?.name || '',
+          bankName: bank?.bankName || '',
+          branch: bank?.branchName || '',
+          accountNumber: bank?.accountNumber || '',
+          ifscCode: bank?.ifscCode || '',
+          upiId: bank?.upiId || '',
+        },
+        authorizedSignatory: {
+          ...DEFAULT_COMPANY_CONFIG.authorizedSignatory,
+          name: storeUser?.name || '',
+          designation: storeUser?.designation || '',
+          employeeId: storeUser?.employeeId || '',
+          email: storeUser?.email || '',
+          phone: storeUser?.phone || '',
+        },
+      });
+    }
+  }, [storeProfiles, storeOrg, storeUser]);
+
+  useEffect(() => {
+    const baseSalesUsers = (storeUsers || [])
+      .filter((u) => u.role === 'sales')
+      .map((u) => ({
+        employeeId: u.employeeId || u.id,
+        fullName: u.name,
+        jobTitle: u.designation || 'Sales Representative',
+        department: u.department || 'Commercial Sales',
+        role: u.salesSubRole || 'sales_rep',
+        level:
+          u.salesSubRole === 'sales_manager'
+            ? 1
+            : u.salesSubRole === 'sales_coordinator'
+            ? 2
+            : u.salesSubRole === 'junior_sales'
+            ? 4
+            : 3,
+        email: u.email,
+        phone: u.phone || '',
+        regionId: u.assignedRegionId || 'all',
+        isActive: u.status !== 'inactive',
+      }));
+    setTeamRoster(mergeHrIntoRoster(baseSalesUsers).roster);
+  }, [storeUsers]);
 
   // Enterprise Audit Logs (Tracks customer downloads, quote actions, permission changes)
   const [auditLogs, setAuditLogs] = useState(() => {
@@ -653,11 +576,10 @@ export function SalesProvider({ children }) {
     }
   });
 
-  // Configured Company Email Sender Account & Integration Status
   const [emailConfig, setEmailConfig] = useState(() => ({
-    fromName: 'ApexERP Commercial Sales',
-    fromEmail: 'quotations@apexerpsolutions.demo',
-    replyTo: 'sales.operations@apexerpsolutions.demo',
+    fromName: storeOrg?.name || 'Commercial Sales',
+    fromEmail: storeUser?.email || '',
+    replyTo: storeUser?.email || '',
     smtpHost: import.meta.env?.VITE_SMTP_HOST || '',
     smtpPort: import.meta.env?.VITE_SMTP_PORT || '587',
     apiEndpoint: import.meta.env?.VITE_EMAIL_API_ENDPOINT || '',
@@ -831,84 +753,6 @@ export function SalesProvider({ children }) {
 
   const setUserRole = (role) => {
     setUserRoleState(role);
-    if (role === 'finance') {
-      setUserProfile((prev) => ({
-        ...prev,
-        fullName: 'Rajesh Singhania',
-        employeeId: 'APX-EMP-1008',
-        email: 'rajesh.singhania@apexerpsolutions.demo',
-        phone: '+91 98220 33445',
-        jobTitle: 'Head of Finance & Accounts',
-        role: 'Finance Officer',
-        level: 1,
-        department: 'Finance & Treasury',
-      }));
-    } else if (role === 'sales_manager' || role === 'admin') {
-      setUserProfile((prev) => ({
-        ...prev,
-        fullName: 'Ananya Roy',
-        employeeId: 'APX-EMP-1002',
-        email: 'ananya.roy@apexerpsolutions.demo',
-        phone: '+91 98190 11223',
-        jobTitle: 'Head of Commercial Sales / Sales Manager',
-        role: 'Sales Manager',
-        level: 1,
-        department: 'Commercial Sales & Distribution',
-        reportingManager: 'Managing Director / Board',
-        officeLocation: 'Apex Corporate HQ (Pune & Multi-Region)',
-        regionId: 'ALL',
-      }));
-    } else if (role === 'sales_coordinator') {
-      setUserProfile((prev) => ({
-        ...prev,
-        fullName: 'Sneha Patil',
-        employeeId: 'APX-EMP-3044',
-        email: 'sneha.patil@apexerpsolutions.demo',
-        phone: '+91 98211 55677',
-        jobTitle: 'Regional Sales Coordinator (Hyderabad & Deccan)',
-        role: 'Sales Coordinator',
-        level: 2,
-        department: 'Regional Sales Operations',
-        reportingManager: 'Ananya Roy (Sales Manager)',
-        officeLocation: 'Hyderabad Regional Hub (Hitec City)',
-        regionId: 'REG-HYD',
-      }));
-    } else if (role === 'junior_sales') {
-      setUserProfile((prev) => ({
-        ...prev,
-        fullName: 'Aditya Joshi',
-        employeeId: 'APX-EMP-5011',
-        email: 'aditya.joshi@apexerpsolutions.demo',
-        phone: '+91 98760 12345',
-        jobTitle: 'Junior Sales Associate',
-        role: 'Junior Sales Employee',
-        level: 4,
-        department: 'Field Sales & Lead Generation',
-        reportingManager: 'Sneha Patil (Sales Coordinator)',
-        officeLocation: 'Hyderabad Regional Hub',
-        regionId: 'REG-HYD',
-        territoryId: 'TERR-HYD-C',
-        territoryName: 'Distributor Territory C (ECIL, Kapra, Sainikpuri, Neredmet)',
-      }));
-    } else {
-      // Default: sales_rep
-      setUserProfile((prev) => ({
-        ...prev,
-        fullName: 'Vikram Mehta',
-        employeeId: 'APX-EMP-4091',
-        email: 'vikram.mehta@apexerpsolutions.demo',
-        phone: '+91 98200 45678',
-        jobTitle: 'Senior Sales Representative',
-        role: 'Sales Representative',
-        level: 3,
-        department: 'Field Sales & Customer Accounts',
-        reportingManager: 'Ananya Roy (Sales Manager) / Sneha Patil (Sales Coordinator)',
-        officeLocation: 'Hyderabad Regional Hub (Hitec City)',
-        regionId: 'REG-HYD',
-        territoryId: 'TERR-HYD-A',
-        territoryName: 'Distributor Territory A (Kukatpally, Jubilee Hills, Banjara Hills)',
-      }));
-    }
   };
 
   const permissions = useMemo(() => {
@@ -1037,31 +881,31 @@ export function SalesProvider({ children }) {
     }
   };
 
-  // Reset to initial demo data
+  // Reset cached Sales workspace state and refresh from live database
   const resetDemoData = () => {
-    setProducts(INITIAL_PRODUCTS);
-    setCustomers(INITIAL_CUSTOMERS);
-    setQuotations(INITIAL_QUOTATIONS);
-    setOrders(INITIAL_ORDERS);
-    setDispatches(INITIAL_DISPATCHES);
-    setInvoices(INITIAL_INVOICES);
-    setPayments(INITIAL_PAYMENTS);
-    setReturns(INITIAL_RETURNS);
-    setExpenses(INITIAL_EXPENSES);
-    setFollowups(INITIAL_FOLLOWUPS);
-    setNotifications(INITIAL_NOTIFICATIONS);
-    setAttendanceRecords(INITIAL_ATTENDANCE);
+    setProducts([]);
+    setCustomers([]);
+    setQuotations([]);
+    setOrders([]);
+    setDispatches([]);
+    setInvoices([]);
+    setPayments([]);
+    setReturns([]);
+    setExpenses([]);
+    setFollowups([]);
+    setNotifications([]);
+    setAttendanceRecords([]);
     setAttendancePolicy(COMPANY_ATTENDANCE_POLICY);
-    setWorkUpdates(INITIAL_WORK_UPDATES);
-    setLeaveRequests(INITIAL_LEAVES);
-    setTargets(INITIAL_TARGETS);
-    setOpportunities(INITIAL_OPPORTUNITIES);
-    setRegions(INITIAL_REGIONS);
-    setActivities(INITIAL_ACTIVITIES);
+    setWorkUpdates([]);
+    setLeaveRequests([]);
+    setTargets([]);
+    setOpportunities([]);
+    setRegions([]);
+    setActivities([]);
     setCompanyConfig(DEFAULT_COMPANY_CONFIG);
-    setMarketingLeads(INITIAL_MARKETING_LEADS);
-    setUserProfile(DEFAULT_PROFILE);
-    setIsAuthenticated(true);
+    setMarketingLeads([]);
+    setUserProfile(EMPTY_SALES_PROFILE);
+    void refreshSalesLeads();
     // Only this module's storage bucket may be reset — never blanket-clear
     // localStorage, which erases Marketing, HR, Finance and ERP-store data.
     try {
@@ -1425,11 +1269,13 @@ export function SalesProvider({ children }) {
       const assignedName =
         options.assignedEmployeeName ||
         lead.assignedEmployeeName ||
-        (userRole === 'sales_rep' ? userProfile.fullName : 'Vikram Mehta');
+        userProfile.fullName ||
+        'Unassigned';
       const assignedId =
         options.assignedEmployeeId ||
         lead.assignedEmployeeId ||
-        (userRole === 'sales_rep' ? userProfile.employeeId : 'APX-EMP-4091');
+        userProfile.employeeId ||
+        '';
 
       const createdCustomer = addCustomer({
         name: lead.companyName || lead.customerName,
@@ -2288,8 +2134,8 @@ export function SalesProvider({ children }) {
     if (status === 'Pending Approval') {
       const recipientNotice =
         userRole === 'sales_coordinator'
-          ? 'Awaiting required approval from Sales Manager (Ananya Roy).'
-          : 'Awaiting approval from Sales Coordinator (Sneha Patil) or Sales Manager (Ananya Roy).';
+          ? 'Awaiting required approval from Sales Manager.'
+          : 'Awaiting approval from Sales Coordinator or Sales Manager.';
 
       addNotification({
         type: 'warning',
@@ -3639,8 +3485,8 @@ export function SalesProvider({ children }) {
     const handoffRecord = {
       status: 'Assigned',
       assignedAt: new Date().toISOString(),
-      assignedByName: userProfile?.fullName || 'Vikram Mehta',
-      assignedByEmployeeId: userProfile?.employeeId || 'APX-EMP-4091',
+      assignedByName: userProfile?.fullName || 'Sales Team',
+      assignedByEmployeeId: userProfile?.employeeId || '',
       assignedByRole: userProfile?.jobTitle || (userRole === 'sales_manager' ? 'Sales Manager' : userRole === 'sales_coordinator' ? 'Sales Coordinator' : 'Sales Representative'),
       serviceRequirement: handoffData.serviceRequirement || 'Installation & Commissioning Required',
       serviceCompletionStatus: 'Pending Service Execution',
@@ -3725,8 +3571,8 @@ export function SalesProvider({ children }) {
       value: Number(oppData.value || 0),
       expectedCloseDate: oppData.expectedCloseDate || today,
       createdAt: today,
-      assignedSalesperson: oppData.assignedSalesperson || userProfile?.fullName || 'Vikram Mehta',
-      assignedEmployeeId: oppData.assignedEmployeeId || userProfile?.employeeId || 'APX-EMP-4091',
+      assignedSalesperson: oppData.assignedSalesperson || userProfile?.fullName || 'Unassigned',
+      assignedEmployeeId: oppData.assignedEmployeeId || userProfile?.employeeId || '',
       lastActivity: oppData.lastActivity || 'Opportunity created',
       nextFollowUpDate: oppData.nextFollowUpDate || today,
       nextFollowUpNote: oppData.nextFollowUpNote || '',
@@ -3734,7 +3580,7 @@ export function SalesProvider({ children }) {
         {
           stage: oppData.stage || 'New Lead',
           changedAt: new Date().toISOString(),
-          changedBy: userProfile?.fullName || 'Vikram Mehta',
+          changedBy: userProfile?.fullName || 'Sales Representative',
           role: userProfile?.jobTitle || (userRole === 'sales_manager' ? 'Sales Manager' : userRole === 'sales_coordinator' ? 'Sales Coordinator' : 'Sales Representative'),
           notes: 'Opportunity initiated',
         },
@@ -3790,7 +3636,7 @@ export function SalesProvider({ children }) {
     const historyEntry = {
       stage: newStage,
       changedAt: new Date().toISOString(),
-      changedBy: userProfile?.fullName || 'Vikram Mehta',
+      changedBy: userProfile?.fullName || 'Sales Representative',
       role: userProfile?.jobTitle || (userRole === 'sales_manager' ? 'Sales Manager' : userRole === 'sales_coordinator' ? 'Sales Coordinator' : 'Sales Representative'),
       notes: meta.notes || (newStage === 'Closed Lost' ? `Loss Reason: ${meta.lossReason}` : `Stage updated to ${newStage}`),
     };
@@ -4383,13 +4229,12 @@ export function SalesProvider({ children }) {
     // Role check: Must be Accountant or Account Manager (Finance)
     const currentRole = approverData.role || userRole;
     const currentTitle = approverData.jobTitle || userProfile?.jobTitle || '';
-    const approverName = approverData.name || userProfile?.fullName || 'Rajesh Singhania';
+    const approverName = approverData.name || userProfile?.fullName || 'Finance Officer';
 
     const isAccountant =
       currentRole === 'accountant' ||
       currentRole === 'finance' ||
-      currentTitle.toLowerCase().includes('accountant') ||
-      approverName.toLowerCase().includes('singhania');
+      currentTitle.toLowerCase().includes('accountant');
 
     const isAccountManager =
       currentRole === 'account_manager' ||
@@ -4595,8 +4440,8 @@ export function SalesProvider({ children }) {
   // -------------------------------------------------------------
   const addExpense = (expenseData) => {
     const expId = generateReference('EXP');
-    const empId = expenseData.employeeId || userProfile.employeeId || 'APX-EMP-4091';
-    const empName = expenseData.employeeName || userProfile.fullName || 'Vikram Mehta';
+    const empId = expenseData.employeeId || userProfile.employeeId || '';
+    const empName = expenseData.employeeName || userProfile.fullName || 'Sales Member';
     const amtNum = Number(expenseData.amount || 0);
 
     // Check employee budget
@@ -4716,7 +4561,7 @@ export function SalesProvider({ children }) {
     const newFollowup = {
       ...followupData,
       id,
-      owner: userProfile.fullName || 'Vikram Mehta',
+      owner: userProfile.fullName || 'Sales Member',
       status: 'Scheduled',
     };
     setFollowups((prev) => [newFollowup, ...prev]);
@@ -5500,8 +5345,6 @@ export function SalesProvider({ children }) {
         updateDispatchStatus,
 
         // Invoicing & Payment Actions
-        invoices,
-        payments,
         paymentReminders,
         addInvoice,
         approveInvoice,

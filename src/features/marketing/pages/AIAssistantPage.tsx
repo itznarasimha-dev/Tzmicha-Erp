@@ -74,7 +74,7 @@ import {
 } from '../utils/analytics'
 import { downloadCsv } from '../utils/csv'
 import { daysUntil, formatRelative } from '../utils/dates'
-import { initialAssistantMessage } from '../data/marketing/dashboard'
+import { INITIAL_ASSISTANT_MESSAGE } from '../utils/marketingHelpers'
 import {
   formatDate,
   formatINR,
@@ -1091,7 +1091,7 @@ function AssistantOverview() {
     timerRef.current = null
     setBusy(false)
     update('aiHistory', () => [
-      { ...initialAssistantMessage, at: new Date().toISOString() },
+      { ...INITIAL_ASSISTANT_MESSAGE, at: new Date().toISOString() },
     ])
     pushToast({
       title: 'Demo conversation reset',

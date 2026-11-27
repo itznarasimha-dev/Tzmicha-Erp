@@ -59,7 +59,7 @@ import {
   ScoreRow,
   TabIntro,
 } from '../components/marketing/ModuleKit'
-import { campaignName } from '../data/marketing'
+import { campaignName } from '../utils/marketingHelpers'
 import { downloadCsv } from '../utils/csv'
 import { dateOnlyFromNow } from '../utils/dates'
 import { formatDate, formatINR, formatINRCompact, formatNumber, formatPercent, uid } from '../utils/format'

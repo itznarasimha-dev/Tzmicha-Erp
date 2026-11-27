@@ -52,53 +52,10 @@ import {
   UserCheck,
 } from 'lucide-react';
 
-const SUB_ROLES = [
-  {
-    id: 'sales_manager',
-    userId: 'usr-sales-mgr',
-    level: 'Level 1',
-    title: 'Sales Manager',
-    person: 'Ananya Roy',
-    badge: 'Company-wide Authority',
-    badgeClass: 'bg-purple-100 text-purple-800 border-purple-200',
-    desc: 'Full team data • Quote final approver • Multi-region oversight • All returns & leaves',
-  },
-  {
-    id: 'sales_coordinator',
-    userId: 'usr-sales-coord',
-    level: 'Level 2',
-    title: 'Sales Coordinator',
-    person: 'Sneha Patil',
-    badge: 'Regional Operations',
-    badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
-    desc: 'Hyderabad & Deccan region • Assign visits & tasks • Quote approver for Reps & Juniors',
-  },
-  {
-    id: 'sales_rep',
-    userId: 'usr-sales-01',
-    level: 'Level 3',
-    title: 'Senior Sales Executive',
-    person: 'Vikram Mehta',
-    badge: 'Direct Field Accounts',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    desc: 'Assigned customer accounts • Orders & Dispatches • Self-discount limit 12% • Field visits',
-  },
-  {
-    id: 'junior_sales',
-    userId: 'usr-sales-jr',
-    level: 'Level 4',
-    title: 'Junior Sales Executive',
-    person: 'Aditya Joshi',
-    badge: 'Entry Field Associate',
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
-    desc: 'Lead generation & assigned accounts • Quotes require supervisor approval • Self-discount 8%',
-  },
-];
-
 const SalesPortalInner: React.FC = () => {
   const sales = (useSales as any)();
   const { userRole, setUserRole, userProfile, activePage, navigateTo } = sales;
-  const { currentUser, switchUser } = useErpStore();
+  const { currentUser } = useErpStore();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -139,15 +96,6 @@ const SalesPortalInner: React.FC = () => {
       }
     }
   }, [location.pathname]);
-
-  const handleSubRoleSwitch = (subRoleId: string, userId: string) => {
-    setUserRole(subRoleId);
-    if (userId) {
-      switchUser(userId);
-    }
-  };
-
-  const activeSubRoleInfo = SUB_ROLES.find((r) => r.id === userRole) || SUB_ROLES[2];
 
   return (
     <div className="sales-portal-workspace w-full max-w-[1600px] mx-auto pb-16 font-sans">

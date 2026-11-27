@@ -16,13 +16,16 @@ export interface AuthContext {
   role: string
   roleName: string
   roleTier: number
+  subRole?: string | null
+  sessionId?: string | null
   isAdmin: boolean
   permissions: Set<string>
   hrEmployeeId: string | null
   warehouseId: string | null
-  regionId: string | null
+  regionId?: string | null
   org: {
     id: string
+    teamId?: string
     name: string
     legalName: string | null
     currency: string
@@ -40,6 +43,8 @@ interface IdentityRow {
   role_code: string
   role_tier: number
   role_name: string
+  sub_role?: string | null
+  team_id?: string | null
   org_name: string
   org_legal_name: string | null
   org_currency: string
@@ -131,10 +136,12 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
         u.employee_code,
         u.status,
         u.warehouse_id,
-        u.assigned_region_id as region_id,
+        u.region_id,
+        u.sub_role,
         r.code  as role_code,
         r.tier  as role_tier,
         r.name  as role_name,
+        o.team_id as team_id,
         o.name  as org_name,
         o.legal_name as org_legal_name,
         o.currency as org_currency,
@@ -153,7 +160,7 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
        join erp.organizations o on o.id = u.org_id
        left join erp.hr_employees e
               on e.user_id = u.id and e.deleted_at is null
-      where u.auth_user_id = $1
+      where (u.auth_user_id = $1 or u.id = $1)
       limit 1`,
     [authUserId],
   )
@@ -193,6 +200,7 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
     role: row.role_code,
     roleName: row.role_name,
     roleTier: row.role_tier,
+    subRole: row.sub_role ?? null,
     isAdmin: ADMIN_ROLES.has(row.role_code),
     permissions: new Set(row.permissions ?? []),
     hrEmployeeId: row.hr_employee_id,
@@ -200,6 +208,7 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
     regionId: row.region_id ?? null,
     org: {
       id: row.org_id,
+      teamId: row.team_id ?? undefined,
       name: row.org_name,
       legalName: row.org_legal_name,
       currency: row.org_currency,
@@ -219,7 +228,20 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   const authUserId = typeof payload.sub === 'string' ? payload.sub : null
   if (!authUserId) throw AppError.unauthorized('Access token is missing a subject')
 
-  req.auth = await loadIdentity(authUserId)
+  const sessionId = typeof payload.sid === 'string' ? payload.sid : null
+  if (sessionId) {
+    const sessRows = await queryAsOwner<{ revoked_at: Date | null; expires_at: Date }>(
+      `select revoked_at, expires_at from erp.user_sessions where id = $1 limit 1`,
+      [sessionId],
+    )
+    const sess = sessRows[0]
+    if (!sess || sess.revoked_at || new Date(sess.expires_at) < new Date()) {
+      throw AppError.unauthorized('Session expired or revoked. Please sign in again.')
+    }
+  }
+
+  const context = await loadIdentity(authUserId)
+  req.auth = sessionId ? { ...context, sessionId } : context
   await enforceApiQuota(req, _res, next)
 }
 

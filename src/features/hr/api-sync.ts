@@ -32,7 +32,7 @@ import type {
   PerformanceReview,
   SettingsData,
 } from './types'
-import { createDemoDatabase } from './data/demo'
+import { createEmptyHrDatabase } from './data/defaults'
 import * as api from '@/lib/api/hr'
 
 const EMPTY: [] = []
@@ -490,7 +490,7 @@ export interface HrSyncResult {
  * `errors` so the UI can show a permission state instead of demo data.
  */
 export async function fetchHrDatabase(options: HrSyncOptions = {}): Promise<HrSyncResult> {
-  const base = createDemoDatabase()
+  const base = createEmptyHrDatabase()
   const errors: Record<string, string> = {}
 
   const record = (key: string, reason: unknown) => {

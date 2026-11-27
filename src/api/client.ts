@@ -1,4 +1,4 @@
-import { getAccessToken, setAccessToken } from '../lib/api/client';
+import { getAccessToken, getApiBaseUrl, setAccessToken } from '../lib/api/client';
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -49,10 +49,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`/api${path.startsWith('/') ? path : `/${path}`}`, {
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    response = await fetch(`${getApiBaseUrl()}${normalizedPath}`, {
       ...init,
       headers,
-      credentials: 'include',
+      credentials: 'omit',
     });
   } catch (err) {
     throw new ApiError(

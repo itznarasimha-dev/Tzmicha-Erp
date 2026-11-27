@@ -5,7 +5,6 @@ import {
   BarChart3,
   CheckCircle2,
   ClipboardCheck,
-  Copy,
   Eye,
   EyeOff,
   Fingerprint,
@@ -14,7 +13,6 @@ import {
   Mail,
   Moon,
   ShieldCheck,
-  Sparkles,
   Sun,
   Target,
   Wand2,
@@ -22,7 +20,6 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useToast } from '../context/ToastContext'
-import { DEMO_CREDENTIALS } from '../config/demo'
 import { getFirstVisibleModulePath } from '../config/navigation'
 import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Form'
@@ -51,17 +48,9 @@ export function LoginPage() {
   const [forgotOpen, setForgotOpen] = useState(false)
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotSent, setForgotSent] = useState(false)
-  const [copied, setCopied] = useState<string | null>(null)
 
   const redirectTo =
     (location.state as { from?: string } | null)?.from ?? getFirstVisibleModulePath()
-
-  useEffect(() => {
-    if (copied) {
-      const timer = window.setTimeout(() => setCopied(null), 1600)
-      return () => window.clearTimeout(timer)
-    }
-  }, [copied])
 
   if (isAuthenticated) {
     return <Navigate to={redirectTo} replace />
@@ -69,9 +58,8 @@ export function LoginPage() {
 
   const validate = (): boolean => {
     const next: FormErrors = {}
-    if (!identifier.trim()) next.identifier = 'Enter your demo email or employee ID.'
-    if (!password) next.password = 'Enter the demo password.'
-    else if (password.length < 6) next.password = 'The demo password is at least 6 characters.'
+    if (!identifier.trim()) next.identifier = 'Enter your corporate email address.'
+    if (!password) next.password = 'Enter your password.'
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -82,36 +70,15 @@ export function LoginPage() {
     if (!validate()) return
     const result = await signIn(identifier, password, remember)
     if (!result.ok) {
-      setFormError(result.error ?? 'The demo sign-in could not be completed.')
+      setFormError(result.error ?? 'Sign-in failed. Please verify your credentials.')
       return
     }
     pushToast({
-      title: 'Demo workspace opened',
-      description: 'Signed in with the local demonstration session — no real employee was authenticated.',
+      title: 'Signed in',
+      description: 'Authenticated with organization workspace.',
       tone: 'success',
     })
     navigate(redirectTo, { replace: true })
-  }
-
-  const fillDemoCredentials = () => {
-    setIdentifier(DEMO_CREDENTIALS.email)
-    setPassword(DEMO_CREDENTIALS.password)
-    setErrors({})
-    setFormError('')
-  }
-
-  const copyValue = async (label: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(label)
-      pushToast({ title: `${label} copied`, tone: 'success' })
-    } catch {
-      pushToast({
-        title: 'Copy unavailable',
-        description: 'Your browser blocked clipboard access. Select the value manually.',
-        tone: 'warning',
-      })
-    }
   }
 
   const submitForgot = (event: FormEvent<HTMLFormElement>) => {
@@ -319,63 +286,9 @@ export function LoginPage() {
               className="login-submit"
               icon={isSigningIn ? undefined : <ArrowRight size={16} />}
             >
-              {isSigningIn ? 'Opening demo workspace…' : 'Sign in to portal'}
+              {isSigningIn ? 'Signing in…' : 'Sign in to portal'}
             </Button>
           </form>
-
-          <div className="demo-access">
-            <div className="demo-access__head">
-              <span className="demo-access__title">
-                <Sparkles size={12} />
-                Demo access
-              </span>
-              <span className="demo-access__mode">Development only</span>
-            </div>
-            <div className="demo-access__body">
-              <div className="demo-credential">
-                <span className="demo-credential__label">Email</span>
-                <span className="row-4" style={{ minWidth: 0 }}>
-                  <span className="demo-credential__value truncate">{DEMO_CREDENTIALS.email}</span>
-                  <button
-                    type="button"
-                    className="demo-credential__copy"
-                    onClick={() => copyValue('Email', DEMO_CREDENTIALS.email)}
-                    aria-label="Copy demo email"
-                  >
-                    {copied === 'Email' ? <CheckCircle2 size={11} /> : <Copy size={11} />}
-                  </button>
-                </span>
-              </div>
-              <div className="demo-credential">
-                <span className="demo-credential__label">Employee ID</span>
-                <span className="demo-credential__value">{DEMO_CREDENTIALS.employeeId}</span>
-              </div>
-              <div className="demo-credential">
-                <span className="demo-credential__label">Password</span>
-                <span className="row-4">
-                  <span className="demo-credential__value">{DEMO_CREDENTIALS.password}</span>
-                  <button
-                    type="button"
-                    className="demo-credential__copy"
-                    onClick={() => copyValue('Password', DEMO_CREDENTIALS.password)}
-                    aria-label="Copy demo password"
-                  >
-                    {copied === 'Password' ? <CheckCircle2 size={11} /> : <Copy size={11} />}
-                  </button>
-                </span>
-              </div>
-              <Button variant="soft" size="sm" className="demo-fill-btn" onClick={fillDemoCredentials}>
-                Fill demo credentials
-              </Button>
-            </div>
-            <div className="demo-access__foot">
-              <Info size={11} />
-              <span>
-                These are public demonstration credentials, not a real employee account. No
-                authentication service, backend or company directory is connected.
-              </span>
-            </div>
-          </div>
 
           <p className="login-terms">
             <strong>Demo mode.</strong> Marketing records stay in this browser. Clearing site data or

@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { buildHRSeed, currentTimeValue, isoToday } from '../data/hr'
+import { buildEmptyHrState, currentTimeValue, isoToday } from '../utils/marketingHelpers'
 import { useDemoRole } from './DemoRoleContext'
 import { useToast } from './ToastContext'
 import { uid } from '../utils/format'
@@ -91,7 +91,7 @@ interface HRDataContextValue extends HRDataState {
 const HRDataContext = createContext<HRDataContextValue | null>(null)
 
 function hydrate(): HRDataState {
-  const seed = buildHRSeed()
+  const seed = buildEmptyHrState()
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return seed
@@ -186,7 +186,7 @@ export function HRDataProvider({ children }: { children: ReactNode }) {
   )
 
   const resetHR = useCallback(() => {
-    setState(buildHRSeed())
+    setState(buildEmptyHrState())
   }, [])
 
   /* ------------------------------ Employees ------------------------------ */

@@ -55,9 +55,7 @@ import {
 } from '../components/charts/ChartKit'
 import { useDemoData } from '../context/DemoDataContext'
 import { useMarketingDashboard } from '../useMarketingData'
-import { aiRecommendations, priorities } from '../data/marketing/dashboard'
-import { DEMO_WORKFLOW, type WorkflowStage } from '../data/marketing/workflow'
-import { demoEmployee } from '../data/marketing/plans'
+import { DEFAULT_WORKFLOW_STAGES, type WorkflowStage } from '../utils/marketingHelpers'
 import { RoleDashboardOverview } from '../components/workflow/RoleDashboardOverview'
 import {
   campaignRoi,
@@ -128,7 +126,10 @@ export function MarketingDashboard() {
   const apiSummary = useApi ? dashboard.data?.summary : null
 
   const months = useMemo(() => recentMonths(6), [])
-  const monthlyLeadTarget = demoEmployee.targets.monthlyLeads
+  const monthlyLeadTarget = useMemo(() => {
+    const planTargets = (data.monthlyPlans || []).reduce((s, p) => s + (p.expectedLeads || p.monthlyTarget || 0), 0)
+    return planTargets > 0 ? planTargets : 0
+  }, [data.monthlyPlans])
 
   const totals = useMemo(() => {
     const budget = data.campaigns.reduce((sum, campaign) => sum + campaign.budget, 0)
@@ -422,7 +423,7 @@ export function MarketingDashboard() {
       },
     }
 
-    return DEMO_WORKFLOW.map((stage) => ({
+    return DEFAULT_WORKFLOW_STAGES.map((stage) => ({
       ...stage,
       ...(stageData[stage.id] ?? {}),
     }))
@@ -494,6 +495,73 @@ export function MarketingDashboard() {
       .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
       .slice(0, 6)
   }, [data])
+
+  const priorities = useMemo(
+    () => [
+      ...dueFollowUps.map((lead) => ({
+        id: `pri-fu-${lead.id}`,
+        title: `Follow up: ${lead.name}${lead.company ? ` (${lead.company})` : ''}`,
+        meta: `${lead.source} · ${lead.status}`,
+        due: followUpLabel(lead.nextFollowUp),
+        priority: 'High' as const,
+        href: '/marketing/leads/lead-tracking',
+      })),
+      ...pendingApprovals.map((app) => ({
+        id: `pri-app-${app.id}`,
+        title: app.title || 'Pending approval',
+        meta: app.type || 'Approval',
+        due: 'Pending',
+        priority: 'Medium' as const,
+        href: '/marketing/approvals/pending-approvals',
+      })),
+    ],
+    [dueFollowUps, pendingApprovals],
+  )
+
+  const aiRecommendations = useMemo(
+    () => [
+      ...(dueFollowUps.length > 0
+        ? [
+            {
+              id: 'rec-followups',
+              impact: 'Follow-ups',
+              title: `${dueFollowUps.length} lead follow-ups due`,
+              body: 'Prioritize timely outreach to maintain conversion velocity.',
+              action: 'Review leads',
+              href: '/marketing/leads/lead-tracking',
+              tone: 'indigo' as const,
+            },
+          ]
+        : []),
+      ...(pendingApprovals.length > 0
+        ? [
+            {
+              id: 'rec-approvals',
+              impact: 'Governance',
+              title: `${pendingApprovals.length} approvals awaiting review`,
+              body: 'Clear pending campaign or budget approvals to unblock execution.',
+              action: 'Open approvals',
+              href: '/marketing/approvals/pending-approvals',
+              tone: 'amber' as const,
+            },
+          ]
+        : []),
+      ...(totals.active > 0
+        ? [
+            {
+              id: 'rec-campaigns',
+              impact: 'Performance',
+              title: `${totals.active} active campaigns running`,
+              body: `Current blended ROI stands at ${totals.roi !== null ? formatPercent(totals.roi) : '0%'}.`,
+              action: 'Inspect ROI',
+              href: '/marketing/leads/roi-analysis',
+              tone: 'teal' as const,
+            },
+          ]
+        : []),
+    ],
+    [dueFollowUps.length, pendingApprovals.length, totals.active, totals.roi],
+  )
 
   const togglePriority = (id: string) => {
     setCompletedPriorities((currentSet) => {
@@ -1094,11 +1162,13 @@ export function MarketingDashboard() {
         <div className="dashboard-grid dashboard-grid--three">
           <SectionCard
             title="Today's priorities"
-            subtitle="Tick items off locally — changes are not saved to a server."
+            subtitle="Live follow-ups and pending approvals requiring action."
             actions={<span className="text-xs faint">{completedPriorities.size}/{priorities.length}</span>}
           >
             <div className="task-list">
-              {priorities.map((item) => {
+              {priorities.length === 0 ? (
+                <p className="text-sm faint">No urgent follow-ups or approvals pending today.</p>
+              ) : priorities.map((item) => {
                 const done = completedPriorities.has(item.id)
                 return (
                   <div key={item.id} className={`task-item ${done ? 'is-done' : ''}`.trim()}>
@@ -1372,7 +1442,9 @@ export function MarketingDashboard() {
           </Button>
         </div>
         <div className="grid-3">
-          {aiRecommendations.map((recommendation) => (
+          {aiRecommendations.length === 0 ? (
+            <p className="text-sm" style={{ color: '#94a3b8' }}>Live insights appear once active campaigns, leads, or approvals exist in the database.</p>
+          ) : aiRecommendations.map((recommendation) => (
             <button
               key={recommendation.id}
               type="button"

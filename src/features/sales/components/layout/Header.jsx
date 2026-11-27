@@ -4,7 +4,6 @@ import {
   Search,
   Bell,
   Plus,
-  RefreshCw,
   CheckCircle,
   AlertTriangle,
   AlertCircle,
@@ -21,7 +20,6 @@ import {
 import { useSales } from '../../context/SalesContext';
 import { useToast } from '../../context/ToastContext';
 import { formatINR } from '../../utils/formatters';
-import ConfirmDialog from '../common/ConfirmDialog';
 
 export default function Header({
   onToggleSidebar,
@@ -44,7 +42,6 @@ export default function Header({
     notifications,
     dismissNotification,
     clearAllNotifications,
-    resetDemoData,
     products,
     customers,
     quotations,
@@ -60,7 +57,6 @@ export default function Header({
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const searchRef = useRef(null);
   const notifRef = useRef(null);
@@ -182,9 +178,10 @@ export default function Header({
     setIsRoleDropdownOpen(false);
     const roleDescriptions = {
       junior_sales: 'Junior Sales Employee (Aditya Joshi) — Field activities, customer visits, and assigned quotations',
-      sales_rep: 'Sales Representative (Vikram Mehta) — Manage assigned customers, follow-ups & quotations',
-      sales_coordinator: 'Sales Coordinator (Sneha Patil) — Coordinate regional team, schedule visits & approve quotes',
-      sales_manager: 'Sales Manager (Ananya Roy) — Multi-region leadership, full team oversight & final approval authority',
+      junior_sales: 'Junior Sales Executive — Manage leads & follow-ups',
+      sales_rep: 'Sales Representative — Manage assigned customers, follow-ups & quotations',
+      sales_coordinator: 'Sales Coordinator — Coordinate regional team, schedule visits & approve quotes',
+      sales_manager: 'Sales Manager — Multi-region leadership, full team oversight & final approval authority',
     };
     showToast(`Switched active Sales role to ${roleDescriptions[newRole] || newRole}`, 'info');
   };
@@ -194,12 +191,6 @@ export default function Header({
     setIsProfileMenuOpen(false);
     showToast('Signed out of simulated session. Please sign in to resume.', 'info');
     onOpenSignIn();
-  };
-
-  const handleConfirmReset = () => {
-    resetDemoData();
-    setShowResetConfirm(false);
-    showToast('Demo data restored to initial state', 'success');
   };
 
   return (
@@ -456,16 +447,6 @@ export default function Header({
             )}
           </div>
 
-          {/* Reset Demo Data Button */}
-          <button
-            type="button"
-            className="header-icon-btn"
-            onClick={() => setShowResetConfirm(true)}
-            title="Reset demo data to initial state"
-            aria-label="Reset demo state"
-          >
-            <RefreshCw size={16} />
-          </button>
 
           {/* MANDATORY PROFILE AVATAR MENU (Section 5) */}
           <div className="header-profile-menu-wrapper" ref={profileRef} style={{ position: 'relative' }}>
@@ -659,17 +640,6 @@ export default function Header({
           </div>
         </div>
       </header>
-
-      {/* Confirmation Dialog for Resetting Data */}
-      <ConfirmDialog
-        isOpen={showResetConfirm}
-        onClose={() => setShowResetConfirm(false)}
-        onConfirm={handleConfirmReset}
-        title="Reset Demo Data?"
-        message="This will reset all orders, quotes, stock levels, payments, and expenses back to their original demonstration state."
-        confirmLabel="Reset State"
-        variant="warning"
-      />
     </>
   );
 }

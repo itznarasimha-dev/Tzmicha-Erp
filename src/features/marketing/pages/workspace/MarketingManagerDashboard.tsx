@@ -59,13 +59,7 @@ import { useRoleWorkspace } from '../../context/RoleWorkspaceContext'
 import { useMarketingDepartment } from '../../context/MarketingDepartmentContext'
 import { useDemoRole } from '../../context/DemoRoleContext'
 import { useToast } from '../../context/ToastContext'
-import {
-  DAILY_LEAD_SERIES,
-  LEAD_LOCATION_SERIES,
-  LEAD_SOURCE_SERIES,
-  STRATEGY_WORKFLOW,
-  WEEKLY_ACTIVITIES,
-} from '../../data/marketing/workspace'
+import { STRATEGY_WORKFLOW_STAGES } from '../../utils/marketingHelpers'
 import type { EmployeePerformance, WorkspaceMetricSeries } from '../../types/workspace'
 import type {
   ApprovalStatus,
@@ -874,7 +868,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
           <div className="ws-grid ws-grid--2-1 mt-18">
             <SectionCard title="Planning workflow" subtitle="Strategy through performance analysis" actions={<Button variant="ghost" size="sm" onClick={() => navigate(roleWorkspacePath('planning'))}>Open planning <ArrowRight size={13} /></Button>}>
               <div className="ws-workflow">
-                {STRATEGY_WORKFLOW.map((step, index) => (
+                {STRATEGY_WORKFLOW_STAGES.map((step, index) => (
                   <button type="button" key={step.id} className={`ws-workflow__step is-${step.status.toLowerCase().replace(/\s+/g, '-')}`} onClick={() => { setPlanningStep(index); navigate(roleWorkspacePath('planning')) }}>
                     <span className="ws-workflow__index">{index + 1}</span>
                     <strong>{step.label}</strong>
@@ -912,7 +906,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
           <div className="ws-grid ws-grid--2-1">
             <SectionCard title="Monthly planning workflow" subtitle="Click a stage to focus the plan; every stage is visible and interactive." actions={<Badge tone="info" dot={false}>{CURRENT_MONTH_LABEL} plan</Badge>}>
               <div className="ws-workflow ws-workflow--vertical">
-                {STRATEGY_WORKFLOW.map((step, index) => (
+                {STRATEGY_WORKFLOW_STAGES.map((step, index) => (
                   <button type="button" key={step.id} className={`ws-workflow__row ${planningStep === index ? 'is-selected' : ''} is-${step.status.toLowerCase().replace(/\s+/g, '-')}`} onClick={() => setPlanningStep(index)}>
                     <span className="ws-workflow__index">{index + 1}</span>
                     <span className="grow"><strong>{step.label}</strong><small>{step.detail}</small></span>
@@ -921,12 +915,12 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
                 ))}
               </div>
             </SectionCard>
-            <SectionCard title="Stage focus" subtitle={STRATEGY_WORKFLOW[planningStep]?.label}>
+            <SectionCard title="Stage focus" subtitle={STRATEGY_WORKFLOW_STAGES[planningStep]?.label}>
               <div className="ws-focus-panel">
                 <span className="ws-focus-panel__icon"><Target size={18} /></span>
-                <h3>{STRATEGY_WORKFLOW[planningStep]?.label}</h3>
-                <p>{STRATEGY_WORKFLOW[planningStep]?.detail}</p>
-                <div className="ws-focus-panel__meta"><StatusBadge status={STRATEGY_WORKFLOW[planningStep]?.status ?? 'Pending'} /><span>Owner: Meera Iyer</span></div>
+                <h3>{STRATEGY_WORKFLOW_STAGES[planningStep]?.label}</h3>
+                <p>{STRATEGY_WORKFLOW_STAGES[planningStep]?.detail}</p>
+                <div className="ws-focus-panel__meta"><StatusBadge status={STRATEGY_WORKFLOW_STAGES[planningStep]?.status ?? 'Pending'} /><span>Owner: {department.employees.find((e) => e.role === 'manager')?.name || 'Marketing Manager'}</span></div>
                 <Button variant="soft" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate(roleWorkspacePath(planningStep >= 3 ? 'tasks' : 'budget'))}>Go to related work</Button>
               </div>
             </SectionCard>
@@ -978,14 +972,18 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
             </SectionCard>
             <SectionCard title="Weekly activity plan" subtitle="Execution focus for the month">
               <div className="ws-week-list">
-                {WEEKLY_ACTIVITIES.map((week) => (
-                  <div className="ws-week-row" key={week.id}>
-                    <span className="ws-week-row__dot" />
-                    <div className="grow"><strong>{week.week}</strong><small>{week.focus} · {week.owner}</small></div>
-                    <span className="ws-week-row__stats">{week.activities} activities<br />{week.leads} leads</span>
-                    <StatusBadge status={week.status} />
-                  </div>
-                ))}
+                {tasks.length === 0 ? (
+                  <EmptyBlock title="No weekly tasks scheduled" description="Assigned tasks will summarize here automatically." icon={<ClipboardList size={18} />} />
+                ) : (
+                  tasks.slice(0, 4).map((t) => (
+                    <div className="ws-week-row" key={t.id}>
+                      <span className="ws-week-row__dot" />
+                      <div className="grow"><strong>{t.deadline || 'Current'}</strong><small>{t.title} · {t.assignedToName}</small></div>
+                      <span className="ws-week-row__stats">{t.progress}% progress</span>
+                      <StatusBadge status={t.status} />
+                    </div>
+                  ))
+                )}
               </div>
             </SectionCard>
           </div>

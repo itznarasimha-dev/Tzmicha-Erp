@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { SignInPage } from './features/shared/SignInPage';
@@ -120,7 +120,7 @@ const PayrollRedirect: React.FC = () => {
 const PaymentsRedirect: React.FC = () => {
   const { currentRole } = useErpStore();
   if (currentRole === 'hr') return <Navigate to="/hr/payments" replace />;
-  if (currentRole === 'finance') return <Navigate to="/finance/payments" replace />;
+  if (currentRole === 'finance' || currentRole === 'accountant') return <Navigate to="/finance/general-ledger" replace />;
   return <Navigate to="/admin/dashboard" replace />;
 };
 
@@ -131,9 +131,18 @@ const RequestsRedirect: React.FC = () => {
   return <Navigate to="/admin/dashboard" replace />;
 };
 
+const SessionHydrator: React.FC = () => {
+  const hydrateSessionFromToken = useErpStore((s) => s.hydrateSessionFromToken);
+  useEffect(() => {
+    void hydrateSessionFromToken();
+  }, [hydrateSessionFromToken]);
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
+      <SessionHydrator />
       <Routes>
         {/* Public / Entry Routes */}
         <Route path="/login" element={<SignInPage />} />

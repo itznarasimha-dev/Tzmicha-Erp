@@ -49,7 +49,7 @@ import { useHRData } from '../../context/HRContext'
 import { useDemoRole } from '../../context/DemoRoleContext'
 import { hrPermissionSummary, hrWorkspacePath } from '../../config/hrNavigation'
 import { FilterTabs, useCsvExport } from '../workspace/workspaceShared'
-import { HR_CURRENT_MONTH_KEY } from '../../data/hr'
+import { HR_CURRENT_MONTH_KEY } from '../../utils/marketingHelpers'
 import { formatNumber, formatPercent } from '../../utils/format'
 import {
   attendanceMetrics,

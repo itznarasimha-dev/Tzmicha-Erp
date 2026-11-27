@@ -26,7 +26,6 @@ import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useRole } from '../../context/RoleContext';
 import { useSchedule } from '../../context/ScheduleContext';
-import { DEMO_ENGINEERS, DEMO_EMPLOYEES } from '../../data/initialServiceData';
 import CreateAssignmentModal from './components/CreateAssignmentModal';
 import AssignmentDetailModal from './components/AssignmentDetailModal';
 import RequestDetailModal from '../ServiceRequests/components/RequestDetailModal';
@@ -34,7 +33,7 @@ import { formatDate } from '../../utils/formatters';
 
 export default function WorkAssignment() {
   const { roleId } = useRole();
-  const { serviceRequests, assignments, schedules, reassignAssignment, rescheduleAssignment, cancelAssignment } = useSchedule();
+  const { serviceRequests, assignments, schedules, engineers = [], reassignAssignment, rescheduleAssignment, cancelAssignment } = useSchedule();
 
   const isManager = roleId === 'manager';
   const isCoordinator = roleId === 'coordinator';
@@ -129,7 +128,7 @@ export default function WorkAssignment() {
 
   // 3. Dynamic Roster with real-time active job counts from centralized assignments
   const engineersWithLoad = useMemo(() => {
-    return DEMO_ENGINEERS.map((eng) => {
+    return engineers.map((eng) => {
       const activeJobs = assignments.filter(
         (a) => a.assignedEngineerId === eng.id && (a.status === 'Assigned' || a.status === 'In Progress')
       );
@@ -376,7 +375,7 @@ export default function WorkAssignment() {
 
         <div className="summary-kpi-card" style={{ borderLeft: '3.5px solid #10b981' }}>
           <div className="summary-kpi-label">Available Engineers</div>
-          <div className="summary-kpi-value text-success">{availableEngineersCount} / {DEMO_ENGINEERS.length}</div>
+          <div className="summary-kpi-value text-success">{availableEngineersCount} / {engineers.length}</div>
           <div className="summary-kpi-sub">Ready for new dispatch</div>
         </div>
       </div>

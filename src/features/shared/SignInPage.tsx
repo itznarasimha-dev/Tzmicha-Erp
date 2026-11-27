@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useErpStore } from '../../store/useErpStore';
 import {
-  Boxes,
-  Shield,
   ArrowRight,
   Lock,
   Mail,
@@ -12,230 +10,33 @@ import {
   EyeOff,
   AlertCircle,
   CheckCircle2,
-  Briefcase,
-  Warehouse,
-  Compass,
   Loader2,
   HelpCircle,
   X,
   Building2,
   PlusCircle,
-  Sparkles,
   Check,
-  Landmark,
-  Headset,
-  Users,
-  Megaphone,
-  Target,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { PLAN_TIERS } from '../../types';
-
-interface DemoAccount {
-  name: string;
-  roleTitle: string;
-  email: string;
-  passwordHint: string;
-  roleBadge: string;
-  teamId: string;
-  teamName: string;
-  icon: React.ReactNode;
-  bgGradient: string;
-}
-
-const DEMO_ACCOUNTS: DemoAccount[] = [
-  {
-    name: 'Rajesh Verma',
-    roleTitle: 'Executive Administrator',
-    email: 'rajesh.verma@apexflow-erp.com',
-    passwordHint: 'admin@2026',
-    roleBadge: 'Executive Admin',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Shield className="w-4 h-4 text-purple-600" />,
-    bgGradient: 'from-purple-50 to-indigo-50 border-purple-200',
-  },
-  {
-    name: 'Ananya Roy',
-    roleTitle: 'Head of Commercial Sales & Distribution',
-    email: 'ananya.roy@apexflow-erp.com',
-    passwordHint: 'sales@2026',
-    roleBadge: 'Sales Manager (L1)',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Briefcase className="w-4 h-4 text-purple-600" />,
-    bgGradient: 'from-purple-50 to-indigo-50 border-purple-200',
-  },
-  {
-    name: 'Sneha Patil',
-    roleTitle: 'Regional Sales Coordinator (Deccan)',
-    email: 'sneha.patil@apexflow-erp.com',
-    passwordHint: 'sales@2026',
-    roleBadge: 'Sales Coordinator (L2)',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Briefcase className="w-4 h-4 text-blue-600" />,
-    bgGradient: 'from-blue-50 to-indigo-50 border-blue-200',
-  },
-  {
-    name: 'Vikram Mehta',
-    roleTitle: 'Senior Sales Representative (Territory A)',
-    email: 'vikram.mehta@apexflow-erp.com',
-    passwordHint: 'sales@2026',
-    roleBadge: 'Senior Sales Exec (L3)',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Briefcase className="w-4 h-4 text-emerald-600" />,
-    bgGradient: 'from-emerald-50 to-teal-50 border-emerald-200',
-  },
-  {
-    name: 'Aditya Joshi',
-    roleTitle: 'Junior Sales Associate (Field Leads)',
-    email: 'aditya.joshi@apexflow-erp.com',
-    passwordHint: 'sales@2026',
-    roleBadge: 'Junior Sales Exec (L4)',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Briefcase className="w-4 h-4 text-amber-600" />,
-    bgGradient: 'from-amber-50 to-orange-50 border-amber-200',
-  },
-  {
-    name: 'Devendra Rawat',
-    roleTitle: 'Store Keeper & Warehouse Hub Manager',
-    email: 'devendra.r@apexflow-erp.com',
-    passwordHint: 'store@2026',
-    roleBadge: 'Store Keeper Hub',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Warehouse className="w-4 h-4 text-amber-600" />,
-    bgGradient: 'from-amber-50 to-orange-50 border-amber-200',
-  },
-  {
-    name: 'Deepak Chawla',
-    roleTitle: 'Customer Care & Service Lead',
-    email: 'service@apexflow-erp.com',
-    passwordHint: 'service@2026',
-    roleBadge: 'Customer Service Desk',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Headset className="w-4 h-4 text-sky-600" />,
-    bgGradient: 'from-sky-50 to-blue-50 border-sky-200',
-  },
-  {
-    name: 'Meera Iyer',
-    roleTitle: 'Head of Marketing & Strategy (Tier 1)',
-    email: 'meera.iyer@apexflow-erp.com',
-    passwordHint: 'marketing@2026',
-    roleBadge: 'Marketing Manager (M1)',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Megaphone className="w-4 h-4 text-purple-600" />,
-    bgGradient: 'from-purple-50 to-indigo-50 border-purple-200',
-  },
-  {
-    name: 'Rohit Menon',
-    roleTitle: 'Senior Marketing Executive & Sector Lead (Tier 2)',
-    email: 'rohit.menon@apexflow-erp.com',
-    passwordHint: 'marketing@2026',
-    roleBadge: 'Senior Marketing Exec (M2)',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Compass className="w-4 h-4 text-indigo-600" />,
-    bgGradient: 'from-indigo-50 to-blue-50 border-indigo-200',
-  },
-  {
-    name: 'Ananya Rao',
-    roleTitle: 'Junior Marketing Executive & Field Outreach (Tier 3)',
-    email: 'ananya.rao@apexflow-erp.com',
-    passwordHint: 'marketing@2026',
-    roleBadge: 'Junior Marketing Exec (M3)',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Target className="w-4 h-4 text-emerald-600" />,
-    bgGradient: 'from-emerald-50 to-teal-50 border-emerald-200',
-  },
-  {
-    name: 'Suresh Singhania',
-    roleTitle: 'Finance & Treasury Controller',
-    email: 'cfo@apexflow-erp.com',
-    passwordHint: 'finance@2026',
-    roleBadge: 'Finance Hub & Treasury',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Landmark className="w-4 h-4 text-purple-600" />,
-    bgGradient: 'from-purple-50 to-indigo-50 border-purple-200',
-  },
-  {
-    name: 'Aisha Bello',
-    roleTitle: 'Head of Human Resources & People Operations',
-    email: 'aisha.bello@apexflow-erp.com',
-    passwordHint: 'hr@2026',
-    roleBadge: 'Human Resources Hub',
-    teamId: 'APEX-2026',
-    teamName: 'Tzmicha ERP & Manufacturing Ltd',
-    icon: <Users className="w-4 h-4 text-rose-600" />,
-    bgGradient: 'from-rose-50 to-pink-50 border-rose-200',
-  },
-];
 
 export const SignInPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loginUser, organizations, registerOrganization } = useErpStore();
+  const { loginWithApi, organizations } = useErpStore();
 
-  const [teamId, setTeamId] = useState('APEX-2026');
-  const [email, setEmail] = useState('rajesh.verma@apexflow-erp.com');
-  const [password, setPassword] = useState('admin@2026');
+  const [teamId, setTeamId] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showForgotModal, setShowForgotModal] = useState(false);
-  const [showNewOrgModal, setShowNewOrgModal] = useState(false);
 
-  // New Organization Registration Form State
-  const [regTeamCode, setRegTeamCode] = useState('');
-  const [regOrgName, setRegOrgName] = useState('');
-  const [regIndustry, setRegIndustry] = useState('Chemicals & Manufacturing');
-  const [regCurrency, setRegCurrency] = useState('INR (₹)');
-  const [regPlan, setRegPlan] = useState<'Enterprise' | 'Professional' | 'Standard'>('Enterprise');
-
-  const handleSelectDemoAccount = (acc: DemoAccount) => {
-    setTeamId(acc.teamId);
-    setEmail(acc.email);
-    setPassword(acc.passwordHint);
-    setErrorMessage(null);
-  };
-
-  const handleRegisterNewOrg = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!regTeamCode.trim() || !regOrgName.trim()) {
-      return;
-    }
-    const cleanCode = regTeamCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-    const limits = PLAN_TIERS[regPlan] || PLAN_TIERS.Standard;
-    registerOrganization({
-      teamId: cleanCode,
-      name: regOrgName.trim(),
-      industry: regIndustry,
-      currency: regCurrency,
-      plan: regPlan,
-      maxEmployees: limits.maxEmployees,
-      maxRegions: limits.maxRegions,
-      maxWarehouses: limits.maxWarehouses,
-      registeredAt: new Date().toISOString().split('T')[0],
-      memberCount: 1,
-    });
-    setTeamId(cleanCode);
-    setShowNewOrgModal(false);
-    setRegTeamCode('');
-    setRegOrgName('');
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
     if (!teamId.trim()) {
-      setErrorMessage('Please enter or select a Team / Organization ID to access your workspace.');
+      setErrorMessage('Please enter your Organization / Team ID to access your workspace.');
       return;
     }
     if (!email.trim()) {
@@ -248,36 +49,33 @@ export const SignInPage: React.FC = () => {
     }
 
     setIsLoading(true);
+    const res = await loginWithApi(email, password, teamId);
+    setIsLoading(false);
 
-    // Simulate authentic network latency and verify server-backed role
-    setTimeout(() => {
-      const res = loginUser(email, password, teamId);
-      setIsLoading(false);
+    if (!res.success) {
+      setErrorMessage(res.message || 'Authentication failed. Please verify your credentials.');
+      return;
+    }
 
-      if (!res.success) {
-        setErrorMessage(res.message || 'Authentication failed. Please verify your credentials.');
-        return;
-      }
-
-      // Authoritative server-determined role redirection
-      if (res.role === 'admin') {
-        navigate('/admin/dashboard');
-      } else if (res.role === 'sales') {
-        navigate('/sales/dashboard');
-      } else if (res.role === 'store_manager') {
-        navigate('/store-manager/overview');
-      } else if (res.role === 'marketing') {
-        navigate('/marketing/workspace/dashboard');
-      } else if (res.role === 'service') {
-        navigate('/service');
-      } else if (res.role === 'finance') {
-        navigate('/finance');
-      } else if (res.role === 'hr') {
-        navigate('/hr');
-      } else {
-        navigate('/admin/dashboard');
-      }
-    }, 450);
+    if (res.role === 'admin') {
+      navigate('/admin/dashboard');
+    } else if (res.role === 'sales') {
+      navigate('/sales/dashboard');
+    } else if (res.role === 'store_manager') {
+      navigate('/store-manager/overview');
+    } else if (res.role === 'marketing') {
+      navigate('/marketing/workspace/dashboard');
+    } else if (res.role === 'service') {
+      navigate('/service');
+    } else if (res.role === 'accountant') {
+      navigate('/finance/general-ledger');
+    } else if (res.role === 'finance') {
+      navigate('/finance');
+    } else if (res.role === 'hr') {
+      navigate('/hr');
+    } else {
+      navigate('/admin/dashboard');
+    }
   };
 
   // Find currently active organization details
@@ -338,54 +136,47 @@ export const SignInPage: React.FC = () => {
             </div>
 
           {/* Organization Concept Info Banner */}
-          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-indigo-100/80 bg-gradient-to-r from-indigo-50/80 via-white to-white px-4 py-3">
+          <div className="mb-4 flex items-start gap-3 rounded-2xl border border-indigo-100/80 bg-gradient-to-r from-indigo-50/80 via-white to-white px-4 py-3">
             <div className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm ring-1 ring-indigo-100">
               <Building2 className="w-4 h-4" />
             </div>
             <div className="text-xs text-slate-600 leading-relaxed">
-              <span className="font-semibold text-slate-900">Tzmicha Enterprise ERP</span> — authorized access for organization team <span className="font-mono font-bold text-indigo-600">APEX-2026</span>. Strict role-based isolation active.
+              <span className="font-semibold text-slate-900">Tzmicha Enterprise ERP</span> — Sign in with your Organization Team ID and corporate credentials to access role-isolated workspaces.
             </div>
           </div>
 
-          {/* Quick-Fill Sample Accounts for Evaluation */}
-          <div className="mb-6 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-slate-900">Quick demo access</p>
-                <p className="text-[11px] text-slate-500">Prefill credentials for testing roles</p>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
-                <Sparkles className="w-3 h-3" />
-                Demo
-              </span>
+          {/* Role Login Shortcuts */}
+          <div className="mb-6 p-3 rounded-2xl border border-slate-200/80 bg-slate-50/80">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2 flex items-center justify-between">
+              <span>Quick Role Shortcuts</span>
+              <span className="text-[10px] text-slate-400 font-normal">Auto-fills credentials</span>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {DEMO_ACCOUNTS.map((acc) => {
-                const isSelected = email.toLowerCase() === acc.email.toLowerCase();
-                return (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    onClick={() => handleSelectDemoAccount(acc)}
-                    className={`group relative overflow-hidden rounded-xl border p-2.5 text-left transition-all duration-200 cursor-pointer ${
-                    isSelected
-                      ? 'border-indigo-400 bg-gradient-to-r from-indigo-50/90 to-white shadow-[0_10px_30px_-15px_rgba(99,102,241,0.5)] ring-1 ring-indigo-300'
-                      : 'border-slate-200/80 bg-white/70 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_15px_30px_-20px_rgba(99,102,241,0.3)]'
-                  }`}
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: 'Admin', email: 'rajesh@apexflow.in', color: 'bg-purple-100/80 text-purple-800 border-purple-200 hover:bg-purple-200/80' },
+                { label: 'Finance Mgr', email: 'suresh@apexflow.in', color: 'bg-emerald-100/80 text-emerald-800 border-emerald-200 hover:bg-emerald-200/80' },
+                { label: 'Accountant', email: 'meena@apexflow.in', color: 'bg-teal-100/80 text-teal-800 border-teal-200 hover:bg-teal-200/80' },
+                { label: 'Store Keeper', email: 'devendra@apexflow.in', color: 'bg-amber-100/80 text-amber-800 border-amber-200 hover:bg-amber-200/80' },
+                { label: 'Sales Mgr', email: 'kiran@apexflow.in', color: 'bg-blue-100/80 text-blue-800 border-blue-200 hover:bg-blue-200/80' },
+                { label: 'Sales Rep', email: 'vikram@apexflow.in', color: 'bg-sky-100/80 text-sky-800 border-sky-200 hover:bg-sky-200/80' },
+                { label: 'Service Mgr', email: 'arjun@apexflow.in', color: 'bg-orange-100/80 text-orange-800 border-orange-200 hover:bg-orange-200/80' },
+                { label: 'HR Manager', email: 'neha@apexflow.in', color: 'bg-rose-100/80 text-rose-800 border-rose-200 hover:bg-rose-200/80' },
+                { label: 'Marketing Mgr', email: 'ravi@apexflow.in', color: 'bg-indigo-100/80 text-indigo-800 border-indigo-200 hover:bg-indigo-200/80' },
+              ].map((role) => (
+                <button
+                  key={role.email}
+                  type="button"
+                  onClick={() => {
+                    setTeamId('APEX-2026');
+                    setEmail(role.email);
+                    setPassword('ApexFlow@2026');
+                    setErrorMessage(null);
+                  }}
+                  className={`text-[11px] font-medium px-2.5 py-1 rounded-lg border transition-all cursor-pointer shadow-xs ${role.color}`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ring-1 shrink-0 ${isSelected ? 'bg-white text-slate-900 ring-indigo-200 shadow-xs' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>
-                        {acc.icon}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-slate-900 truncate">{acc.roleBadge}</p>
-                        <p className="text-[11px] text-slate-500 truncate">{acc.name}</p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+                  {role.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -423,38 +214,36 @@ export const SignInPage: React.FC = () => {
                   type="text"
                   value={teamId}
                   onChange={(e) => setTeamId(e.target.value.toUpperCase())}
-                  placeholder="e.g. APEX-2026"
+                  placeholder="Enter organization Team ID (e.g. APEX-2026)"
                   className="w-full pl-10 pr-4 py-2.5 text-sm font-mono uppercase tracking-widest bg-white/80 border border-slate-200/80 rounded-xl text-slate-900 placeholder:text-slate-400 placeholder:font-sans placeholder:tracking-normal focus:outline-none focus:border-lime-500 focus:ring-4 focus:ring-lime-500/5 transition-all"
                   required
                 />
               </div>
 
-              {/* Quick Select Organization Badges */}
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">Quick Teams:</span>
-                {organizations.map((org) => {
-                  const isActive = org.teamId.toUpperCase() === teamId.trim().toUpperCase();
-                  return (
-                    <button
-                      key={org.id}
-                      type="button"
-                      onClick={() => setTeamId(org.teamId)}
-                      className={`text-[10px] px-2 py-0.5 rounded-lg border font-mono font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                        isActive
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                          : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'
-                      }`}
-                      title={org.name}
-                    >
-                      {isActive && <Check className="w-2.5 h-2.5" />}
-                      <span>{org.teamId}</span>
-                      <span className="font-sans text-[9px] opacity-80 hidden sm:inline">
-                        ({org.name.split(' ')[0]})
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {organizations.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] text-slate-400 font-semibold uppercase">Recent Organization:</span>
+                  {organizations.map((org) => {
+                    const isActive = org.teamId.toUpperCase() === teamId.trim().toUpperCase();
+                    return (
+                      <button
+                        key={org.id}
+                        type="button"
+                        onClick={() => setTeamId(org.teamId)}
+                        className={`text-[10px] px-2 py-0.5 rounded-lg border font-mono font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                          isActive
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'
+                        }`}
+                        title={org.name}
+                      >
+                        {isActive && <Check className="w-2.5 h-2.5" />}
+                        <span>{org.teamId}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {activeOrgInfo && (
                 <div className="mt-1.5 text-[10px] text-slate-500 flex items-center gap-1.5">
@@ -567,119 +356,6 @@ export const SignInPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Register New Organization / Team Modal */}
-      {showNewOrgModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2 text-indigo-600">
-                <Building2 className="w-5 h-5" />
-                <h3 className="font-bold text-sm text-slate-900">Register New Organization / Team</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewOrgModal(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Create an isolated organization workspace. Once registered, all users belonging to this Team ID can access their respective Admin, Sales, or Store Keeper portals.
-            </p>
-
-            <form onSubmit={handleRegisterNewOrg} className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Unique Team ID / Code <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={regTeamCode}
-                  onChange={(e) => setRegTeamCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. ACME-CORP, APEX-SOUTH"
-                  className="w-full px-3 py-2 text-xs font-mono font-bold uppercase tracking-wider bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:bg-white"
-                  required
-                />
-                <span className="text-[10px] text-slate-400 mt-0.5 block">
-                  Used by all team members to log into this organization workspace.
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Organization / Company Legal Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={regOrgName}
-                  onChange={(e) => setRegOrgName(e.target.value)}
-                  placeholder="e.g. Acme Industrial Technologies Pvt Ltd"
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:bg-white"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Industry Sector
-                  </label>
-                  <select
-                    value={regIndustry}
-                    onChange={(e) => setRegIndustry(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:bg-white"
-                  >
-                    <option value="Chemicals & Manufacturing">Chemicals & Manufacturing</option>
-                    <option value="Construction & Precast">Construction & Precast</option>
-                    <option value="Consumer Goods & Retail">Consumer Goods & Retail</option>
-                    <option value="Heavy Machinery">Heavy Machinery</option>
-                    <option value="Logistics & Freight">Logistics & Freight</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Operating Currency
-                  </label>
-                  <select
-                    value={regCurrency}
-                    onChange={(e) => setRegCurrency(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:bg-white font-mono"
-                  >
-                    <option value="INR (₹)">INR (₹) - Indian Rupee</option>
-                    <option value="USD ($)">USD ($) - US Dollar</option>
-                    <option value="EUR (€)">EUR (€) - Euro</option>
-                    <option value="AED (د.إ)">AED (د.إ) - UAE Dirham</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowNewOrgModal(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  className="flex items-center gap-1.5"
-                >
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span>Register & Activate Team</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* Forgot Password Modal */}
       {showForgotModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150">
@@ -697,12 +373,12 @@ export const SignInPage: React.FC = () => {
               </button>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Tzmicha ERP password policies are managed via enterprise single sign-on (SSO) and central Active Directory.
+              User credentials are managed per organization by your Executive Administrator or IT Security team.
             </p>
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
-              <div className="font-semibold text-slate-800">Demo Environment Access:</div>
+              <div className="font-semibold text-slate-800">Password Reset Policy:</div>
               <div className="text-slate-500">
-                You can select any of the 4 quick-fill demo accounts above to sign in as Administrator, Sales Lead, Store Keeper, or Field Marketing with Team ID <span className="font-mono font-bold text-indigo-700">APEX-2026</span>.
+                Contact your organization Admin to reset your password or provision a new role-based employee account.
               </div>
             </div>
             <Button

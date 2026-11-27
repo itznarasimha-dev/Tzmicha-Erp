@@ -4,6 +4,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import { useSchedule } from '../../context/ScheduleContext';
 import { useRole } from '../../context/RoleContext';
+import { useErpStore } from '../../../../store/useErpStore';
 import { formatINR, formatDate } from '../../utils/formatters';
 import {
   BarChart3,
@@ -23,6 +24,7 @@ import {
 
 export default function Reports() {
   const { roleId } = useRole();
+  const currentUser = useErpStore((s) => s.currentUser);
   const {
     serviceRequests = [],
     schedules = [],
@@ -171,52 +173,41 @@ export default function Reports() {
 
   // Active individual profile for Engineer or Employee (or Management inspector)
   const currentStaffProfile = useMemo(() => {
-    if (isEngineer) {
+    if (isEngineer || isEmployee) {
       return {
-        id: 'ENG-01',
-        name: 'David Chen',
-        roleLabel: 'Service Engineer',
-        title: 'Senior Field Service Engineer',
-        specialization: 'Mechanical Systems & Heavy Machinery',
-        rating: '4.9 ★',
-        status: 'Active on Field'
-      };
-    }
-    if (isEmployee) {
-      return {
-        id: 'EMP-01',
-        name: 'Alex Taylor',
-        roleLabel: 'Service Employee',
-        title: 'Junior Field Support Technician',
-        specialization: 'Preventive Maintenance & Assist Operations',
-        rating: '4.8 ★',
-        status: 'Active on Field'
+        id: currentUser?.employeeId || currentUser?.id || '',
+        name: currentUser?.name || (isEngineer ? 'Service Engineer' : 'Service Support'),
+        roleLabel: isEngineer ? 'Service Engineer' : 'Service Employee',
+        title: currentUser?.designation || (isEngineer ? 'Field Service Engineer' : 'Field Support Associate'),
+        specialization: currentUser?.department || 'Field Service Operations',
+        rating: '—',
+        status: currentUser?.status || 'active',
       };
     }
 
     // For manager inspector:
-    const eng = engineers.find((e) => e.id === selectedStaffId);
+    const eng = engineers.find((e) => e.id === selectedStaffId) || engineers[0];
     if (eng) {
       return {
         id: eng.id,
         name: eng.name,
         roleLabel: 'Service Engineer',
-        title: eng.roleTitle || 'Field Engineer',
-        specialization: eng.specialization,
-        rating: `${eng.rating || 4.9} ★`,
-        status: eng.status || 'Active'
+        title: eng.roleTitle || eng.role || 'Field Engineer',
+        specialization: eng.specialization || 'Field Service',
+        rating: `${eng.rating || '—'}`,
+        status: eng.status || 'Active',
       };
     }
     return {
-      id: 'ENG-01',
-      name: 'David Chen',
+      id: '',
+      name: 'No Engineer Selected',
       roleLabel: 'Service Engineer',
-      title: 'Senior Field Service Engineer',
-      specialization: 'Mechanical Systems',
-      rating: '4.9 ★',
-      status: 'Active'
+      title: 'Field Service Engineer',
+      specialization: 'Field Service',
+      rating: '—',
+      status: 'Idle',
     };
-  }, [isEngineer, isEmployee, selectedStaffId, engineers]);
+  }, [isEngineer, isEmployee, selectedStaffId, engineers, currentUser]);
 
   // Scoped assignments and performance for individual
   const individualSchedules = useMemo(() => {

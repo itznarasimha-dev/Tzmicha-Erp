@@ -28,7 +28,7 @@ interface SidebarProps {
   mobileOpen: boolean
   onCloseMobile: () => void
   onOpenProfile: () => void
-  onOpenDemoSettings: () => void
+  onOpenDemoSettings?: () => void
 }
 
 export function Sidebar({
@@ -213,15 +213,17 @@ export function Sidebar({
             <ChevronLeft size={13} className="sidebar-profile__menu" style={{ transform: 'rotate(180deg)' }} aria-hidden="true" />
           </button>
           <div className="sidebar__utility">
-            <button
-              type="button"
-              onClick={onOpenDemoSettings}
-              data-tooltip={collapsed ? 'Demo data settings' : undefined}
-              title={collapsed ? 'Demo data settings' : undefined}
-            >
-              <RotateCcw size={14} />
-              <span>Reset demo</span>
-            </button>
+            {onOpenDemoSettings && (
+              <button
+                type="button"
+                onClick={onOpenDemoSettings}
+                data-tooltip={collapsed ? 'Demo data settings' : undefined}
+                title={collapsed ? 'Demo data settings' : undefined}
+              >
+                <RotateCcw size={14} />
+                <span>Reset demo</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={signOut}

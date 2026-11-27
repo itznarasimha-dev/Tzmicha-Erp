@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
@@ -45,8 +45,6 @@ const MARKETING_SUB_ROLES: {
   id: DemoRoleId;
   level: string;
   title: string;
-  person: string;
-  employeeId: string;
   badge: string;
   badgeClass: string;
   desc: string;
@@ -55,8 +53,6 @@ const MARKETING_SUB_ROLES: {
     id: 'manager',
     level: 'Tier 1',
     title: 'Marketing Manager',
-    person: 'Meera Iyer',
-    employeeId: 'TOT-MKT-0087',
     badge: 'Department-wide Oversight',
     badgeClass: 'bg-purple-100 text-purple-800 border-purple-200',
     desc: 'Department structure, sector budgets, planning approvals, team performance & campaigns',
@@ -65,8 +61,6 @@ const MARKETING_SUB_ROLES: {
     id: 'senior',
     level: 'Tier 2',
     title: 'Senior Marketing Executive',
-    person: 'Rohit Menon',
-    employeeId: 'TOT-MKT-0218',
     badge: 'Sector Lead & Reviewer',
     badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200',
     desc: 'Sector ownership, junior team assignment, lead qualification, and campaign delivery',
@@ -75,8 +69,6 @@ const MARKETING_SUB_ROLES: {
     id: 'junior',
     level: 'Tier 3',
     title: 'Junior Marketing Executive',
-    person: 'Ananya Rao',
-    employeeId: 'TOT-MKT-0142',
     badge: 'Field & Outreach Specialist',
     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
     desc: 'Daily task execution, lead capture, customer follow-up calls, and expense logging',
@@ -88,25 +80,26 @@ function MarketingHeaderRibbon() {
   const location = useLocation();
   const navigate = useNavigate();
   const currentUser = useErpStore((s) => s.currentUser);
-  const switchUser = useErpStore((s) => s.switchUser);
+
+  useEffect(() => {
+    const mappedRoleId: DemoRoleId | null =
+      currentUser?.marketingSubRole === 'marketing_manager'
+        ? 'manager'
+        : currentUser?.marketingSubRole === 'marketing_senior'
+        ? 'senior'
+        : currentUser?.marketingSubRole === 'marketing_junior'
+        ? 'junior'
+        : null;
+    if (mappedRoleId && mappedRoleId !== roleId) {
+      setRoleId(mappedRoleId);
+    }
+  }, [currentUser?.marketingSubRole, roleId, setRoleId]);
 
   const roleNavItems = useMemo(() => getRoleNavigation(roleId), [roleId]);
 
   const activeSubRole = useMemo(() => {
     return MARKETING_SUB_ROLES.find((r) => r.id === roleId) || MARKETING_SUB_ROLES[0];
   }, [roleId]);
-
-  const handleSelectRole = (targetId: DemoRoleId) => {
-    setRoleId(targetId);
-    if (targetId === 'manager') {
-      switchUser('usr-mkt-mgr');
-    } else if (targetId === 'senior') {
-      switchUser('usr-mkt-senior');
-    } else {
-      switchUser('usr-mkt-junior');
-    }
-    navigate(roleWorkspacePath('dashboard'));
-  };
 
   const activeSection = useMemo(() => {
     const parts = location.pathname.split('/').filter(Boolean);
@@ -134,7 +127,7 @@ function MarketingHeaderRibbon() {
               {activeSubRole.badge}
             </span>
             <span className="text-xs text-slate-400 font-normal">
-              Logged in as <strong className="text-slate-800 font-semibold">{currentUser?.name || activeSubRole.person}</strong>
+              Logged in as <strong className="text-slate-800 font-semibold">{currentUser?.name || 'Authenticated Member'}</strong>
             </span>
           </div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">

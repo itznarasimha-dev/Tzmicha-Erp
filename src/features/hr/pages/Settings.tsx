@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   BadgeCheck, Building2, CalendarDays, Check, ChevronRight, Clock3, Download, FileSignature,
-  GraduationCap, Layers3, ListChecks, Moon, Palette, Pencil, Plus, RotateCcw, Search, Settings2,
+  GraduationCap, Layers3, ListChecks, Moon, Palette, Pencil, Plus, Search, Settings2,
   Sparkles, Sun, Target, Trash2, UserCog, Wallet, X,
 } from 'lucide-react'
 import { useStore, useTheme } from '../store'
 import { describeMissingPermission, useHrAccess } from '../lib/access'
 import { runHrApiAction, hrActions } from '../api-actions'
 import type { SettingsData } from '../types'
-import { createDemoDatabase } from '../data/demo'
 import { downloadCSV, fmtDate, todayISO, uid } from '../lib/utils'
 import {
   Badge, Button, Card, ConfirmDialog, Field, Input, Modal, PageHeader, Select, Textarea, Toggle,
@@ -146,7 +145,7 @@ const designationCode = (name: unknown): string => {
 
 export default function Settings() {
   const access = useHrAccess()
-  const { db, update, resetDemo, toast, dataSource, refreshFromApi } = useStore()
+  const { db, update, toast, dataSource, refreshFromApi } = useStore()
   const { theme, setTheme } = useTheme()
   const [activeId, setActiveId] = useState<keyof SettingsData>('departments')
   const [search, setSearch] = useState('')
@@ -155,7 +154,6 @@ export default function Settings() {
   const [form, setForm] = useState<Record<string, any>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [deleteItem, setDeleteItem] = useState<Record<string, any> | null>(null)
-  const [resetOpen, setResetOpen] = useState(false)
   const [notifyOn, setNotifyOn] = useState(() => localStorage.getItem('titan-hr-notify') !== 'off')
   const [compact, setCompact] = useState(() => localStorage.getItem('titan-hr-compact') === 'on')
 
@@ -341,17 +339,6 @@ export default function Settings() {
     toast('Configuration exported', 'success', `${fmtDate(todayISO())} · ${filtered.length} rows from ${section.label.toLowerCase()}.`)
   }
 
-  const resetSettings = () => {
-    if (dataSource === 'api') {
-      toast('Restoring defaults is not supported by the API', 'warning', 'Production configuration cannot be reset from the portal. Nothing was changed.')
-      setResetOpen(false)
-      return
-    }
-    update((d) => ({ ...d, settings: createDemoDatabase().settings }))
-    toast('Default settings restored', 'success', 'All configuration tables have been returned to the demo defaults.')
-    setResetOpen(false)
-  }
-
   const optionList = (f: FieldDef) => f.optionsFrom === 'departments' ? db.settings.departments.map((d) => d.name) : (f.options || [])
 
   const formatValue = (row: Record<string, any>, col: ColumnDef) => {
@@ -379,7 +366,6 @@ export default function Settings() {
         crumbs={['Insights', 'HR Settings']}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setResetOpen(true)}><RotateCcw className="h-4 w-4" /> Restore defaults</Button>
             {access.can('settings.write') && (
               <Button onClick={openCreate}><Plus className="h-4 w-4" /> Add {section.label.slice(0, -1).toLowerCase()}</Button>
             )}
@@ -438,7 +424,6 @@ export default function Settings() {
           <Card className="p-4">
             <h3 className="text-sm font-semibold">Need a clean slate?</h3>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">Restore every module to its original demo dataset. This is separate from restoring settings only.</p>
-            <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={() => { resetDemo() }}><RotateCcw className="h-3.5 w-3.5" /> Reset whole demo</Button>
           </Card>
         </div>
 
@@ -549,7 +534,6 @@ export default function Settings() {
       </Modal>
 
       <ConfirmDialog open={!!deleteItem} onClose={() => setDeleteItem(null)} onConfirm={remove} title="Remove configuration entry?" description={deleteItem ? `${deleteItem[section.fields[0].key]} will be removed from ${section.label.toLowerCase()}. Existing records that reference it are not changed.` : ''} confirmLabel="Remove entry" tone="danger" />
-      <ConfirmDialog open={resetOpen} onClose={() => setResetOpen(false)} onConfirm={resetSettings} title="Restore default settings?" description="All 13 configuration tables will be restored to their original demo values. Employee, contract and payment records are not affected." confirmLabel="Restore defaults" />
     </div>
   )
 }

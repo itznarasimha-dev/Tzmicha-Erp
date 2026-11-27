@@ -470,6 +470,40 @@ adminRouter.post('/subscription/upgrade-request', validateBody(upgradeReqSchema)
 })
 
 // -----------------------------------------------------------------------------
+// Products (Admin read + price management)
+// -----------------------------------------------------------------------------
+adminRouter.get('/products', async (req, res) => {
+  const auth = req.auth!
+  const products = await withRls(auth, async (client) => {
+    return many(
+      client,
+      `select p.*, c.name as category_name
+       from erp.products p
+       left join erp.product_categories c on c.id = p.category_id
+       where p.org_id = $1 and p.status != 'discontinued'
+       order by p.name asc`,
+      [auth.orgId]
+    )
+  }, { readOnly: true })
+  sendData(res, products)
+})
+
+// -----------------------------------------------------------------------------
+// Suppliers (Admin read)
+// -----------------------------------------------------------------------------
+adminRouter.get('/suppliers', async (req, res) => {
+  const auth = req.auth!
+  const suppliers = await withRls(auth, async (client) => {
+    return many(
+      client,
+      `select * from erp.suppliers where org_id = $1 order by name asc`,
+      [auth.orgId]
+    )
+  }, { readOnly: true })
+  sendData(res, suppliers)
+})
+
+// -----------------------------------------------------------------------------
 // Audit Logs
 // -----------------------------------------------------------------------------
 adminRouter.get('/audit-logs', async (req, res) => {

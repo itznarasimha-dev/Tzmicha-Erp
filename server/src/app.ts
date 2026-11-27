@@ -109,18 +109,26 @@ export function createApp() {
   app.get('/health', health)
   app.get(`${config.API_PREFIX}/health`, health)
 
-  app.use(`${config.API_PREFIX}/me`, meRouter)
-  app.use(`${config.API_PREFIX}/hr`, hrRouter)
-  app.use(`${config.API_PREFIX}/marketing`, marketingRouter)
-  app.use(`${config.API_PREFIX}/sales`, salesRouter)
-  app.use(`${config.API_PREFIX}/service`, serviceRouter)
-  app.use(`${config.API_PREFIX}/finance`, financeRouter)
-  app.use(`${config.API_PREFIX}/notifications`, notificationsRouter)
-  app.use(`${config.API_PREFIX}/approvals`, approvalsRouter)
-  app.use(`${config.API_PREFIX}/store`, storeRouter)
-  app.use(`${config.API_PREFIX}/admin`, adminRouter)
-  app.use(`${config.API_PREFIX}/auth`, authRouter)
-  app.use(`${config.API_PREFIX}/platform`, platformRouter)
+  const registerRoutes = (prefix: string) => {
+    app.use(`${prefix}/me`, meRouter)
+    app.use(`${prefix}/hr`, hrRouter)
+    app.use(`${prefix}/marketing`, marketingRouter)
+    app.use(`${prefix}/sales`, salesRouter)
+    app.use(`${prefix}/service`, serviceRouter)
+    app.use(`${prefix}/finance`, financeRouter)
+    app.use(`${prefix}/notifications`, notificationsRouter)
+    app.use(`${prefix}/approvals`, approvalsRouter)
+    app.use(`${prefix}/store`, storeRouter)
+    app.use(`${prefix}/admin`, adminRouter)
+    app.use(`${prefix}/auth`, authRouter)
+    app.use(`${prefix}/platform`, platformRouter)
+  }
+
+  // Support both /api/* and root /* paths so client requests never 404
+  registerRoutes(config.API_PREFIX)
+  if (config.API_PREFIX && config.API_PREFIX !== '') {
+    registerRoutes('')
+  }
 
   app.use(notFoundHandler)
   app.use(errorHandler)

@@ -10,6 +10,8 @@ import type {
   POStatus, ReceivingStatus,
 } from '../types';
 import { useErpStore } from '../../../../store/useErpStore';
+import { getAuthToken } from '../../../../api/client';
+import { getApiBaseUrl } from '../../../../lib/api/client';
 
 // ─── Mock Purchase Orders ─────────────────────────────────────
 function getMockPurchaseOrders(): PurchaseOrder[] {
@@ -65,14 +67,15 @@ function computeMetrics(
 // ─── Main Service Functions ───────────────────────────────────
 export async function fetchReceivingData(_warehouseId: string): Promise<ReceivingPageData> {
   const store = useErpStore.getState();
-  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') || '' : '';
+  const token = getAuthToken() || '';
+  const apiBase = getApiBaseUrl();
   let backendPOs: PurchaseOrder[] = [];
   let backendGrns: GoodsReceiptNote[] = [];
   let backendDiscrepancies: Discrepancy[] = [];
   let backendReturns: SupplierReturn[] = [];
 
   try {
-    const res = await fetch(`/api/store/incoming-orders${_warehouseId ? `?warehouseId=${_warehouseId}` : ''}`, {
+    const res = await fetch(`${apiBase}/store/incoming-orders${_warehouseId ? `?warehouseId=${_warehouseId}` : ''}`, {
       headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
     if (res.ok) {
@@ -123,9 +126,9 @@ export async function fetchReceivingData(_warehouseId: string): Promise<Receivin
 
     // Fetch live GRNs, Discrepancies, and Supplier Returns from backend
     const [grnRes, discRes, retRes] = await Promise.allSettled([
-      fetch('/api/store/grns', { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }),
-      fetch('/api/store/supplier-discrepancies', { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }),
-      fetch('/api/store/supplier-returns', { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }),
+      fetch(`${apiBase}/store/grns`, { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }),
+      fetch(`${apiBase}/store/supplier-discrepancies`, { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }),
+      fetch(`${apiBase}/store/supplier-returns`, { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }),
     ]);
 
     if (grnRes.status === 'fulfilled' && grnRes.value.ok) {
@@ -407,12 +410,13 @@ export async function fetchReceivingData(_warehouseId: string): Promise<Receivin
 
 export async function submitGRN(form: unknown): Promise<{ success: boolean; grnNumber: string }> {
   const grnForm = form as GRNFormState;
-  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') || '' : '';
+  const token = getAuthToken() || '';
+  const apiBase = getApiBaseUrl();
 
   // Attempt live backend submit
   if (grnForm && grnForm.poId && grnForm.poId.includes('-')) {
     try {
-      const res = await fetch(`/api/store/incoming-orders/${grnForm.poId}/grn`, {
+      const res = await fetch(`${apiBase}/store/incoming-orders/${grnForm.poId}/grn`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -562,9 +566,9 @@ export async function submitGRN(form: unknown): Promise<{ success: boolean; grnN
 }
 
 export async function submitDiscrepancy(form: any): Promise<{ success: boolean; discrepancyId: string }> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') || '' : '';
+  const token = getAuthToken() || '';
   try {
-    const res = await fetch('/api/store/supplier-discrepancies', {
+    const res = await fetch(`${getApiBaseUrl()}/store/supplier-discrepancies`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -595,9 +599,9 @@ export async function submitDiscrepancy(form: any): Promise<{ success: boolean; 
 }
 
 export async function submitSupplierReturn(form: any): Promise<{ success: boolean; returnId: string }> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') || '' : '';
+  const token = getAuthToken() || '';
   try {
-    const res = await fetch('/api/store/supplier-returns', {
+    const res = await fetch(`${getApiBaseUrl()}/store/supplier-returns`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

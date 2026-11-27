@@ -77,56 +77,106 @@ import {
 import { calculateGstTaxes, INDIAN_GST_STATES } from '../services/gstService';
 import { numberToIndianWords, formatINR } from '../services/formatters';
 import { generateDocumentNumber, getCurrentFiscalYear } from '../services/documentNumberingService';
-const DEFAULT_ORGANIZATION: Organization = {
-  id: 'org-tzmicha-01',
-  name: 'Tzmicha Enterprise',
+import { getAuthToken, setAuthToken } from '../api/client';
+import { getApiBaseUrl } from '../lib/api/client';
+import { signOutWithSupabase } from '../lib/api/auth';
+import { fetchAllLiveData } from './fetchLiveData';
+
+const EMPTY_ORGANIZATION: Organization = {
+  id: '',
+  name: '',
   plan: 'Enterprise',
   currency: 'INR',
-  teamId: 'TZMICHA',
-  maxEmployees: PLAN_TIERS.Enterprise.maxEmployees,
-  maxRegions: PLAN_TIERS.Enterprise.maxRegions,
-  maxWarehouses: PLAN_TIERS.Enterprise.maxWarehouses,
+  teamId: '',
+  maxEmployees: 0,
+  maxRegions: 0,
+  maxWarehouses: 0,
 };
 
-const DEFAULT_ADMIN_USER: User = {
-  id: 'usr-admin-01',
-  name: 'Suresh MD (Admin)',
-  email: 'admin@tzmicha.com',
+const UNAUTHENTICATED_USER: User = {
+  id: '',
+  name: '',
+  email: '',
   role: 'admin',
-  avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces',
-  phone: '+91 98490 12345',
-  status: 'active',
+  avatar: '',
+  phone: '',
+  status: 'inactive',
   assignedRegionId: 'all',
-  salesSubRole: 'sales_manager',
-  maxDiscountPercent: 15,
+  maxDiscountPercent: 0,
   walletBalance: 0,
 };
 
-function getDefaultRoleUser(role: UserRole): User {
+function mapBackendUserToStoreUser(raw: any): User {
+  const roleCode = String(raw?.role || 'employee').toLowerCase();
+  const subRole = raw?.subRole || raw?.sub_role || '';
+
+  let portalRole: UserRole = 'admin';
+  let salesSubRole: User['salesSubRole'];
+  let marketingSubRole: User['marketingSubRole'];
+  let serviceSubRole: User['serviceSubRole'];
+  let financeSubRole: User['financeSubRole'];
+
+  if (roleCode === 'accountant' || subRole === 'accountant') {
+    portalRole = 'accountant';
+    financeSubRole = 'accountant';
+  } else if (roleCode.startsWith('finance')) {
+    portalRole = 'finance';
+    financeSubRole = 'finance_manager';
+  } else if (roleCode.startsWith('store')) {
+    portalRole = 'store_manager';
+  } else if (roleCode.startsWith('marketing')) {
+    portalRole = 'marketing';
+    marketingSubRole =
+      roleCode === 'marketing_manager' || subRole === 'marketing_manager'
+        ? 'marketing_manager'
+        : roleCode === 'marketing_senior' || subRole === 'marketing_senior'
+        ? 'marketing_senior'
+        : 'marketing_junior';
+  } else if (roleCode.startsWith('service')) {
+    portalRole = 'service';
+    serviceSubRole =
+      subRole === 'coordinator' || roleCode === 'service_coordinator'
+        ? 'coordinator'
+        : subRole === 'engineer'
+        ? 'engineer'
+        : subRole === 'employee'
+        ? 'employee'
+        : 'manager';
+  } else if (roleCode === 'hr' || roleCode.startsWith('hr_')) {
+    portalRole = 'hr';
+  } else if (roleCode.includes('sales')) {
+    portalRole = 'sales';
+    salesSubRole =
+      roleCode === 'sales_manager' || subRole === 'sales_manager'
+        ? 'sales_manager'
+        : roleCode === 'sales_coordinator' || subRole === 'sales_coordinator'
+        ? 'sales_coordinator'
+        : roleCode === 'junior_sales' || subRole === 'junior_sales'
+        ? 'junior_sales'
+        : 'sales_rep';
+  } else {
+    portalRole = 'admin';
+  }
+
   return {
-    id: `usr-${role}-default`,
-    name:
-      role === 'admin'
-        ? 'Suresh MD (Admin)'
-        : role === 'store_manager'
-        ? 'Store Keeper'
-        : role === 'finance'
-        ? 'Finance Controller'
-        : role === 'accountant'
-        ? 'Rohan Sharma (Accountant)'
-        : `${role.toUpperCase()} User`,
-    email: `${role}@tzmicha.com`,
-    role,
-    financeSubRole: role === 'accountant' ? 'accountant' : role === 'finance' ? 'finance_manager' : undefined,
-    avatar:
-      role === 'accountant'
-        ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces'
-        : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces',
-    phone: '+91 98000 00000',
-    status: 'active',
-    assignedRegionId: 'all',
-    salesSubRole: 'sales_manager',
-    maxDiscountPercent: role === 'accountant' ? 0 : 15,
+    id: String(raw.id || ''),
+    employeeId: raw.employeeCode || raw.employee_code || raw.employeeId || '',
+    name: String(raw.name || raw.full_name || ''),
+    email: String(raw.email || ''),
+    role: portalRole,
+    avatar: String(raw.avatar || raw.avatar_url || ''),
+    phone: String(raw.phone || ''),
+    status: (raw.status as User['status']) || 'active',
+    assignedRegionId: String(raw.regionId || raw.region_id || raw.assignedRegionId || 'all'),
+    teamId: raw.teamId,
+    organizationId: raw.organizationId || raw.orgId,
+    department: raw.department,
+    designation: raw.roleName || raw.designation,
+    salesSubRole,
+    marketingSubRole,
+    serviceSubRole,
+    financeSubRole,
+    maxDiscountPercent: portalRole === 'accountant' ? 0 : portalRole === 'admin' ? 25 : 15,
     walletBalance: 0,
   };
 }
@@ -347,15 +397,14 @@ interface ErpState {
     }
   ) => { success: boolean; message: string };
 
-  // Action methods
-  loginUser: (
+  // Database-Backed Authentication & Session Lifecycle
+  loginWithApi: (
     email: string,
-    password?: string,
+    password: string,
     teamId?: string
-  ) => { success: boolean; message?: string; role?: UserRole; user?: User; organization?: Organization };
-  logoutUser: () => void;
-  switchRole: (role: UserRole) => void;
-  switchUser: (userId: string) => void;
+  ) => Promise<{ success: boolean; message?: string; role?: UserRole; user?: User; organization?: Organization }>;
+  hydrateSessionFromToken: () => Promise<void>;
+  logoutUser: () => Promise<void>;
   switchOrganization: (teamIdOrOrgId: string) => void;
   registerOrganization: (orgData: Omit<Organization, 'id'>) => void;
   registerOrganizationWithAdmin: (params: {
@@ -579,11 +628,14 @@ interface ErpState {
   reviewCustomerRefundRequest: (refundId: string, action: 'approve' | 'disburse' | 'reject' | 'escalate', notes?: string, txnRef?: string) => void;
   reconcileBankStatementLine: (lineId: string, status: 'matched' | 'unmatched' | 'manual_override', notes?: string) => void;
 
-  // Live Database Sync
+  // Live Database Sync & Error Banner State
+  apiError: string | null;
+  setApiError: (error: string | null) => void;
+  clearApiError: () => void;
   fetchLiveDataFromApi: () => Promise<void>;
 
   // Reset
-  resetToDemoData: () => void;
+  resetToEmptyState: () => void;
 }
 
 if (typeof window !== 'undefined') {
@@ -597,45 +649,13 @@ if (typeof window !== 'undefined') {
 export const useErpStore = create<ErpState>()(
   persist(
     (set, get) => ({
-      isAuthenticated: true,
-      currentUser: {
-        id: 'usr-admin-01',
-        name: 'Suresh MD (Admin)',
-        email: 'admin@tzmicha.com',
-        role: 'admin',
-        avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces',
-        phone: '+91 98490 12345',
-        status: 'active',
-        assignedRegionId: 'all',
-        salesSubRole: 'sales_manager',
-        maxDiscountPercent: 15,
-        walletBalance: 0,
-      },
+      isAuthenticated: false,
+      currentUser: UNAUTHENTICATED_USER,
       currentRole: 'admin',
-      organizations: [
-        {
-          id: 'org-tzmicha-01',
-          name: 'Tzmicha Enterprise',
-          plan: 'Enterprise',
-          currency: 'INR',
-          teamId: 'TZMICHA',
-          maxEmployees: PLAN_TIERS.Enterprise.maxEmployees,
-          maxRegions: PLAN_TIERS.Enterprise.maxRegions,
-          maxWarehouses: PLAN_TIERS.Enterprise.maxWarehouses,
-        },
-      ],
-      currentOrganization: {
-        id: 'org-tzmicha-01',
-        name: 'Tzmicha Enterprise',
-        plan: 'Enterprise',
-        currency: 'INR',
-        teamId: 'TZMICHA',
-        maxEmployees: PLAN_TIERS.Enterprise.maxEmployees,
-        maxRegions: PLAN_TIERS.Enterprise.maxRegions,
-        maxWarehouses: PLAN_TIERS.Enterprise.maxWarehouses,
-      },
+      organizations: [],
+      currentOrganization: EMPTY_ORGANIZATION,
       selectedRegionId: 'all',
-      users: [DEFAULT_ADMIN_USER],
+      users: [],
       regions: [],
       warehouses: [],
       categories: DEFAULT_PRODUCT_CATEGORIES,
@@ -673,50 +693,8 @@ export const useErpStore = create<ErpState>()(
       incentiveSettlements: [],
       chartOfAccounts: [],
       journalEntries: [],
-      companyProfiles: [
-        {
-          id: 'cp-tzmicha-west',
-          legalName: 'Tzmicha Chemicals & Resins West Ltd',
-          tradeName: 'Tzmicha West',
-          gstin: '27AABCT1234F1ZA',
-          pan: 'AABCT1234F',
-          cin: 'U24290MH2022PTC150000',
-          addressLine1: 'Unit 14, Bhiwandi Logistics Industrial Park',
-          city: 'Thane',
-          state: 'Maharashtra',
-          stateCode: '27',
-          pincode: '421302',
-          phone: '+91 22 2844 1122',
-          email: 'billing@tzmicha.com',
-          website: 'https://tzmicha.com',
-          logoUrl: '',
-          signatureUrl: '',
-          defaultCurrency: 'INR',
-          bankAccounts: [
-            {
-              id: 'bank-01',
-              bankName: 'Kotak Mahindra Bank',
-              accountName: 'Tzmicha Chemicals & Resins West Ltd',
-              accountNumber: '441188220011',
-              ifscCode: 'KKBK0000642',
-              branch: 'Thane West Branch',
-              isDefault: true,
-            },
-          ],
-          gstAccounts: [
-            {
-              id: 'gst-01',
-              gstin: '27AABCT1234F1ZA',
-              legalName: 'Tzmicha Chemicals & Resins West Ltd',
-              state: 'Maharashtra',
-              stateCode: '27',
-              isDefault: true,
-            },
-          ],
-          isDefault: true,
-        },
-      ],
-      activeCompanyProfileId: 'cp-tzmicha-west',
+      companyProfiles: [],
+      activeCompanyProfileId: '',
       documentTemplates: [],
       numberingSeries: [],
       creditNotes: [],
@@ -727,181 +705,149 @@ export const useErpStore = create<ErpState>()(
       bankStatements: [],
       bankStatementLines: [],
       storedDocumentAttachments: [],
+      apiError: null,
       theme: (typeof window !== 'undefined' && localStorage.getItem('apex_erp_theme') === 'dark') ? 'dark' : 'light',
 
-      // Authentication & Session
-      loginUser: (email: string, _password?: string, teamId?: string) => {
-        const state = get();
+      // Database-Backed Authentication & Session Lifecycle
+      loginWithApi: async (email: string, password: string, teamId?: string) => {
         const cleanEmail = email.trim().toLowerCase();
-
-        let allUsers = [...(state.users || [])];
-        if (allUsers.length === 0) {
-          allUsers = [DEFAULT_ADMIN_USER];
-          set({ users: allUsers });
+        if (!cleanEmail || !password) {
+          return { success: false, message: 'Email and password are required.' };
         }
-
-        // 1. Direct match by exact email in combined users
-        let user = allUsers.find((u) => u.email.toLowerCase() === cleanEmail);
-
-        // 2. Flexible demo aliases (supporting role shortcuts like manager@..., service@..., or specific names)
-        if (!user) {
-          if (cleanEmail.includes('narasimha')) {
-            user = allUsers.find((u) => u.id === 'usr-narasimha-01') || allUsers.find((u) => u.id === 'usr-narasimha-01');
-          } else if (cleanEmail.includes('ananya.roy') || cleanEmail.includes('sales-mgr') || cleanEmail === 'sales_manager') {
-            user = allUsers.find((u) => u.id === 'usr-sales-mgr') || allUsers.find((u) => u.id === 'usr-sales-mgr');
-          } else if (cleanEmail.includes('sneha') || cleanEmail.includes('sales-coord') || cleanEmail === 'sales_coordinator') {
-            user = allUsers.find((u) => u.id === 'usr-sales-coord') || allUsers.find((u) => u.id === 'usr-sales-coord');
-          } else if (cleanEmail.includes('aditya') || cleanEmail.includes('sales-jr') || cleanEmail === 'junior_sales') {
-            user = allUsers.find((u) => u.id === 'usr-sales-jr') || allUsers.find((u) => u.id === 'usr-sales-jr');
-          } else if (
-            cleanEmail === 'service' ||
-            cleanEmail === 'service@apexflow-erp.com' ||
-            cleanEmail === 'service@tzmicha.com' ||
-            cleanEmail === 'service@tzmicha-erp.com' ||
-            cleanEmail.includes('deepak') ||
-            cleanEmail.includes('service')
-          ) {
-            user = allUsers.find((u) => u.role === 'service') || allUsers.find((u) => u.role === 'service');
-          } else if (
-            cleanEmail === 'admin' ||
-            cleanEmail === 'admin@apexflow-erp.com' ||
-            cleanEmail === 'admin@tzmicha.com' ||
-            cleanEmail.includes('rajesh') ||
-            cleanEmail.includes('admin')
-          ) {
-            user = allUsers.find((u) => u.role === 'admin') || allUsers.find((u) => u.role === 'admin');
-          } else if (
-            cleanEmail === 'sales' ||
-            cleanEmail === 'sales@apexflow-erp.com' ||
-            cleanEmail.includes('vikram')
-          ) {
-            user = allUsers.find((u) => u.id === 'usr-sales-01') || allUsers.find((u) => u.role === 'sales') || allUsers.find((u) => u.role === 'sales');
-          } else if (
-            cleanEmail === 'store' ||
-            cleanEmail === 'warehouse' ||
-            cleanEmail === 'store@apexflow-erp.com' ||
-            cleanEmail.includes('devendra') ||
-            cleanEmail.includes('store')
-          ) {
-            user = allUsers.find((u) => u.role === 'store_manager') || allUsers.find((u) => u.role === 'store_manager');
-          } else if (cleanEmail.includes('meera') || cleanEmail.includes('mkt-mgr') || cleanEmail === 'marketing_manager') {
-            user = allUsers.find((u) => u.id === 'usr-mkt-mgr') || allUsers.find((u) => u.id === 'usr-mkt-mgr');
-          } else if (cleanEmail.includes('rohit') || cleanEmail.includes('mkt-senior') || cleanEmail === 'marketing_senior') {
-            user = allUsers.find((u) => u.id === 'usr-mkt-senior') || allUsers.find((u) => u.id === 'usr-mkt-senior');
-          } else if (cleanEmail.includes('ananya.rao') || cleanEmail.includes('mkt-junior') || cleanEmail === 'marketing_junior') {
-            user = allUsers.find((u) => u.id === 'usr-mkt-junior') || allUsers.find((u) => u.id === 'usr-mkt-junior');
-          } else if (
-            cleanEmail === 'marketing' ||
-            cleanEmail === 'marketing@apexflow-erp.com' ||
-            cleanEmail.includes('ananya.s') ||
-            cleanEmail.includes('marketing')
-          ) {
-            user = allUsers.find((u) => u.role === 'marketing') || allUsers.find((u) => u.role === 'marketing');
-          } else if (
-            cleanEmail === 'finance' ||
-            cleanEmail === 'cfo@apexflow-erp.com' ||
-            cleanEmail.includes('suresh') ||
-            cleanEmail.includes('finance')
-          ) {
-            user = allUsers.find((u) => u.role === 'finance') || allUsers.find((u) => u.role === 'finance');
-          } else if (
-            cleanEmail === 'accountant' ||
-            cleanEmail === 'accountant@tzmicha.com' ||
-            cleanEmail.includes('rohan') ||
-            cleanEmail.includes('accountant')
-          ) {
-            user =
-              allUsers.find((u) => u.role === 'accountant' || u.financeSubRole === 'accountant') ||
-              getDefaultRoleUser('accountant');
-          }
-        }
-
-        if (!user) {
-          state.addAuditLog({
-            userId: 'system',
-            userName: 'Security Gate',
-            userRole: 'admin',
-            action: 'FAILED_LOGIN_ATTEMPT',
-            entityType: 'user',
-            entityId: cleanEmail,
-            details: `Failed authentication attempt for email: ${cleanEmail}. User record not found.`,
+        try {
+          const response = await fetch(`${getApiBaseUrl()}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: cleanEmail,
+              password,
+              teamId: teamId?.trim() || undefined,
+            }),
           });
-          return { success: false, message: 'Invalid credentials. User email not found. Please click any quick demo account above to sign in instantly.' };
-        }
-        if (user.status === 'suspended') {
-          return { success: false, message: 'Account is suspended. Please contact enterprise IT administration.' };
-        }
-
-        // Match or resolve Organization / Team
-        const cleanTeamId = (teamId || '').trim().toLowerCase();
-        let matchedOrg = state.organizations[0];
-        if (cleanTeamId) {
-          const found = state.organizations.find(
-            (o) =>
-              o.teamId.toLowerCase() === cleanTeamId ||
-              o.id.toLowerCase() === cleanTeamId ||
-              o.name.toLowerCase().includes(cleanTeamId)
-          );
-          if (found) {
-            matchedOrg = found;
-          } else {
-            const limits = PLAN_TIERS.Enterprise;
-            matchedOrg = {
-              id: `org-${cleanTeamId.replace(/[^a-z0-9]/g, '-')}`,
-              teamId: teamId?.toUpperCase() || 'CUSTOM-TEAM',
-              name: `${teamId?.toUpperCase()} Workspace`,
-              plan: 'Enterprise',
-              maxEmployees: limits.maxEmployees,
-              maxRegions: limits.maxRegions,
-              maxWarehouses: limits.maxWarehouses,
-              currency: 'INR (₹)',
-              registeredAt: new Date().toISOString().split('T')[0],
-              memberCount: 12,
+          const payload = await response.json().catch(() => null);
+          const token = payload?.data?.token || payload?.token;
+          if (!response.ok || !token) {
+            return {
+              success: false,
+              message:
+                payload?.error?.message ||
+                payload?.message ||
+                'Authentication failed. Please verify your organization credentials.',
             };
           }
-        }
 
-        if (user.role === 'marketing') {
-          const targetRoleId =
-            user.marketingSubRole === 'marketing_manager'
-              ? 'manager'
-              : user.marketingSubRole === 'marketing_senior'
-              ? 'senior'
-              : 'junior';
-          try {
-            localStorage.setItem('tzmicha_erp_demo_role', targetRoleId);
-            localStorage.setItem('totallyerp_demo_role', targetRoleId);
-          } catch {
-            /* ignore */
-          }
-        }
-        if (user.role === 'service') {
-          const targetServiceRole = user.serviceSubRole || 'manager';
-          try {
-            localStorage.setItem('apexerp_service_active_role', targetServiceRole);
-          } catch {
-            /* ignore */
-          }
-        }
+          const rawUser = payload?.data?.user || payload?.user;
+          const rawOrg = payload?.data?.organization || payload?.organization;
+          setAuthToken(token);
 
-        set({
-          currentUser: user,
-          currentRole: user.role,
-          currentOrganization: matchedOrg,
-          isAuthenticated: true,
-          selectedRegionId: user.assignedRegionId || 'all',
-        });
-        state.addAuditLog({
-          userId: user.id,
-          userName: user.name,
-          userRole: user.role,
-          action: 'USER_LOGIN',
-          entityType: 'user',
-          entityId: user.id,
-          details: `User logged in to Team ${matchedOrg.name} [ID: ${matchedOrg.teamId}] as ${user.role.toUpperCase()}.`,
-          regionId: user.assignedRegionId,
-        });
-        return { success: true, role: user.role, user, organization: matchedOrg };
+          const mappedUser = mapBackendUserToStoreUser(rawUser);
+          const planKey = (rawOrg?.plan as SubscriptionPlan) || 'Enterprise';
+          const limits = PLAN_TIERS[planKey] || PLAN_TIERS.Enterprise;
+          const mappedOrg: Organization = {
+            id: String(rawOrg?.id || mappedUser.organizationId || ''),
+            teamId: String(rawOrg?.teamId || mappedUser.teamId || ''),
+            name: String(rawOrg?.name || ''),
+            legalName: rawOrg?.legalName || rawOrg?.name || '',
+            plan: planKey,
+            currency: rawOrg?.currency || 'INR',
+            maxEmployees: limits.maxEmployees,
+            maxRegions: limits.maxRegions,
+            maxWarehouses: limits.maxWarehouses,
+          };
+
+          set((state) => ({
+            isAuthenticated: true,
+            currentUser: mappedUser,
+            currentRole: mappedUser.role,
+            currentOrganization: mappedOrg,
+            organizations: mappedOrg.id
+              ? [mappedOrg, ...state.organizations.filter((o) => o.id !== mappedOrg.id)]
+              : state.organizations,
+            users: mappedUser.id
+              ? [mappedUser, ...state.users.filter((u) => u.id !== mappedUser.id)]
+              : state.users,
+            selectedRegionId: mappedUser.role === 'admin' ? 'all' : mappedUser.assignedRegionId || 'all',
+          }));
+
+          await get().fetchLiveDataFromApi();
+
+          return {
+            success: true,
+            role: mappedUser.role,
+            user: mappedUser,
+            organization: mappedOrg,
+          };
+        } catch (err: any) {
+          return {
+            success: false,
+            message: err?.message || 'Unable to reach authentication server.',
+          };
+        }
+      },
+
+      hydrateSessionFromToken: async () => {
+        const token = getAuthToken();
+        if (!token) {
+          set({
+            isAuthenticated: false,
+            currentUser: UNAUTHENTICATED_USER,
+            currentOrganization: EMPTY_ORGANIZATION,
+          });
+          return;
+        }
+        try {
+          const response = await fetch(`${getApiBaseUrl()}/me`, {
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok || !payload?.ok || !payload?.data?.user) {
+            setAuthToken(null);
+            set({
+              isAuthenticated: false,
+              currentUser: UNAUTHENTICATED_USER,
+              currentOrganization: EMPTY_ORGANIZATION,
+            });
+            return;
+          }
+          const { user: rawUser, organization: rawOrg } = payload.data;
+          const mappedUser = mapBackendUserToStoreUser(rawUser);
+          const planKey = (rawOrg?.plan as SubscriptionPlan) || 'Enterprise';
+          const limits = PLAN_TIERS[planKey] || PLAN_TIERS.Enterprise;
+          const mappedOrg: Organization = rawOrg
+            ? {
+                id: String(rawOrg.id || ''),
+                teamId: String(rawOrg.teamId || mappedUser.teamId || ''),
+                name: String(rawOrg.name || ''),
+                legalName: rawOrg.legalName || rawOrg.name || '',
+                plan: planKey,
+                currency: rawOrg.currency || 'INR',
+                maxEmployees: limits.maxEmployees,
+                maxRegions: limits.maxRegions,
+                maxWarehouses: limits.maxWarehouses,
+              }
+            : EMPTY_ORGANIZATION;
+
+          set((state) => ({
+            isAuthenticated: true,
+            currentUser: mappedUser,
+            currentRole: mappedUser.role,
+            currentOrganization: mappedOrg,
+            organizations: mappedOrg.id
+              ? [mappedOrg, ...state.organizations.filter((o) => o.id !== mappedOrg.id)]
+              : state.organizations,
+            users: mappedUser.id
+              ? [mappedUser, ...state.users.filter((u) => u.id !== mappedUser.id)]
+              : state.users,
+            selectedRegionId: mappedUser.role === 'admin' ? 'all' : mappedUser.assignedRegionId || 'all',
+          }));
+
+          await get().fetchLiveDataFromApi();
+        } catch {
+          // Leave existing authenticated state intact if temporary network hiccup
+        }
       },
 
       switchOrganization: (teamIdOrOrgId: string) => {
@@ -1006,7 +952,7 @@ export const useErpStore = create<ErpState>()(
           maxDiscountPercent: 25,
           walletBalance: 0,
           status: 'active',
-          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
+          avatar: '',
         };
 
         set({
@@ -1078,114 +1024,28 @@ export const useErpStore = create<ErpState>()(
         return { success: true, message: `Successfully upgraded to ${newPlan} tier!` };
       },
 
-      logoutUser: () => {
-        const user = get().currentUser;
-        get().addAuditLog({
-          userId: user.id,
-          userName: user.name,
-          userRole: get().currentRole,
-          action: 'USER_LOGOUT',
-          entityType: 'user',
-          entityId: user.id,
-          details: `Session terminated cleanly for ${user.name}.`,
-        });
-        set({
-          isAuthenticated: false,
-        });
-      },
-
-      // Switch Role & User
-      switchRole: (role: UserRole) => {
-        const found = get().users.find((u) => u.role === role) || getDefaultRoleUser(role);
-        set({
-          currentRole: role,
-          currentUser: found,
-          selectedRegionId: role === 'admin' ? 'all' : found.assignedRegionId,
-        });
-      },
-
-      switchUser: (userId: string) => {
-        let found = get().users.find((u) => u.id === userId);
-        if (!found && userId === 'usr-acc-01') {
-          found = {
-            id: 'usr-acc-01',
-            name: 'Rohan Sharma (Accountant)',
-            email: 'rohan.accountant@tzmicha.com',
-            role: 'accountant',
-            financeSubRole: 'accountant',
-            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces',
-            phone: '+91 98200 44122',
-            department: 'Finance & Accounts',
-            designation: 'General Ledger Accountant',
-            assignedRegionId: 'all',
-            status: 'active',
-            maxDiscountPercent: 0,
-            walletBalance: 0,
-          };
-          set((prev) => ({ users: [...prev.users, found!] }));
-        } else if (!found && userId === 'usr-fin-01') {
-          found = {
-            id: 'usr-fin-01',
-            name: 'Suresh Singhania (CFO)',
-            email: 'suresh.cfo@tzmicha.com',
-            role: 'finance',
-            financeSubRole: 'finance_manager',
-            avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces',
-            phone: '+91 98490 88210',
-            department: 'Finance & Treasury',
-            designation: 'Finance Controller',
-            assignedRegionId: 'all',
-            status: 'active',
-            maxDiscountPercent: 15,
-            walletBalance: 0,
-          };
-          set((prev) => ({ users: [...prev.users, found!] }));
-        } else if (!found && userId === 'usr-store-01') {
-          found = {
-            id: 'usr-store-01',
-            name: 'Devendra Kumar (Store Keeper)',
-            email: 'devendra.store@tzmicha.com',
-            role: 'store_manager',
-            avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces',
-            phone: '+91 98110 33455',
-            department: 'Regional Depot & Logistics',
-            designation: 'Regional Store Keeper',
-            assignedRegionId: 'all',
-            status: 'active',
-            maxDiscountPercent: 0,
-            walletBalance: 0,
-          };
-          set((prev) => ({ users: [...prev.users, found!] }));
-        }
-        if (found) {
-          if (found.role === 'marketing') {
-            const targetRoleId =
-              found.marketingSubRole === 'marketing_manager'
-                ? 'manager'
-                : found.marketingSubRole === 'marketing_senior'
-                ? 'senior'
-                : 'junior';
-            try {
-              localStorage.setItem('tzmicha_erp_demo_role', targetRoleId);
-              localStorage.setItem('totallyerp_demo_role', targetRoleId);
-            } catch {
-              /* ignore */
-            }
+      logoutUser: async () => {
+        const token = getAuthToken();
+        if (token) {
+          try {
+            await fetch(`${getApiBaseUrl()}/auth/logout`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+            });
+          } catch {
+            /* best effort revoke */
           }
-          if (found.role === 'service') {
-            const targetServiceRole = found.serviceSubRole || 'manager';
-            try {
-              localStorage.setItem('apexerp_service_active_role', targetServiceRole);
-            } catch {
-              /* ignore */
-            }
-          }
-          set({
-            currentUser: found,
-            currentRole: found.role,
-            selectedRegionId: found.role === 'admin' ? 'all' : found.assignedRegionId,
-          });
         }
+        try {
+          await signOutWithSupabase();
+        } catch {
+          /* ignore */
+        }
+        setAuthToken(null);
+        get().resetToEmptyState();
       },
 
       setSelectedRegionId: (regionId: string) => {
@@ -6996,208 +6856,35 @@ export const useErpStore = create<ErpState>()(
         });
       },
 
-      // Live Database Sync
+      // Live Database Sync & Error Banner State
+      setApiError: (error) => set({ apiError: error }),
+      clearApiError: () => set({ apiError: null }),
       fetchLiveDataFromApi: async () => {
         try {
-          const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_access_token') || '' : '';
-          const headers: Record<string, string> = {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          };
-
-          const [
-            usersRes,
-            regionsRes,
-            whRes,
-            invRes,
-            poRes,
-            taskRes,
-            grnRes,
-            discrepancyRes,
-            returnsRes,
-            prodRes,
-            expRes
-          ] = await Promise.allSettled([
-            fetch('/api/admin/users', { headers }),
-            fetch('/api/admin/regions', { headers }),
-            fetch('/api/admin/warehouses', { headers }),
-            fetch('/api/finance/invoices', { headers }),
-            fetch('/api/store/incoming-orders', { headers }),
-            fetch('/api/store/tasks', { headers }),
-            fetch('/api/store/grns', { headers }),
-            fetch('/api/store/supplier-discrepancies', { headers }),
-            fetch('/api/store/supplier-returns', { headers }),
-            fetch('/api/sales/products', { headers }),
-            fetch('/api/store/expenses', { headers }),
-          ]);
-
-          const updates: Partial<ErpState> = {};
-
-          if (usersRes.status === 'fulfilled' && usersRes.value.ok) {
-            const uData = await usersRes.value.json();
-            const rawUsers = Array.isArray(uData) ? uData : uData.data || uData.users || [];
-            if (rawUsers.length > 0) {
-              updates.users = rawUsers.map((u: any) => ({
-                id: u.id,
-                name: u.full_name || u.name,
-                email: u.email,
-                role: u.role,
-                phone: u.phone || '+91 98000 00000',
-                status: u.is_active ? 'active' : 'inactive',
-                assignedRegionId: u.region_id || u.assigned_region_id || 'all',
-                salesSubRole: u.sales_sub_role || 'sales_manager',
-                maxDiscountPercent: 15,
-                walletBalance: 0,
-              }));
-            }
-          }
-
-          if (regionsRes.status === 'fulfilled' && regionsRes.value.ok) {
-            const rData = await regionsRes.value.json();
-            const rawRegions = Array.isArray(rData) ? rData : rData.data || rData.regions || [];
-            if (rawRegions.length > 0) {
-              updates.regions = rawRegions.map((r: any) => ({
-                id: r.id,
-                name: r.name,
-                code: r.code,
-                headquarters: r.headquarters || r.name,
-                targetRevenue: Number(r.target_revenue || 0),
-                managerId: r.manager_id || '',
-              }));
-            }
-          }
-
-          if (whRes.status === 'fulfilled' && whRes.value.ok) {
-            const wData = await whRes.value.json();
-            const rawWh = Array.isArray(wData) ? wData : wData.data || wData.warehouses || [];
-            if (rawWh.length > 0) {
-              updates.warehouses = rawWh.map((w: any) => ({
-                id: w.id,
-                name: w.name,
-                regionId: w.region_id,
-                address: w.address || '',
-                capacitySqFt: w.capacity_sqft || 10000,
-              }));
-            }
-          }
-
-          if (prodRes.status === 'fulfilled' && prodRes.value.ok) {
-            const pData = await prodRes.value.json();
-            const rawProds = Array.isArray(pData) ? pData : pData.data || pData.products || [];
-            if (rawProds.length > 0) {
-              updates.products = rawProds.map((p: any) => ({
-                id: p.id,
-                sku: p.sku || p.code || 'SKU-001',
-                name: p.name,
-                category: p.category || 'General',
-                unit: p.unit || 'Units',
-                standardSellingPrice: Number(p.standard_selling_price || p.price || 1000),
-                minSellingPrice: Number(p.min_allowed_price || p.min_selling_price || 800),
-                actualCost: Number(p.actual_cost || 600),
-                productSource: p.product_source || 'supplier_sourced',
-                isActive: p.is_active !== false,
-              }));
-            }
-          }
-
-          if (poRes.status === 'fulfilled' && poRes.value.ok) {
-            const poData = await poRes.value.json();
-            const rawPos = Array.isArray(poData) ? poData : poData.data || poData.orders || [];
-            if (rawPos.length > 0) {
-              updates.purchaseOrders = rawPos.map((po: any) => ({
-                id: po.id,
-                poNumber: po.po_number || po.code || po.id,
-                supplierId: po.supplier_id || 'sup-01',
-                supplierName: po.supplier_name || 'Vendor',
-                orderDate: po.order_date || new Date().toISOString().split('T')[0],
-                expectedDeliveryDate: po.expected_arrival_date || po.expected_delivery_date || '',
-                destinationRegionId: po.warehouse_id || 'all',
-                destinationWarehouseId: po.warehouse_id || 'all',
-                status: po.status || 'sent_to_supplier',
-                subtotal: Number(po.total_cost || 0),
-                totalCost: Number(po.total_cost || 0),
-                lines: po.lines || [],
-              }));
-            }
-          }
-
-          if (grnRes.status === 'fulfilled' && grnRes.value.ok) {
-            const gData = await grnRes.value.json();
-            const rawGrns = Array.isArray(gData) ? gData : gData.data || gData.grns || [];
-            if (rawGrns.length > 0) {
-              updates.inwardReceipts = rawGrns.map((g: any) => ({
-                id: g.id,
-                receiptNumber: g.grn_number || g.receipt_number || g.id,
-                date: g.created_at ? g.created_at.split('T')[0] : new Date().toISOString().split('T')[0],
-                purchaseOrderId: g.purchase_order_id,
-                purchaseOrderNumber: g.po_number,
-                supplierId: g.supplier_id,
-                supplierName: g.supplier_name || 'Supplier',
-                supplierInvoiceNumber: g.supplier_invoice_number || 'INV-001',
-                productId: g.product_id || '',
-                productName: g.product_name || 'Material',
-                productSku: g.product_sku || '',
-                batchNumber: g.batch_number || '',
-                expectedQuantity: Number(g.received_qty || 0),
-                receivedQuantity: Number(g.received_qty || 0),
-                acceptedQuantity: Number(g.accepted_qty || 0),
-                damagedQuantity: Number(g.damaged_qty || 0),
-                shortageQuantity: Number(g.shortage_qty || 0),
-                unit: g.unit || 'Units',
-                actualUnitCost: Number(g.unit_cost || 0),
-                totalCost: Number(g.total_cost || 0),
-                regionId: g.warehouse_id || 'all',
-                warehouseId: g.warehouse_id || 'all',
-                status: g.status || 'stock_available',
-                inspectionNotes: g.notes || '',
-              }));
-            }
-          }
-
-          if (taskRes.status === 'fulfilled' && taskRes.value.ok) {
-            const tData = await taskRes.value.json();
-            const rawTasks = Array.isArray(tData) ? tData : tData.data || tData.tasks || [];
-            if (rawTasks.length > 0) {
-              updates.storeTasks = rawTasks.map((t: any) => ({
-                id: t.id,
-                taskNumber: t.task_number || t.id,
-                taskType: t.task_type,
-                regionId: t.region_id,
-                warehouseId: t.warehouse_id || 'all',
-                targetEntityId: t.target_entity_id || '',
-                targetEntityType: t.target_entity_type || 'consignment',
-                productName: t.product_name || 'Item',
-                quantity: Number(t.quantity || 0),
-                unit: t.unit || 'Units',
-                assignedToRole: t.assigned_to_role || 'store_manager',
-                status: t.status || 'pending',
-                notes: t.notes || '',
-                createdAt: t.created_at || new Date().toISOString(),
-                updatedAt: t.updated_at || new Date().toISOString(),
-              }));
-            }
-          }
-
-          if (Object.keys(updates).length > 0) {
-            set((state) => ({ ...state, ...updates }));
-          }
-        } catch {
-          // Graceful fallback to existing state
+          await fetchAllLiveData(set, get);
+        } catch (err) {
+          set({
+            apiError:
+              err instanceof Error
+                ? `Live sync failed: ${err.message}`
+                : 'Unable to sync live ERP data from the backend API.',
+          });
         }
       },
 
-      // Reset to Demo Data
-      resetToDemoData: () => {
+      // Reset to Empty Unauthenticated State
+      resetToEmptyState: () => {
         set({
-          organizations: [DEFAULT_ORGANIZATION],
-          currentOrganization: DEFAULT_ORGANIZATION,
-          currentUser: DEFAULT_ADMIN_USER,
+          isAuthenticated: false,
+          organizations: [],
+          currentOrganization: EMPTY_ORGANIZATION,
+          currentUser: UNAUTHENTICATED_USER,
           currentRole: 'admin',
           selectedRegionId: 'all',
           users: [],
           regions: [],
           warehouses: [],
-          categories: [],
+          categories: DEFAULT_PRODUCT_CATEGORIES,
           products: [],
           batches: [],
           customers: [],

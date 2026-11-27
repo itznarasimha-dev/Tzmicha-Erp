@@ -14,6 +14,8 @@ import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { formatINR } from '../../services/formatters';
+import { getAuthToken } from '../../api/client';
+import { getApiBaseUrl } from '../../lib/api/client';
 
 export type DocumentType = 'quotation' | 'invoice' | 'sales_order' | 'purchase_order';
 
@@ -88,8 +90,8 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const token = localStorage.getItem('supabase_access_token') || '';
-      const res = await fetch('/api/finance/imports/preview', {
+      const token = getAuthToken() || '';
+      const res = await fetch(`${getApiBaseUrl()}/finance/imports/preview`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -122,8 +124,8 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const token = localStorage.getItem('supabase_access_token') || '';
-      const res = await fetch('/api/finance/imports/confirm', {
+      const token = getAuthToken() || '';
+      const res = await fetch(`${getApiBaseUrl()}/finance/imports/confirm`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

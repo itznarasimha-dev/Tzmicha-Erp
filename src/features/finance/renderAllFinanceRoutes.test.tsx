@@ -1,7 +1,8 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { useErpStore } from '../../store/useErpStore';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { FinanceDashboard } from './FinanceDashboard';
 import { FinanceReceivablesPaymentsView } from './FinanceReceivablesPaymentsView';
@@ -19,6 +20,25 @@ import { FinanceReportsAuditView } from './FinanceReportsAuditView';
 import { BillingSettingsView } from './BillingSettingsView';
 
 describe('Finance routes inside AppLayout smoke test', () => {
+  beforeEach(() => {
+    useErpStore.setState({
+      isAuthenticated: true,
+      currentRole: 'finance',
+      currentUser: {
+        id: 'usr-fin-test',
+        name: 'Finance Controller',
+        email: 'cfo@apexflow-test.local',
+        role: 'finance',
+        avatar: '',
+        phone: '',
+        status: 'active',
+        assignedRegionId: 'all',
+        maxDiscountPercent: 15,
+        walletBalance: 0,
+      },
+    });
+  });
+
   const routes = [
     { path: '/finance', Component: FinanceDashboard },
     { path: '/finance/dashboard', Component: FinanceDashboard },

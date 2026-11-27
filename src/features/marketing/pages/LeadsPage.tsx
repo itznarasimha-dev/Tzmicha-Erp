@@ -25,10 +25,10 @@ import {
 } from 'recharts'
 import { useDemoData } from '../context/DemoDataContext'
 import { useDemoRole } from '../context/DemoRoleContext'
+import { useErpStore } from '../../../store/useErpStore'
 import { runMarketingApiAction, marketingApi } from '../api-actions'
 import { publishMarketingLeadHandover } from '../../../lib/appEvents'
 import { useToast } from '../context/ToastContext'
-import { DEMO_CREDENTIALS } from '../config/demo'
 import type {
   Customer,
   CustomerNotificationRecord,
@@ -168,7 +168,8 @@ const OPPORTUNITY_PROBABILITY_FOR_SALES: Partial<Record<SalesHandoffStatus, numb
   Lost: 0,
 }
 
-const CURRENT_USER = DEMO_CREDENTIALS.name
+const getCurrentUserName = () => useErpStore.getState?.()?.currentUser?.name || 'Marketing Member'
+const CURRENT_USER = 'Marketing Member'
 
 type ConversionFormValues = {
   name: string

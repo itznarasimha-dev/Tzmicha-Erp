@@ -29,16 +29,29 @@ import StatusBadge from '../components/common/StatusBadge';
 import { useSales } from '../context/SalesContext';
 import { useToast } from '../context/ToastContext';
 import { formatINR, formatDate } from '../utils/formatters';
-import {
-  FIVE_YEAR_PERFORMANCE,
-  TEAM_PERFORMANCE_ROSTER,
-} from '../data/historicalPerformanceData';
+
+const MONTHS = [
+  { name: 'January', short: 'Jan', quarter: 'Q1' },
+  { name: 'February', short: 'Feb', quarter: 'Q1' },
+  { name: 'March', short: 'Mar', quarter: 'Q1' },
+  { name: 'April', short: 'Apr', quarter: 'Q2' },
+  { name: 'May', short: 'May', quarter: 'Q2' },
+  { name: 'June', short: 'Jun', quarter: 'Q2' },
+  { name: 'July', short: 'Jul', quarter: 'Q3' },
+  { name: 'August', short: 'Aug', quarter: 'Q3' },
+  { name: 'September', short: 'Sep', quarter: 'Q3' },
+  { name: 'October', short: 'Oct', quarter: 'Q4' },
+  { name: 'November', short: 'Nov', quarter: 'Q4' },
+  { name: 'December', short: 'Dec', quarter: 'Q4' },
+];
 
 export default function TargetsReportsPage() {
   const {
     orders = [],
     quotations = [],
     invoices = [],
+    targets = [],
+    teamRoster = [],
     userProfile,
     userRole,
     products = [],
@@ -82,8 +95,57 @@ export default function TargetsReportsPage() {
   const [simSales, setSimSales] = useState('1500000');
   const [simTarget, setSimTarget] = useState('1200000');
 
-  // 1. Resolve Historical Performance Data for the Selected Year & Filters
-  const rawYearData = FIVE_YEAR_PERFORMANCE[selectedYear] || FIVE_YEAR_PERFORMANCE['2026'];
+  // 1. Derive Monthly Performance Data for the Selected Year from Live Orders & Quotations
+  const rawYearData = useMemo(() => {
+    const monthlyTargetVal =
+      targets.reduce((sum, t) => sum + Number(t.targetAmount || t.targetValue || 0), 0) / 12;
+    const monthlyTargetQty =
+      targets.reduce((sum, t) => sum + Number(t.targetQty || 0), 0) / 12;
+
+    return MONTHS.map((m, idx) => {
+      const monthOrders = orders.filter((o) => {
+        if (o.fulfilmentStatus === 'Cancelled') return false;
+        const d = o.orderDate ? new Date(o.orderDate) : null;
+        return d && !Number.isNaN(d.getTime()) && String(d.getFullYear()) === selectedYear && d.getMonth() === idx;
+      });
+      const monthQuotes = quotations.filter((q) => {
+        const d = q.createdDate ? new Date(q.createdDate) : null;
+        return d && !Number.isNaN(d.getTime()) && String(d.getFullYear()) === selectedYear && d.getMonth() === idx;
+      });
+      const converted = monthQuotes.filter((q) => q.status === 'Converted' || q.convertedOrderNo);
+      const lost = monthQuotes.filter((q) => q.status === 'Rejected' || q.status === 'Lost' || q.status === 'Expired');
+      const salesVal = monthOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+      const salesQtyVal = monthOrders.reduce(
+        (s, o) => s + (o.items || []).reduce((iSum, it) => iSum + Number(it.orderedQty || it.qty || 0), 0),
+        0
+      );
+      return {
+        month: m.name,
+        shortMonth: m.short,
+        quarter: m.quarter,
+        sales: salesVal,
+        salesQty: salesQtyVal,
+        quotaValue: Math.round(monthlyTargetVal),
+        quotaQty: Math.round(monthlyTargetQty),
+        quotationsGenerated: monthQuotes.length,
+        quotationsConverted: converted.length,
+        ordersWon: monthOrders.length,
+        quotationsLost: lost.length,
+        conversionRate: monthQuotes.length > 0 ? Math.round((converted.length / monthQuotes.length) * 100) : 0,
+        quotes: monthQuotes.map((q) => ({
+          id: q.quotationNo || q.id,
+          customerId: q.customerId,
+          customerName: q.customerName,
+          createdDate: q.createdDate,
+          value: Number(q.grandTotal || q.totalAmount || 0),
+          status: q.status,
+          convertedToOrder: Boolean(q.convertedOrderNo || q.status === 'Converted'),
+          orderId: q.convertedOrderNo || null,
+          lostReason: q.rejectionReason || null,
+        })),
+      };
+    });
+  }, [orders, quotations, targets, selectedYear]);
 
   const filteredTrendData = useMemo(() => {
     return rawYearData.filter((d) => {
@@ -114,17 +176,100 @@ export default function TargetsReportsPage() {
     }
   }, [reportingCadence]);
 
-  // 3. User Assigned Quota (Quantity & Value)
+  // 3. Build Live Team Performance Roster from Store Roster, Targets, Orders & Quotations
+  const liveTeamRoster = useMemo(() => {
+    const baseMembers =
+      teamRoster.length > 0
+        ? teamRoster
+        : userProfile?.fullName
+        ? [
+            {
+              employeeId: userProfile.employeeId || 'SELF',
+              fullName: userProfile.fullName,
+              jobTitle: userProfile.jobTitle || 'Sales Representative',
+              role: userRole,
+              regionId: userProfile.regionId || 'all',
+              city: userProfile.officeLocation || '—',
+              territoryName: userProfile.territoryName || 'Assigned Territory',
+            },
+          ]
+        : [];
+
+    const rateAbove = commissionPolicy?.rateAboveTarget ?? 0.05;
+    const baseRateVal = commissionPolicy?.baseRate ?? 0.0;
+    const rule = commissionPolicy?.rule || 'above_target_only';
+
+    return baseMembers.map((emp) => {
+      const empTargets = targets.filter(
+        (t) => t.userId === emp.employeeId || t.employeeId === emp.employeeId || t.regionId === emp.regionId
+      );
+      const quotaVal = empTargets.reduce((s, t) => s + Number(t.targetAmount || t.targetValue || 0), 0);
+      const quotaQtyVal = empTargets.reduce((s, t) => s + Number(t.targetQty || 0), 0);
+
+      const empOrders = orders.filter(
+        (o) =>
+          o.fulfilmentStatus !== 'Cancelled' &&
+          (o.salesPersonId === emp.employeeId || o.createdByName === emp.fullName || o.salesOwner === emp.fullName)
+      );
+      const achievedVal = empOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+      const achievedQtyVal = empOrders.reduce(
+        (s, o) => s + (o.items || []).reduce((iSum, it) => iSum + Number(it.orderedQty || it.qty || 0), 0),
+        0
+      );
+
+      const empQuotes = quotations.filter(
+        (q) => q.createdByEmployeeId === emp.employeeId || q.createdByName === emp.fullName
+      );
+      const convCount = empQuotes.filter((q) => q.status === 'Converted' || q.convertedOrderNo).length;
+      const lostCount = empQuotes.filter((q) => q.status === 'Rejected' || q.status === 'Lost').length;
+      const surplus = Math.max(0, achievedVal - quotaVal);
+      let comm = 0;
+      if (rule === 'above_target_only') comm = Math.round(surplus * rateAbove);
+      else if (rule === 'all_sales') comm = Math.round(achievedVal * (baseRateVal || 0.02));
+      else if (rule === 'tiered') comm = Math.round(Math.min(achievedVal, quotaVal) * baseRateVal + surplus * rateAbove);
+
+      return {
+        employeeId: emp.employeeId,
+        fullName: emp.fullName,
+        role: emp.jobTitle || emp.role,
+        roleKey: emp.role,
+        regionId: emp.regionId || 'all',
+        regionName: emp.regionId || 'All Regions',
+        city: emp.city || '—',
+        territoryName: emp.territoryName || emp.regionId || 'Assigned Territory',
+        quotaQty: quotaQtyVal,
+        quotaValue: quotaVal,
+        achievedQty: achievedQtyVal,
+        achievedValue: achievedVal,
+        remainingQty: Math.max(0, quotaQtyVal - achievedQtyVal),
+        remainingValue: Math.max(0, quotaVal - achievedVal),
+        quotationsGenerated: empQuotes.length,
+        quotationsConverted: convCount,
+        ordersWon: empOrders.length,
+        quotationsLost: lostCount,
+        conversionRate: empQuotes.length > 0 ? Math.round((convCount / empQuotes.length) * 100) : 0,
+        commissionEarned: comm,
+        commissionPaid: 0,
+        commissionPending: comm,
+      };
+    });
+  }, [teamRoster, targets, orders, quotations, commissionPolicy, userProfile, userRole]);
+
   const userPerformanceRecord = useMemo(() => {
     return (
-      TEAM_PERFORMANCE_ROSTER.find((emp) => emp.employeeId === userProfile.employeeId) ||
-      TEAM_PERFORMANCE_ROSTER[0]
+      liveTeamRoster.find((emp) => emp.employeeId === userProfile?.employeeId) ||
+      liveTeamRoster[0] || {
+        quotaQty: 0,
+        quotaValue: 0,
+        achievedQty: 0,
+        achievedValue: 0,
+      }
     );
-  }, [userProfile.employeeId]);
+  }, [liveTeamRoster, userProfile?.employeeId]);
 
   // Dynamic Quota Quantity and Value
-  const assignedQuotaQty = Math.round((userPerformanceRecord.quotaQty || 180) * cadenceMultiplier);
-  const assignedQuotaValue = Math.round((userPerformanceRecord.quotaValue || 1200000) * cadenceMultiplier);
+  const assignedQuotaQty = Math.round((userPerformanceRecord.quotaQty || 0) * cadenceMultiplier);
+  const assignedQuotaValue = Math.round((userPerformanceRecord.quotaValue || 0) * cadenceMultiplier);
 
   // 4. Achieved Net Sales (Quantity & Value) from actual eligible orders
   const repOrders = useMemo(() => {
@@ -137,7 +282,7 @@ export default function TargetsReportsPage() {
 
   const baseSalesQtySum = useMemo(() => {
     return repOrders.reduce(
-      (sum, o) => sum + o.items.reduce((iSum, it) => iSum + Number(it.orderedQty || 0), 0),
+      (sum, o) => sum + (o.items || []).reduce((iSum, it) => iSum + Number(it.orderedQty || it.qty || 0), 0),
       0
     );
   }, [repOrders]);
@@ -169,20 +314,19 @@ export default function TargetsReportsPage() {
   }
 
   // Distinction: Paid vs Pending Approval
-  const commissionPaid = Math.round(earnedCommission * 0.65);
-  const commissionPending = earnedCommission - commissionPaid;
+  const commissionPaid = 0;
+  const commissionPending = earnedCommission;
 
   // 7. Scoped Team Performance Roster for Manager vs Coordinator
   const scopedTeamRoster = useMemo(() => {
-    let list = TEAM_PERFORMANCE_ROSTER;
+    let list = liveTeamRoster;
     if (userRole === 'sales_coordinator') {
-      // Coordinator sees supervised employees in their regional scope
-      list = TEAM_PERFORMANCE_ROSTER.filter(
+      list = liveTeamRoster.filter(
         (emp) =>
-          emp.regionId === 'REG-HYD' ||
+          emp.regionId === userProfile?.regionId ||
           emp.roleKey === 'sales_rep' ||
           emp.roleKey === 'junior_sales' ||
-          emp.employeeId === userProfile.employeeId
+          emp.employeeId === userProfile?.employeeId
       );
     }
     // Apply filters
@@ -191,7 +335,7 @@ export default function TargetsReportsPage() {
       const matchRole = teamRoleFilter === 'all' || emp.roleKey === teamRoleFilter;
       return matchEmp && matchRole;
     });
-  }, [userRole, userProfile.employeeId, teamEmployeeFilter, teamRoleFilter]);
+  }, [liveTeamRoster, userRole, userProfile?.employeeId, userProfile?.regionId, teamEmployeeFilter, teamRoleFilter]);
 
   // Overall Team Efficiency & Cumulative Conversion Calculation
   const overallTeamEfficiency = useMemo(() => {
@@ -446,7 +590,7 @@ export default function TargetsReportsPage() {
                 Assigned Quantity: <strong>{assignedQuotaQty} units</strong>
               </div>
               <div className="summary-kpi-sub">
-                {userProfile.fullName || 'Vikram Mehta'} • {reportingCadence} ({selectedYear})
+                {userProfile?.fullName || 'Sales Team'} • {reportingCadence} ({selectedYear})
               </div>
             </div>
 
@@ -778,7 +922,7 @@ export default function TargetsReportsPage() {
                   onChange={(e) => setTeamEmployeeFilter(e.target.value)}
                 >
                   <option value="all">All Team Employees</option>
-                  {TEAM_PERFORMANCE_ROSTER.map((emp) => (
+                  {liveTeamRoster.map((emp) => (
                     <option key={emp.employeeId} value={emp.employeeId}>
                       {emp.fullName} ({emp.role})
                     </option>

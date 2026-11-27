@@ -7,21 +7,28 @@ import { Badge } from '../../components/ui/Badge';
 
 export const AccessDeniedPage: React.FC = () => {
   const navigate = useNavigate();
-  const { currentUser, currentRole, switchRole } = useErpStore();
+  const { currentUser, currentRole } = useErpStore();
 
   const handleReturnToPortal = () => {
     if (currentRole === 'sales') {
       navigate('/sales');
     } else if (currentRole === 'store_manager') {
       navigate('/store-manager/overview');
+    } else if (currentRole === 'marketing') {
+      navigate('/marketing');
+    } else if (currentRole === 'service') {
+      navigate('/service');
+    } else if (currentRole === 'hr') {
+      navigate('/hr');
+    } else if (currentRole === 'finance' || currentRole === 'accountant') {
+      navigate('/finance/general-ledger');
     } else {
       navigate('/admin/dashboard');
     }
   };
 
-  const handleSwitchToAdmin = () => {
+  const handleGoToAdmin = () => {
     if (currentUser.role === 'admin') {
-      switchRole('admin');
       navigate('/admin/dashboard');
     } else {
       navigate('/login');
@@ -63,7 +70,7 @@ export const AccessDeniedPage: React.FC = () => {
             Return to My Workspace
           </Button>
           {currentUser.role === 'admin' ? (
-            <Button variant="primary" size="sm" onClick={handleSwitchToAdmin} icon={<Shield className="w-4 h-4" />}>
+            <Button variant="primary" size="sm" onClick={handleGoToAdmin} icon={<Shield className="w-4 h-4" />}>
               Admin Console
             </Button>
           ) : (

@@ -8,7 +8,7 @@ import type {
   WorkflowConfig,
 } from '../../types/workflow'
 import { formatINR } from '../../utils/format'
-import { workflowToday } from '../../data/marketing/roleWorkflow'
+import { workflowToday } from '../../utils/marketingHelpers'
 import { Button } from '../ui/Button'
 import { Field, FormSection } from '../ui/Form'
 import { Modal } from '../ui/Modal'

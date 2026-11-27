@@ -92,14 +92,15 @@ describe('HR store identity lifecycle', () => {
     expect(result.current.identityError).toContain('Unable to verify')
   })
 
-  it('falls back to demo mode when no API token is present', async () => {
+  it('stays in API mode with empty state when no API token is present', async () => {
     apiState.token = ''
 
     const { result } = renderHook(() => useStore(), { wrapper })
 
-    await waitFor(() => expect(result.current.dataSource).toBe('demo'))
-    expect(result.current.identityStatus).toBe('anonymous')
+    await waitFor(() => expect(result.current.identityStatus).toBe('anonymous'))
+    expect(result.current.dataSource).toBe('api')
     expect(result.current.identity).toBeNull()
+    expect(result.current.syncError).toBe('Sign in to load live HR data.')
   })
 
   it('clears the identity when the session is rejected', async () => {
@@ -119,7 +120,7 @@ describe('HR store identity lifecycle', () => {
 
     await waitFor(() => expect(result.current.identity).toBeNull())
     expect(result.current.identityStatus).toBe('anonymous')
-    expect(result.current.dataSource).toBe('demo')
+    expect(result.current.dataSource).toBe('api')
   })
 
   it('clears the identity when the demo workspace is reset', async () => {

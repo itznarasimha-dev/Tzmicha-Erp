@@ -19,7 +19,9 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await closePool()
+  if (typeof closePool === 'function') {
+    await closePool()
+  }
 })
 
 describe('Sales route integration (auth, validation, role protection)', () => {
