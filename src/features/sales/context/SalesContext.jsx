@@ -33,6 +33,7 @@ import { salesApi } from '../../../api/sales';
 import { addSharedNotification } from '../../shared/marketingFinanceBridge';
 import { recordSalesLeadUpdate, progressForSalesStatus } from '../../shared/marketingSalesBridge';
 import { HR_UPDATED_EVENT, subscribeToMarketingLeadHandover } from '@/lib/appEvents';
+import { useErpStore } from '../../../store/useErpStore';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -4825,7 +4826,7 @@ export function SalesProvider({ children }) {
   // -------------------------------------------------------------
   // ATTENDANCE & SHIFT OPERATIONS
   // -------------------------------------------------------------
-  const checkInEmployee = (employeeId = userProfile.employeeId, notes = '') => {
+  const checkInEmployee = (employeeId = userProfile.employeeId, notes = '', poaData = null) => {
     const today = new Date().toISOString().split('T')[0];
     const existing = attendanceRecords.find((r) => r.employeeId === employeeId && r.date === today);
 
@@ -4852,10 +4853,15 @@ export function SalesProvider({ children }) {
     const recordId = `ATT-${today.replace(/-/g, '')}-${employeeId}`;
     const emp = teamRoster.find((t) => t.employeeId === employeeId) || userProfile;
 
+    const planOfAction = poaData?.planOfAction || notes || '';
+    const planOfActionItems = poaData?.planOfActionItems || [];
+    const targets = poaData?.targets || null;
+    const planStatus = planOfActionItems.length > 0 ? 'in_progress' : planOfAction ? 'planned' : 'planned';
+
     const newRecord = {
       id: recordId,
       employeeId,
-      employeeName: emp.fullName,
+      employeeName: emp.fullName || emp.name,
       date: today,
       checkInTime,
       checkInTimestamp: now.toISOString(),
@@ -4864,18 +4870,75 @@ export function SalesProvider({ children }) {
       totalHours: 0,
       status,
       notes: notes || (status === 'Late' ? 'Late arrival past 15-min grace window' : 'Shift check-in recorded'),
+      planOfAction,
+      planOfActionItems,
+      planStatus,
+      poaProgressPercent: 0,
+      targets,
+      supervisorFeedback: null,
     };
 
     setAttendanceRecords((prev) => [newRecord, ...prev.filter((r) => r.id !== recordId)]);
 
+    try {
+      useErpStore.getState().markAttendancePunch({
+        userId: emp.userId || emp.id || employeeId,
+        employeeId: employeeId,
+        employeeName: emp.fullName || emp.name,
+        avatar: emp.avatar || '',
+        roleTitle: emp.roleTitle || emp.role || 'Sales Representative',
+        department: 'Sales',
+        date: today,
+        checkInTime,
+        status: status === 'Late' ? 'late' : status === 'Half-day' ? 'half_day' : 'present',
+        punchMethod: 'Web Portal',
+        location: 'Regional Sales Field',
+        notes: newRecord.notes,
+        planOfAction: newRecord.planOfAction,
+        planOfActionItems: newRecord.planOfActionItems,
+        planStatus: newRecord.planStatus,
+        poaProgressPercent: 0,
+      });
+    } catch {
+      // safe fallback
+    }
+
     addNotification({
       type: status === 'Late' ? 'warning' : 'success',
       title: `Check-in Recorded: ${checkInTime}`,
-      message: `${emp.fullName} marked as ${status} for today.`,
+      message: `${emp.fullName} marked as ${status} with committed Plan of Action.`,
       page: 'attendance-work',
     });
 
     return newRecord;
+  };
+
+  const toggleAttendancePoaItem = (recordId, itemId) => {
+    setAttendanceRecords((prev) =>
+      prev.map((rec) => {
+        if (rec.id !== recordId && rec.employeeId !== recordId) return rec;
+        const currentItems = rec.planOfActionItems || [];
+        const nextItems = currentItems.map((item) =>
+          item.id === itemId ? { ...item, completed: !item.completed } : item
+        );
+        const completedCount = nextItems.filter((i) => i.completed).length;
+        const progress = nextItems.length > 0 ? Math.round((completedCount / nextItems.length) * 100) : 0;
+        const planStatus =
+          progress === 100 ? 'completed' : progress > 0 ? 'partially_completed' : 'in_progress';
+        return {
+          ...rec,
+          planOfActionItems: nextItems,
+          poaProgressPercent: progress,
+          planStatus,
+        };
+      })
+    );
+
+    try {
+      useErpStore.getState().togglePoaItem(recordId, itemId);
+    } catch {
+      // safe fallback
+    }
   };
 
   const checkOutEmployee = (employeeId = userProfile.employeeId, notes = '') => {
@@ -5488,6 +5551,7 @@ export function SalesProvider({ children }) {
         // Attendance & Shift Actions
         checkInEmployee,
         checkOutEmployee,
+        toggleAttendancePoaItem,
         updateAttendancePolicy,
 
         // Daily Work Updates Actions

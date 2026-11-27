@@ -22,7 +22,10 @@ const uploadFileSchema = z.object({
     'product_image',
     'challan',
     'invoice_attachment',
-    'task_completion_photo'
+    'task_completion_photo',
+    'org_logo',
+    'payment_proof',
+    'quotation_attachment'
   ]),
   entityId: z.string().trim().min(1),
   fileName: z.string().trim().min(1),

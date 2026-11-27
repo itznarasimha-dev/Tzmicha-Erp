@@ -6,6 +6,7 @@ import EditWorkUpdateModal from '../components/modals/EditWorkUpdateModal';
 import ApplyLeaveModal from '../components/modals/ApplyLeaveModal';
 import RejectReasonModal from '../components/modals/RejectReasonModal';
 import ConfigureAttendancePolicyModal from '../components/modals/ConfigureAttendancePolicyModal';
+import PunchAttendancePoaModal from '../components/modals/PunchAttendancePoaModal';
 import { useSales } from '../context/SalesContext';
 import { useToast } from '../context/ToastContext';
 import { formatDate } from '../utils/formatters';
@@ -57,6 +58,7 @@ export default function AttendanceWorkUpdatesPage() {
   const [attendanceSearch, setAttendanceSearch] = useState('');
 
   // Modals state
+  const [isPunchPoaOpen, setIsPunchPoaOpen] = useState(false);
   const [isSubmitWorkOpen, setIsSubmitWorkOpen] = useState(false);
   const [editingUpdate, setEditingUpdate] = useState(null);
   const [isApplyLeaveOpen, setIsApplyLeaveOpen] = useState(false);
@@ -100,12 +102,7 @@ export default function AttendanceWorkUpdatesPage() {
 
   // Check In / Check Out Handlers
   const handleCheckIn = () => {
-    try {
-      checkInEmployee(userProfile.employeeId);
-      showToast('Checked in successfully! Attendance timestamp recorded.', 'success');
-    } catch (err) {
-      showToast(err.message, 'danger');
-    }
+    setIsPunchPoaOpen(true);
   };
 
   const handleCheckOut = () => {
@@ -1348,6 +1345,11 @@ export default function AttendanceWorkUpdatesPage() {
       )}
 
       {/* Global Modals for this Page */}
+      <PunchAttendancePoaModal
+        isOpen={isPunchPoaOpen}
+        onClose={() => setIsPunchPoaOpen(false)}
+      />
+
       <SubmitWorkUpdateModal
         isOpen={isSubmitWorkOpen}
         onClose={() => setIsSubmitWorkOpen(false)}

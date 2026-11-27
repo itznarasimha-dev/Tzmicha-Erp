@@ -1193,8 +1193,90 @@ export async function runPgliteHarness() {
   await db.exec(sql047);
   console.log('✅ Migration 047 re-applied cleanly.');
 
+  // -------------------------------------------------------------------------
+  // 19. Phase 4: Migration 048 (HR Exact Department Structure & Marketing Sync)
+  // -------------------------------------------------------------------------
+  console.log('\n--- Step 19: HR Exact Structure & Marketing Sync (Migration 048) ---');
+  const sql048 = fs.readFileSync(path.join(migrationsDir, '048_hr_exact_employee_structure_and_marketing_sync.sql'), 'utf-8');
+  await db.exec(sql048);
+  console.log('✅ Migration 048 applied successfully.');
+
+  const deptCheck = await db.query(`select count(*) as count from erp.departments where code in ('MKT', 'SLS', 'STR', 'SVC', 'ADM');`);
+  if (Number(deptCheck.rows[0].count) < 5) {
+    throw new Error('Migration 048 failed to ensure core departments');
+  }
+  console.log('✅ 5-department core structure verified.');
+
+  // -------------------------------------------------------------------------
+  // 20. Phase 5: Migration 049 (Attendance Plan of Action & Storage Buckets)
+  // -------------------------------------------------------------------------
+  console.log('\n--- Step 20: Attendance Plan of Action & Storage Buckets (Migration 049) ---');
+  const sql049 = fs.readFileSync(path.join(migrationsDir, '049_attendance_plan_of_action_and_storage.sql'), 'utf-8');
+  await db.exec(sql049);
+  console.log('✅ Migration 049 applied successfully.');
+
+  // Verify columns exist on erp.hr_attendance
+  const poaColsCheck = await db.query(`
+    select column_name from information_schema.columns
+    where table_schema = 'erp' and table_name = 'hr_attendance'
+      and column_name in ('plan_of_action', 'plan_of_action_items', 'plan_status', 'poa_progress_percent', 'supervisor_feedback', 'targets');
+  `);
+  if (poaColsCheck.rows.length < 6) {
+    throw new Error('Migration 049 failed to add all POA columns to erp.hr_attendance');
+  }
+  console.log('✅ All 6 Plan of Action columns verified on erp.hr_attendance.');
+
+  // Test inserting an attendance punch with Plan of Action
+  const empRes = await db.query<{ id: string }>(`select id from erp.hr_employees where org_id = '${orgId}' limit 1;`);
+  if (empRes.rows.length > 0) {
+    const empId = empRes.rows[0].id;
+    await db.query(`
+      insert into erp.hr_attendance (
+        org_id, employee_id, attendance_date, check_in, status,
+        plan_of_action, plan_of_action_items, plan_status, poa_progress_percent
+      ) values (
+        '${orgId}', '${empId}', '2026-10-30', now(), 'Present',
+        'Demonstrate product line to Deccan client and collect pending payment',
+        '[{"id": "t1", "task": "Client Demo", "completed": false}]'::jsonb,
+        'in_progress', 0.00
+      )
+      on conflict (org_id, employee_id, attendance_date) do update
+      set plan_of_action = excluded.plan_of_action,
+          plan_of_action_items = excluded.plan_of_action_items;
+    `);
+    console.log('✅ Sales attendance check-in with Plan of Action persisted successfully.');
+  }
+
+  // Verify entity_type constraint on erp.files allows 'org_logo' and 'payment_proof'
+  await db.query(`
+    insert into erp.files (
+      org_id, bucket_id, storage_path, entity_type, entity_id, file_name, mime_type, file_size_bytes
+    ) values
+    ('${orgId}', 'org-logos', '${orgId}/branding/logo.png', 'org_logo', '${orgId}', 'logo.png', 'image/png', 54200),
+    ('${orgId}', 'payment-proofs', '${orgId}/payments/PAY-001/slip.pdf', 'payment_proof', 'PAY-001', 'slip.pdf', 'application/pdf', 120400);
+  `);
+  console.log('✅ Stored files with org_logo and payment_proof entity types verified.');
+
+  // Test Rollback & Reapplication of 049
+  console.log('Testing Migration 049 Rollback...');
+  const sql049Rollback = fs.readFileSync(path.join(migrationsDir, '049_rollback.sql'), 'utf-8');
+  await db.exec(sql049Rollback);
+  const poaColsCheckAfterRollback = await db.query(`
+    select count(*) as count from information_schema.columns
+    where table_schema = 'erp' and table_name = 'hr_attendance'
+      and column_name in ('plan_of_action', 'plan_of_action_items', 'plan_status', 'poa_progress_percent', 'supervisor_feedback', 'targets');
+  `);
+  if (Number(poaColsCheckAfterRollback.rows[0].count) !== 0) {
+    throw new Error('Migration 049 rollback failed to drop columns');
+  }
+  console.log('✅ Migration 049 Rollback verified.');
+
+  console.log('Re-applying Migration 049 cleanly...');
+  await db.exec(sql049);
+  console.log('✅ Migration 049 re-applied cleanly.');
+
   console.log('\n================================================================');
-  console.log(' ✅ ALL MIGRATIONS 001 THROUGH 047 INTEGRATION HARNESS: 100% PASS');
+  console.log(' ✅ ALL MIGRATIONS 001 THROUGH 049 INTEGRATION HARNESS: 100% PASS');
   console.log('================================================================\n');
   return true;
 }

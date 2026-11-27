@@ -21,7 +21,10 @@ export interface FileMetadataInput {
     | 'product_image'
     | 'challan'
     | 'invoice_attachment'
-    | 'task_completion_photo';
+    | 'task_completion_photo'
+    | 'org_logo'
+    | 'payment_proof'
+    | 'quotation_attachment';
   entityId: string;
   fileName: string;
   mimeType: string;
@@ -111,16 +114,24 @@ export class StorageService {
     userRole: string,
     userRegionId?: string
   ): boolean {
+    // Org logos are publicly viewable by any authenticated enterprise user
+    if (file.entityType === 'org_logo') {
+      return true;
+    }
+
     if (userRole === 'admin' || userRole === 'finance') {
       return true;
     }
 
+    if (userRole === 'accountant') {
+      // Accountants can verify invoices, receipts, and payment proofs
+      return ['payment_proof', 'invoice_attachment', 'purchase_receipt', 'expense_bill'].includes(file.entityType);
+    }
+
     if (userRole === 'sales') {
-      // Sales cannot view store damage claims, freight incidents, or receipts
-      const forbiddenForSales = ['damage_evidence', 'transit_evidence', 'purchase_receipt', 'task_completion_photo'];
-      if (forbiddenForSales.includes(file.entityType)) {
-        return false;
-      }
+      // Sales can view quotations, invoices, payment proofs, and product images
+      const allowedForSales = ['quotation_attachment', 'invoice_attachment', 'payment_proof', 'product_image', 'profile_pic'];
+      return allowedForSales.includes(file.entityType);
     }
 
     if (userRole === 'store_manager') {

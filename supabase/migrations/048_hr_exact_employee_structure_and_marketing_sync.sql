@@ -251,11 +251,11 @@ begin
        and (u.department_id is distinct from target.department_id
             or u.designation_id is distinct from target.designation_id);
 
-    insert into erp.audit_log (org_id, action, entity, entity_id, summary, created_at)
+    insert into erp.audit_logs (org_id, action, entity, entity_id, summary, created_at)
     select o.id,
            'hr.employee.structure_corrected',
            'hr_employees',
-           e.id::text,
+           e.id,
            case u.employee_code
              when 'EMP-012' then 'Chloe Dubois → Marketing / Manager'
              when 'EMP-013' then 'Ryan Patel → Marketing / Junior'
@@ -267,11 +267,11 @@ begin
      where u.employee_code in ('EMP-012', 'EMP-013')
        and not exists (
          select 1
-           from erp.audit_log a
+           from erp.audit_logs a
           where a.org_id = o.id
             and a.action = 'hr.employee.structure_corrected'
             and a.entity = 'hr_employees'
-            and a.entity_id = e.id::text
+            and a.entity_id = e.id
        );
   end if;
 end $$;

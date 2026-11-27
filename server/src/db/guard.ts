@@ -23,7 +23,13 @@ export interface DatabaseGuardInfo {
 }
 
 export function verifyDatabaseGuard(): DatabaseGuardInfo {
-  const rawConnectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
+  let rawConnectionString = (process.env.DIRECT_URL || process.env.DATABASE_URL || '').trim();
+  if (
+    (rawConnectionString.startsWith('"') && rawConnectionString.endsWith('"')) ||
+    (rawConnectionString.startsWith("'") && rawConnectionString.endsWith("'"))
+  ) {
+    rawConnectionString = rawConnectionString.slice(1, -1).trim();
+  }
 
   if (!rawConnectionString) {
     console.error('❌ FATAL: No DATABASE_URL or DIRECT_URL defined in server/.env.');

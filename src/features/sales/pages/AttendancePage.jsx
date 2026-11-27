@@ -4,6 +4,7 @@ import StatusBadge from '../components/common/StatusBadge';
 import ApplyLeaveModal from '../components/modals/ApplyLeaveModal';
 import RejectReasonModal from '../components/modals/RejectReasonModal';
 import ConfigureAttendancePolicyModal from '../components/modals/ConfigureAttendancePolicyModal';
+import PunchAttendancePoaModal from '../components/modals/PunchAttendancePoaModal';
 import AttendanceWorkSubNav from '../components/common/AttendanceWorkSubNav';
 import { useSales } from '../context/SalesContext';
 import { useToast } from '../context/ToastContext';
@@ -21,6 +22,7 @@ import {
   ShieldCheck,
   User,
   Users,
+  Target,
   Sliders,
   ChevronLeft,
   ChevronRight,
@@ -46,6 +48,7 @@ export default function AttendancePage() {
     leaveRequests = [],
     checkInEmployee,
     checkOutEmployee,
+    toggleAttendancePoaItem,
     approveLeaveRequest,
     rejectLeaveRequest,
   } = useSales();
@@ -57,6 +60,7 @@ export default function AttendancePage() {
   const [attendanceSearch, setAttendanceSearch] = useState('');
 
   // Modals state
+  const [isPunchPoaOpen, setIsPunchPoaOpen] = useState(false);
   const [isApplyLeaveOpen, setIsApplyLeaveOpen] = useState(false);
   const [rejectingLeave, setRejectingLeave] = useState(null);
   const [isConfigPolicyOpen, setIsConfigPolicyOpen] = useState(false);
@@ -97,12 +101,7 @@ export default function AttendancePage() {
 
   // Check In / Check Out Handlers
   const handleCheckIn = () => {
-    try {
-      checkInEmployee(userProfile.employeeId);
-      showToast('Checked in successfully! Attendance timestamp recorded.', 'success');
-    } catch (err) {
-      showToast(err.message, 'danger');
-    }
+    setIsPunchPoaOpen(true);
   };
 
   const handleCheckOut = () => {
@@ -319,6 +318,47 @@ export default function AttendancePage() {
       key: 'status',
       align: 'center',
       render: (r) => <StatusBadge status={r.status} />,
+    },
+    {
+      header: 'Plan of Action (POA)',
+      key: 'planOfAction',
+      render: (r) => {
+        if (!r.planOfAction && (!r.planOfActionItems || r.planOfActionItems.length === 0)) {
+          return <span className="text-xs text-muted italic">No POA recorded</span>;
+        }
+        const itemCount = r.planOfActionItems?.length || 0;
+        const completedCount = r.planOfActionItems?.filter((i) => i.completed).length || 0;
+        return (
+          <div style={{ maxWidth: '260px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+              <span
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  padding: '1px 6px',
+                  borderRadius: '4px',
+                  backgroundColor: r.planStatus === 'completed' ? '#dcfce7' : '#e0e7ff',
+                  color: r.planStatus === 'completed' ? '#15803d' : '#4338ca',
+                }}
+              >
+                {r.planStatus ? r.planStatus.replace('_', ' ').toUpperCase() : 'PLANNED'}
+              </span>
+              {itemCount > 0 && (
+                <span style={{ fontSize: '11px', color: '#64748b' }}>
+                  ({completedCount}/{itemCount} done)
+                </span>
+              )}
+            </div>
+            <span
+              className="text-xs text-slate-700 block truncate"
+              title={r.planOfAction}
+              style={{ fontWeight: 500 }}
+            >
+              {r.planOfAction}
+            </span>
+          </div>
+        );
+      },
     },
     {
       header: 'Notes / Remarks',
@@ -582,6 +622,223 @@ export default function AttendancePage() {
               </div>
             </div>
           </div>
+
+          {/* Today's Active Plan of Action (POA) Card */}
+          {todayRecord?.planOfAction && (
+            <div
+              className="card mb-4"
+              style={{
+                padding: '16px 20px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #e0e7ff',
+                borderRadius: '8px',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '12px',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      backgroundColor: '#eef2ff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#4f46e5',
+                    }}
+                  >
+                    <Target size={18} />
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                      Today&rsquo;s Committed Plan of Action (POA)
+                    </h3>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>
+                      Logged at {todayRecord.checkInTime} • Visible to Sales Manager and Operations Admin
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      backgroundColor:
+                        todayRecord.planStatus === 'completed'
+                          ? '#dcfce7'
+                          : todayRecord.planStatus === 'partially_completed'
+                          ? '#fef9c3'
+                          : '#e0e7ff',
+                      color:
+                        todayRecord.planStatus === 'completed'
+                          ? '#166534'
+                          : todayRecord.planStatus === 'partially_completed'
+                          ? '#854d0e'
+                          : '#3730a3',
+                    }}
+                  >
+                    {todayRecord.planStatus ? todayRecord.planStatus.replace('_', ' ').toUpperCase() : 'IN PROGRESS'}
+                  </span>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#4338ca' }}>
+                    {todayRecord.poaProgressPercent || 0}% Complete
+                  </span>
+                </div>
+              </div>
+
+              {/* Summary of Objective */}
+              <div
+                style={{
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '6px',
+                  padding: '10px 14px',
+                  marginBottom: '12px',
+                }}
+              >
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
+                  Core Objective & Field Plan:
+                </span>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#1e293b', fontWeight: 500 }}>
+                  {todayRecord.planOfAction}
+                </p>
+              </div>
+
+              {/* Interactive Action Items Checklist */}
+              {todayRecord.planOfActionItems && todayRecord.planOfActionItems.length > 0 && (
+                <div style={{ marginBottom: '14px' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                    Committed Tasks (Check off as completed):
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {todayRecord.planOfActionItems.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '10px',
+                          padding: '8px 12px',
+                          backgroundColor: item.completed ? '#f0fdf4' : '#ffffff',
+                          border: item.completed ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                        onClick={() => toggleAttendancePoaItem(todayRecord.id, item.id)}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(item.completed)}
+                            onChange={() => {}}
+                            style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#16a34a' }}
+                          />
+                          <span
+                            style={{
+                              fontSize: '12px',
+                              color: item.completed ? '#166534' : '#0f172a',
+                              textDecoration: item.completed ? 'line-through' : 'none',
+                              fontWeight: 500,
+                            }}
+                          >
+                            {item.task}
+                          </span>
+                        </div>
+                        {item.targetMetric && (
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              padding: '2px 8px',
+                              borderRadius: '4px',
+                              backgroundColor: item.completed ? '#dcfce7' : '#f1f5f9',
+                              color: item.completed ? '#15803d' : '#475569',
+                            }}
+                          >
+                            {item.targetMetric}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Targets Summary Grid if present */}
+              {todayRecord.targets && (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+                    gap: '8px',
+                    paddingTop: '8px',
+                    borderTop: '1px solid #f1f5f9',
+                  }}
+                >
+                  <div style={{ backgroundColor: '#eff6ff', padding: '6px 10px', borderRadius: '4px' }}>
+                    <div style={{ fontSize: '10px', color: '#1e40af', fontWeight: 600 }}>PLANNED VISITS</div>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#1e3a8a' }}>
+                      {todayRecord.targets.visits ?? 0}
+                    </div>
+                  </div>
+                  <div style={{ backgroundColor: '#f5f3ff', padding: '6px 10px', borderRadius: '4px' }}>
+                    <div style={{ fontSize: '10px', color: '#6d28d9', fontWeight: 600 }}>PLANNED CALLS</div>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#5b21b6' }}>
+                      {todayRecord.targets.calls ?? 0}
+                    </div>
+                  </div>
+                  <div style={{ backgroundColor: '#ecfeff', padding: '6px 10px', borderRadius: '4px' }}>
+                    <div style={{ fontSize: '10px', color: '#0e7490', fontWeight: 600 }}>TARGET QUOTES</div>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#155e75' }}>
+                      {todayRecord.targets.quotations ?? 0}
+                    </div>
+                  </div>
+                  <div style={{ backgroundColor: '#f0fdf4', padding: '6px 10px', borderRadius: '4px' }}>
+                    <div style={{ fontSize: '10px', color: '#15803d', fontWeight: 600 }}>COLLECTION TARGET</div>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#166534' }}>
+                      ₹{(Number(todayRecord.targets.collections) || 0).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Supervisor Feedback if any */}
+              {todayRecord.supervisorFeedback && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    padding: '8px 12px',
+                    backgroundColor: '#fffbeb',
+                    border: '1px solid #fef3c7',
+                    borderRadius: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                >
+                  <ShieldCheck size={16} color="#d97706" />
+                  <span style={{ fontSize: '12px', color: '#92400e' }}>
+                    <strong>Supervisor Review:</strong> {todayRecord.supervisorFeedback}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Month Attendance Calendar View */}
           <div className="card mb-4" style={{ padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
@@ -1109,6 +1366,11 @@ export default function AttendancePage() {
       )}
 
       {/* Global Modals for this Page */}
+      <PunchAttendancePoaModal
+        isOpen={isPunchPoaOpen}
+        onClose={() => setIsPunchPoaOpen(false)}
+      />
+
       <ApplyLeaveModal
         isOpen={isApplyLeaveOpen}
         onClose={() => setIsApplyLeaveOpen(false)}

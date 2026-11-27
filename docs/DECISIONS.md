@@ -376,3 +376,26 @@ This document records all architectural, database, security, and operational dec
      - Zero TypeScript compiler errors (`npx tsc -b --noEmit`).
      - 111 passed client tests out of 111 across 15 test files (`npm test -- --run`).
      - 420 passed backend integration tests out of 420 across 18 test files (`npx vitest run --config server/vitest.config.ts`).
+
+---
+
+### DEC-029: Mandatory Sales Check-In Plan of Action (POA) & Storage Buckets Integration (Migration 049)
+- **Date**: 2026-11-27
+- **Decision**:
+  1. **Mandatory Sales Daily Attendance Plan of Action (POA)**:
+     - Implemented `PunchAttendancePoaModal.jsx` in `src/features/sales/components/modals/`. When Sales employees punch in for daily attendance, they are required to submit their daily Plan of Action (POA) including Day Goals / Objective Summary, Action Items & Tasks checklist, Numerical Targets (Visits, Calls, Quotations, Collections), and Field Notes.
+     - Updated `AttendancePage.jsx` and `AttendanceWorkUpdatesPage.jsx` to intercept the check-in button, prompt for POA submission, and atomically record both the attendance punch and plan data.
+     - Embedded active "Today's Committed Plan of Action" card with live progress bar, interactive task checkoff with instant percentage updates, numerical target grid, and supervisor feedback display.
+     - Added Plan of Action review column to personal and team attendance registers.
+     - Integrated live sync with `useErpStore.getState().markAttendancePunch` so that Admin and Operations review the POA in real time via `AdminAttendanceLeaveView.tsx`.
+  2. **Storage Buckets & Asset Security (Migration 049)**:
+     - Authored additive migration `049_attendance_plan_of_action_and_storage.sql` and `049_rollback.sql`.
+     - Added columns to `erp.hr_attendance`: `plan_of_action (text)`, `plan_of_action_items (jsonb)`, `plan_status (text)`, `poa_progress_percent (numeric)`, `supervisor_feedback (text)`, `targets (jsonb)`.
+     - Registered private and public storage buckets in `storage.buckets`: `org-logos`, `payment-proofs`, `product-images`, `transit-damages`, `quotation-docs`, `invoice-docs`.
+     - Extended `erp.files` entity_type constraints and updated `server/src/services/storageService.ts` and `server/src/routes/store/files.ts` to allow `org_logo`, `payment_proof`, and `quotation_attachment`.
+     - Added role-based access control: all authenticated users can access `org_logo`; `finance`, `accountant`, `admin`, and `sales` can access `payment_proof`.
+  3. **Verification**:
+     - Zero TypeScript compiler errors (`npx tsc -b --noEmit`).
+     - 100% pass across all 111 client unit and integration tests (`npm test -- --run`).
+     - 100% pass across all 420 backend tests including all 49 database migrations running in PGlite PostgreSQL WASM engine (`npx vitest run --config server/vitest.config.ts`).
+
