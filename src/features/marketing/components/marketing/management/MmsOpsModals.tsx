@@ -100,10 +100,7 @@ export function ExpenseFormModal({ open, onClose }: { open: boolean; onClose: ()
     )
     pushToast({
       title: 'Expense submitted',
-      description:
-        actor.role === 'junior'
-          ? 'Sent to your senior for review, then manager and Finance/Admin final approval.'
-          : 'Sent to the manager review queue. Finance/Admin provides final approval.',
+      description: 'Sent to the manager review queue. Finance/Admin provides the final approval.',
       tone: 'success',
     })
     onClose()
@@ -114,7 +111,7 @@ export function ExpenseFormModal({ open, onClose }: { open: boolean; onClose: ()
       open={open}
       onClose={onClose}
       title="Submit marketing expense"
-      description="Expenses follow Senior → Manager → Finance/Admin. A manager cannot bypass the final Finance/Admin decision."
+      description="Expenses follow Manager → Finance/Admin. The manager cannot bypass the final Finance/Admin decision."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -239,9 +236,6 @@ export function ExpenseDecisionModal({
     } else if (decision === 'changes') {
       status = 'Changes Requested'
       action = 'Changes requested'
-    } else if (roleId === 'senior') {
-      status = 'Manager Review'
-      action = 'Forwarded to manager review'
     } else if (roleId === 'manager') {
       status = 'Finance Review'
       action = 'Manager approved and forwarded to Finance/Admin'
@@ -263,11 +257,9 @@ export function ExpenseDecisionModal({
 
   const title =
     decision === 'approve'
-      ? roleId === 'senior'
-        ? 'Forward expense to manager'
-        : roleId === 'manager'
-          ? 'Approve and send to Finance/Admin'
-          : 'Record final Finance/Admin approval'
+      ? roleId === 'manager'
+        ? 'Approve and send to Finance/Admin'
+        : 'Record final Finance/Admin approval'
       : decision === 'reject'
         ? 'Reject expense'
         : 'Request changes'
@@ -375,10 +367,7 @@ export function IdeaFormModal({ open, onClose }: { open: boolean; onClose: () =>
     submitIdea({ ...form, expectedBenefit: form.expectedBenefit || 'Improved marketing efficiency' }, actor)
     pushToast({
       title: 'Idea submitted',
-      description:
-        actor.role === 'junior'
-          ? 'Your senior reviews it first, then the manager.'
-          : 'Added to the manager review queue.',
+      description: 'Added to the manager review queue.',
       tone: 'success',
     })
     onClose()
@@ -389,7 +378,7 @@ export function IdeaFormModal({ open, onClose }: { open: boolean; onClose: () =>
       open={open}
       onClose={onClose}
       title="Share a marketing idea"
-      description="Ideas with a budget request are reviewed by the senior and manager, then forwarded to Finance/Admin when financial approval is required."
+      description="Ideas are reviewed directly by the manager. Ideas with a budget request are forwarded to Finance/Admin when financial approval is required."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -463,7 +452,6 @@ export function IdeaReviewModal({
   decision: 'approve' | 'reject' | 'changes' | 'forward'
 }) {
   const { reviewIdea } = useMarketingDepartment()
-  const { roleId } = useMmsScope()
   const actor = useMmsActor()
   const { pushToast } = useToast()
   const [feedback, setFeedback] = useState('')
@@ -491,9 +479,6 @@ export function IdeaReviewModal({
     } else if (decision === 'forward') {
       status = 'Forwarded to Finance'
       action = 'Forwarded to Finance/Admin'
-    } else if (roleId === 'senior' && idea.status === 'Under Senior Review') {
-      status = 'Pending Manager Review'
-      action = 'Senior recommended idea to manager'
     } else {
       status = 'Approved'
       action = 'Idea approved'
@@ -502,9 +487,7 @@ export function IdeaReviewModal({
       idea.id,
       status,
       actor,
-      roleId === 'senior'
-        ? { seniorFeedback: feedback }
-        : { managerFeedback: feedback },
+      { managerFeedback: feedback },
       action,
     )
     pushToast({
@@ -525,9 +508,7 @@ export function IdeaReviewModal({
         ? 'Request changes'
         : decision === 'forward'
           ? 'Forward idea to Finance/Admin'
-          : roleId === 'senior'
-            ? 'Recommend idea to manager'
-            : 'Approve idea'
+          : 'Approve idea'
 
   return (
     <Modal

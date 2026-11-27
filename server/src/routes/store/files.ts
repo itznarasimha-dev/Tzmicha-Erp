@@ -60,7 +60,7 @@ storeFilesRouter.get('/:id/download', async (req, res) => {
   const auth = req.auth!;
   const id = uuidSchema.parse(req.params.id);
 
-  const fileRes = await pool.query<{
+  const fileRes = await getPool().query<{
     id: string;
     org_id: string;
     bucket_id: string;

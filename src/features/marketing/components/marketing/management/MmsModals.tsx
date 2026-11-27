@@ -731,7 +731,10 @@ export function TaskFormModal({
     (employee) => employee.role === 'junior' && employee.sectorId === form.sectorId && employee.status === 'Active',
   )
   const seniors = employees.filter(
-    (employee) => employee.role === 'senior' && (employee.sectorId === form.sectorId || employee.id === sector?.leaderId),
+    (employee) =>
+      employee.role === 'senior' &&
+      employee.status === 'Active' &&
+      (employee.sectorId === form.sectorId || employee.id === sector?.leaderId),
   )
   const templates = TASK_TEMPLATES[sector?.code ?? 'FIELD'] ?? TASK_TEMPLATES.FIELD
   const canSubmit = form.title.trim().length >= 3 && form.sectorId && form.deadline
@@ -1006,7 +1009,7 @@ export function PlanFormModal({
         <Field label="Responsible Senior">
           <select value={form.seniorId ?? ''} onChange={(event) => setForm({ ...form, seniorId: event.target.value || null })}>
             <option value="">Unassigned</option>
-            {employees.filter((employee) => employee.role === 'senior').map((senior) => (
+            {employees.filter((employee) => employee.role === 'senior' && employee.status === 'Active').map((senior) => (
               <option key={senior.id} value={senior.id}>{senior.name}</option>
             ))}
           </select>
@@ -1084,7 +1087,7 @@ export function CampaignFormModal({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, campaign?.id])
-  const team = employees.filter((employee) => employee.sectorId === form.sectorId && employee.role !== 'manager')
+  const team = employees.filter((employee) => employee.sectorId === form.sectorId && employee.role !== 'manager' && employee.status === 'Active')
   const canSubmit = form.name.trim().length >= 3 && form.objective.trim().length >= 5
   return (
     <Modal
@@ -1222,8 +1225,12 @@ export function ApprovalRequestModal({
             variant="primary"
             disabled={form.title.trim().length < 3 || form.summary.trim().length < 5}
             onClick={() => {
+              const title = form.title.trim()
+              const summary = form.summary.trim()
+              const amount = Number(form.amount) || 0
               createApprovalRequest(form, actor)
-              pushToast({ title: 'Proposal submitted', description: 'The request is now in the manager approval queue.', tone: 'success' })
+              const financeRelevant = (form.kind === 'Budget Request' || form.kind === 'Campaign Proposal') && amount > 0
+              pushToast({ title: 'Proposal submitted', description: financeRelevant ? 'The request is in the manager approval queue. Once approved it is forwarded to Finance/Admin for the final financial decision.' : 'The request is now in the manager approval queue.', tone: 'success' })
               onClose()
             }}
           >

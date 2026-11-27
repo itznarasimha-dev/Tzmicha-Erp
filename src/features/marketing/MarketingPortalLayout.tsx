@@ -252,8 +252,8 @@ export const MarketingPortalLayout: React.FC = () => {
       <AuthProvider>
         <DemoRoleProvider>
           <DemoDataProvider>
-            <RoleWorkspaceProvider>
-              <MarketingDepartmentProvider>
+            <MarketingDepartmentProvider>
+              <RoleWorkspaceProvider>
                 <div className="marketing-portal-workspace w-full max-w-[1600px] mx-auto pb-12">
                   {/* Dynamic Marketing Sub-Routes */}
                   <Routes>
@@ -281,8 +281,8 @@ export const MarketingPortalLayout: React.FC = () => {
                     <Route path="*" element={<Navigate to="workspace" replace />} />
                   </Routes>
                 </div>
-              </MarketingDepartmentProvider>
-            </RoleWorkspaceProvider>
+              </RoleWorkspaceProvider>
+            </MarketingDepartmentProvider>
           </DemoDataProvider>
         </DemoRoleProvider>
       </AuthProvider>

@@ -201,13 +201,13 @@ export interface LeadStats {
 
 export function leadStats(leads: MarketingLead[], followUps: MarketingFollowUp[] = []): LeadStats {
   const stageSet = (stages: LeadStage[]) => leads.filter((lead) => stages.includes(lead.stage)).length
-  const qualified = stageSet(['Qualification', 'Senior Review', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won'])
+  const qualified = stageSet(['Qualification', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won'])
   const sentToSales = leads.filter((lead) => Boolean(lead.handover)).length
   const converted = stageSet(['Won'])
   const newLeads = stageSet(['New Lead'])
   const rejected = stageSet(['Rejected'])
   const lost = stageSet(['Lost'])
-  const underReview = stageSet(['Senior Review', 'Manager Review'])
+  const underReview = stageSet(['Manager Review'])
   const total = leads.length
   const activeFollowUps = followUps.filter((followUp) => followUp.status === 'Scheduled' || followUp.status === 'In Progress')
   const followUpDue = activeFollowUps.filter((followUp) => {
@@ -287,7 +287,7 @@ export function sectorStats(
   const team = employeesInSector(employees, sector.id)
   const juniors = team.filter((employee) => employee.role === 'junior').length
   const qualified = sectorLeads.filter((lead) =>
-    ['Qualification', 'Senior Review', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won'].includes(lead.stage),
+    ['Qualification', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won'].includes(lead.stage),
   ).length
   const completedTasks = sectorTasks.filter((task) => task.status === 'Completed').length
   const targetAchievement = sector.monthlyLeadTarget
@@ -342,7 +342,7 @@ export function employeeStats(
   )
   const completed = ownTasks.filter((task) => task.status === 'Completed').length
   const qualified = ownLeads.filter((lead) =>
-    ['Qualification', 'Senior Review', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won'].includes(lead.stage),
+    ['Qualification', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won'].includes(lead.stage),
   ).length
   const conversions = ownLeads.filter((lead) => lead.stage === 'Won').length
   return {

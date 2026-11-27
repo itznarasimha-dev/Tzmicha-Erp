@@ -351,9 +351,9 @@ refundsRouter.post('/:id/disburse', validateBody(disburseRefundSchema), async (r
     // 4. Send Notification to Service team
     await client.query(
       `insert into erp.notifications (
-        org_id, user_id, title, message, channel, metadata
+        org_id, user_id, title, message, type, metadata
       ) values (
-        $1, $2, 'Customer Refund Disbursed', $3, 'in_app', $4
+        $1, $2, 'Customer Refund Disbursed', $3, 'info', $4
       )`,
       [
         auth.orgId,

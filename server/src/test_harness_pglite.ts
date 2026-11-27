@@ -1122,7 +1122,7 @@ export async function runPgliteHarness() {
   console.log('✅ Migration 047 applied successfully.');
 
   // Verify tables exist
-  const taskTableCheck = await db.query(`
+  const taskTableCheck = await db.query<{ count: string }>(`
     select count(*) as count from information_schema.tables 
     where table_schema = 'erp' and table_name in ('store_keeper_tasks', 'files');
   `);
@@ -1180,7 +1180,7 @@ export async function runPgliteHarness() {
   console.log('Testing Migration 047 Rollback...');
   const sql047Rollback = fs.readFileSync(path.join(migrationsDir, '047_rollback.sql'), 'utf-8');
   await db.exec(sql047Rollback);
-  const taskTableCheckAfterRollback = await db.query(`
+  const taskTableCheckAfterRollback = await db.query<{ count: string }>(`
     select count(*) as count from information_schema.tables 
     where table_schema = 'erp' and table_name in ('store_keeper_tasks', 'files');
   `);
@@ -1201,7 +1201,7 @@ export async function runPgliteHarness() {
   await db.exec(sql048);
   console.log('✅ Migration 048 applied successfully.');
 
-  const deptCheck = await db.query(`select count(*) as count from erp.departments where code in ('MKT', 'SLS', 'STR', 'SVC', 'ADM');`);
+  const deptCheck = await db.query<{ count: string }>(`select count(*) as count from erp.departments where code in ('MKT', 'SLS', 'STR', 'SVC', 'ADM');`);
   if (Number(deptCheck.rows[0].count) < 5) {
     throw new Error('Migration 048 failed to ensure core departments');
   }
@@ -1261,7 +1261,7 @@ export async function runPgliteHarness() {
   console.log('Testing Migration 049 Rollback...');
   const sql049Rollback = fs.readFileSync(path.join(migrationsDir, '049_rollback.sql'), 'utf-8');
   await db.exec(sql049Rollback);
-  const poaColsCheckAfterRollback = await db.query(`
+  const poaColsCheckAfterRollback = await db.query<{ count: string }>(`
     select count(*) as count from information_schema.columns
     where table_schema = 'erp' and table_name = 'hr_attendance'
       and column_name in ('plan_of_action', 'plan_of_action_items', 'plan_status', 'poa_progress_percent', 'supervisor_feedback', 'targets');

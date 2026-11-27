@@ -42,6 +42,7 @@ import { Field } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { useMarketingDepartment } from '../../context/MarketingDepartmentContext'
+import { useMarketingFinanceRequests } from '../../../shared/useMarketingFinanceRequests'
 import { roleWorkspacePath } from '../../config/roleNavigation'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -100,6 +101,7 @@ export function BudgetsPage() {
   const department = useMarketingDepartment()
   const scope = useMmsScope()
   const navigate = useNavigate()
+  const financeRequests = useMarketingFinanceRequests()
   const [budgetSector, setBudgetSector] = useState<MarketingSector | null>(null)
   const [requestOpen, setRequestOpen] = useState(false)
 
@@ -108,6 +110,9 @@ export function BudgetsPage() {
   const pendingRequests = department.approvalRequests.filter(
     (request) => request.kind === 'Budget Request' && request.status !== 'Approved' && request.status !== 'Rejected',
   )
+  const myFinanceRequests = financeRequests
+    .filter((request) => request.department === 'Marketing')
+    .slice(0, 12)
   const expenses = scope.expenses
   const committed = expenses
     .filter((expense) => ['Under Senior Review', 'Manager Review', 'Finance Review', 'Approved'].includes(expense.status))
@@ -239,6 +244,46 @@ export function BudgetsPage() {
             </div>
           ))}
           {!pendingRequests.length ? <p className="mms-empty-line">No pending budget requests.</p> : null}
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Finance campaign requests" subtitle="Shared Finance queue for this marketing manager (read-only here)" icon={<ShieldCheck size={16} />}>
+        <div className="mms-mini-queue-list">
+          {myFinanceRequests.map((request) => {
+            const requested = moneyCompact(request.requestedAmount)
+            const approved = request.approvedAmount !== undefined ? moneyCompact(request.approvedAmount) : null
+            const decided = request.reviewedAt ? new Date(request.reviewedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : null
+            const statusLabel =
+              request.status === 'pending'
+                ? 'Pending Finance'
+                : request.status === 'approved'
+                  ? 'Approved'
+                  : request.status === 'partially_approved'
+                    ? 'Partially approved'
+                    : request.status === 'changes_requested'
+                      ? 'Changes requested'
+                      : 'Rejected'
+            return (
+              <div key={request.id} className="mms-mini-row">
+                <span className="mms-mini-row__icon"><ShieldCheck size={14} /></span>
+                <div>
+                  <strong>{request.campaignName}</strong>
+                  <small>
+                    {request.id} · Requested {requested}
+                    {approved ? ` · Approved ${approved}` : ''}
+                    {decided ? ` · ${decided}` : ''}
+                  </small>
+                  {request.reviewNotes ? (
+                    <p className="text-xs muted">Finance note: {request.reviewNotes}</p>
+                  ) : null}
+                </div>
+                <StatusChip status={statusLabel} />
+              </div>
+            )
+          })}
+          {!myFinanceRequests.length ? (
+            <p className="mms-empty-line">No Finance campaign requests yet. Use “Prepare budget proposal” or send a plan for Finance review.</p>
+          ) : null}
         </div>
       </SectionCard>
 
@@ -398,7 +443,7 @@ export function PlanningPage() {
                 const senior = employeeById(plan.seniorId)
                 const sector = sectorById(plan.sectorId)
                 const expanded = expandedId === plan.id
-                const pendingDecision = plan.status === 'Pending Manager Review' || plan.status === 'Pending Finance Approval'
+                const pendingDecision = plan.status === 'Pending Manager Review'
                 return (
                   <Fragment key={plan.id}>
                     <tr className={expanded ? 'is-expanded' : ''}>
@@ -432,7 +477,7 @@ export function PlanningPage() {
                       <td>
                         <div className="mms-row-actions">
                           {pendingDecision ? (
-                            <Button size="xs" variant="soft" onClick={() => setDecision({ plan, stage: plan.status === 'Pending Manager Review' ? 'manager' : 'finance' })}>
+                            <Button size="xs" variant="soft" onClick={() => setDecision({ plan, stage: 'manager' })}>
                               Review
                             </Button>
                           ) : null}

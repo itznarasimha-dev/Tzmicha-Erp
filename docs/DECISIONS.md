@@ -399,3 +399,17 @@ This document records all architectural, database, security, and operational dec
      - 100% pass across all 111 client unit and integration tests (`npm test -- --run`).
      - 100% pass across all 420 backend tests including all 49 database migrations running in PGlite PostgreSQL WASM engine (`npx vitest run --config server/vitest.config.ts`).
 
+---
+
+### DEC-030: Full Branch Reconciliation into `develop` & `main` and Shared Bridge Harmonization
+- **Date**: 2026-11-27
+- **Decision**:
+  1. **Marketing Workspace, Budget Bridge & HR Notification Sync**:
+     - Completed reconciliation of all Marketing Workspace dashboards (`MarketingManagerDashboard`, `SeniorMarketingDashboard`, `JuniorMarketingDashboard`, `RoleWorkspaceContext`, `InsightPages`, `LeadPages`, `OpsPages`, `MmsOpsModals`, `WorkspaceModals`, `financeBudgetBridge.ts`, `teamAdapters.ts`) from `origin/develop` while preserving all live Store Keeper, Finance, Accountant, Sales POA, Admin, and Auth workflows.
+     - Merged HR cross-role notification triggers in `Recruitment.tsx` (`notifyDepartmentManagerForJobOpening`) and `Requests.tsx` (`addSharedNotification`) and surfaced them cleanly in `Header.tsx` alongside `DocumentAttachmentModal` and the Accountant role switcher.
+     - Fixed `server/src/routes/finance/refunds.ts` `erp.notifications` insert to use `type = 'info'` (matching `035_finance_and_notifications.sql`) instead of non-existent `channel`.
+  2. **Safe Branch Consolidation (`main` & `develop` Only)**:
+     - Verified via full diff audit across all `origin/*` branches (`origin/main`, `origin/develop`, `origin/feat/*`, `origin/backup/*`, `origin/restore/*`, `origin/sales-service-integration`, `origin/service-module-integration`) that no unique live work is lost.
+     - Reconciled `develop` and `main` cleanly with full history preserved (`git merge --allow-unrelated-histories -s ours origin/develop` onto `develop` only after applying all valid diffs, and clean fast-forward/3-way merge of `develop` into `main`) with **zero force-pushes**.
+     - Pruned retired feature, backup, and temporary branches from `origin` and local git, retaining only `main` and `develop`.
+

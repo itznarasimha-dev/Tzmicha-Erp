@@ -12,6 +12,7 @@ import { useStore } from '../store'
 import { describeMissingPermission, useHrAccess } from '../lib/access'
 import { useJobs, useCandidates } from '../useHrData'
 import { runHrApiAction, hrActions } from '../api-actions'
+import { notifyDepartmentManagerForJobOpening } from '../notifications'
 import type { Candidate, CandidateStage, DocFile, Employee, EmploymentType, JobOpening } from '../types'
 import {
   daysAgo, daysAhead, downloadCSV, fmtDate, fmtDateShort, fmtMoney, fullName, relativeTime, todayISO, uid,
@@ -275,6 +276,14 @@ export default function Recruitment() {
         id: `JOB-${String(100 + db.jobs.length)}`, ...jobForm, openings: Number(jobForm.openings), posted: todayISO(),
       }
       update((d) => ({ ...d, jobs: [job, ...d.jobs] }))
+      notifyDepartmentManagerForJobOpening({
+        id: job.id,
+        title: job.title,
+        department: job.department,
+        location: job.location,
+        openings: job.openings,
+        deadline: job.deadline,
+      })
       logActivity('recruitment', 'Job opening created', job.title)
       toast('Job posted', 'success', `${job.title} is now open for applications.`)
     }

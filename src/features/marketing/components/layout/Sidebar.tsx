@@ -57,10 +57,9 @@ export function Sidebar({
       )
     }
     if (roleId === 'senior') {
-      return (
-        department.expenses.filter((expense) => expense.status === 'Under Senior Review').length +
-        department.leads.filter((lead) => lead.stage === 'Senior Review' && lead.assignedSeniorId === profile.employeeId).length
-      )
+      return department.tasks.filter(
+        (task) => task.assignedSeniorId === profile.employeeId && task.status !== 'Completed',
+      ).length
     }
     return department.tasks.filter(
       (task) => task.assignedJuniorId === profile.employeeId && task.status !== 'Completed',

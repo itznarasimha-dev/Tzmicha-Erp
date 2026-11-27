@@ -24,8 +24,8 @@ export default function App() {
         <AuthProvider>
           <DemoRoleProvider>
             <DemoDataProvider>
-              <RoleWorkspaceProvider>
-                <MarketingDepartmentProvider>
+              <MarketingDepartmentProvider>
+                <RoleWorkspaceProvider>
                   <LegacyHRDataProvider>
                     <HRDataProvider>
                       <BrowserRouter>
@@ -49,8 +49,8 @@ export default function App() {
                       </BrowserRouter>
                     </HRDataProvider>
                   </LegacyHRDataProvider>
-                </MarketingDepartmentProvider>
-              </RoleWorkspaceProvider>
+                </RoleWorkspaceProvider>
+              </MarketingDepartmentProvider>
             </DemoDataProvider>
           </DemoRoleProvider>
         </AuthProvider>

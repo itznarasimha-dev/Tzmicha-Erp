@@ -30,6 +30,12 @@ import {
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DocumentAttachmentModal } from '../common/DocumentAttachmentModal';
+import {
+  listSharedNotifications,
+  markSharedNotificationRead,
+  markAllSharedNotificationsRead,
+  SHARED_BRIDGE_EVENT,
+} from '../../features/shared/marketingFinanceBridge';
 
 interface UserAvatarProps {
   src?: string;
@@ -149,8 +155,19 @@ export const Header: React.FC<HeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const [sharedNotifVersion, setSharedNotifVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setSharedNotifVersion((version) => version + 1);
+    window.addEventListener('storage', refresh);
+    window.addEventListener(SHARED_BRIDGE_EVENT, refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener(SHARED_BRIDGE_EVENT, refresh);
+    };
+  }, []);
+
   const currentEmployeeId = currentUser?.employeeId;
-  const visibleNotifications = notifications.filter(
+  const storeVisible = notifications.filter(
     (n) =>
       !n.userId ||
       n.userId === 'all' ||
@@ -158,7 +175,22 @@ export const Header: React.FC<HeaderProps> = ({
       (currentEmployeeId ? n.userId === currentEmployeeId : false) ||
       n.userId === `role:${currentRole}`,
   );
+  const sharedVisible = listSharedNotifications(currentUser?.id ?? 'unknown', currentRole);
+  void sharedNotifVersion;
+  const visibleNotifications = [...sharedVisible, ...storeVisible].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
   const unreadNotifs = visibleNotifications.filter((n) => !n.read);
+  const markAllVisibleRead = () => {
+    markAllNotificationsRead();
+    markAllSharedNotificationsRead(currentUser?.id ?? '', currentRole);
+  };
+  const openNotification = (n: { id: string; actionUrl?: string }) => {
+    markNotificationRead(n.id);
+    markSharedNotificationRead(n.id);
+    if (n.actionUrl) navigate(n.actionUrl);
+    setNotifOpen(false);
+  };
   const openQueriesCount = (roleQueries || []).filter((q) => q.status === 'open').length;
 
   const handleSignOut = () => {
@@ -355,7 +387,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
                 {unreadNotifs.length > 0 && (
                   <button
-                    onClick={markAllNotificationsRead}
+                    onClick={markAllVisibleRead}
                     type="button"
                     className="text-[11px] text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
                   >
@@ -371,7 +403,7 @@ export const Header: React.FC<HeaderProps> = ({
                   visibleNotifications.slice(0, 8).map((n) => (
                     <div
                       key={n.id}
-                      onClick={() => markNotificationRead(n.id)}
+                      onClick={() => openNotification(n)}
                       className="pt-2 flex items-start gap-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition-colors"
                     >
                       <div className="mt-0.5 shrink-0">
