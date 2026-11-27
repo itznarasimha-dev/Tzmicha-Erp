@@ -17,13 +17,25 @@ import { Button } from '../../ui/Button'
 import { Field, FormSection } from '../../ui/Form'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { useMarketingDepartment } from '../../../context/MarketingDepartmentContext'
-import { SALES_REPS } from '../../../data/marketingDepartment'
+import { useOptionalDemoData } from '../../../context/DemoDataContext'
+import { useErpStore } from '../../../../../store/useErpStore'
+import {
+  isAssignableSalesEmployee,
+  readHrSalesEmployees,
+} from '../../../utils/hrEmployeeSync'
+import {
+  buildProductOffers,
+  findProductOffer,
+  offersForProduct,
+  type ProductOfferOption,
+} from '../../../utils/productOffers'
 import type {
   LeadDraft,
   LeadStage,
   MarketingFollowUp,
   MarketingLead,
   MarketingPriority,
+  SalesRep,
 } from '../../../types/marketingDepartment'
 import {
   findDuplicateLeads,
@@ -38,6 +50,12 @@ import { useToast } from '../../../context/ToastContext'
 import { useMmsActor, useMmsScope, StatusChip, PriorityChip, SectorChip, TimelineList } from './MmsKit'
 
 const PRIORITIES: MarketingPriority[] = ['Urgent', 'High', 'Medium', 'Low']
+const APPROVED_SALES_DESIGNATIONS = new Set(['coordinator', 'junior', 'senior'])
+const SALES_MANAGER_DESIGNATION = /\b(manager|director|head|chief|vp|vice president)\b/i
+
+function isSalesManagerDesignation(designation: string): boolean {
+  return SALES_MANAGER_DESIGNATION.test(designation)
+}
 const SOURCES = [
   'Field Visit',
   'Referral',
@@ -99,19 +117,113 @@ export function LeadFormModal({
   const actor = useMmsActor()
   const { pushToast } = useToast()
   const sectorOptions = mySectors.length ? mySectors : department.sectors
+  const products = useErpStore((state) => state.products)
+  const batches = useErpStore((state) => state.batches)
+  const offers = useMemo(() => buildProductOffers(products, batches), [products, batches])
+  const catalogueProducts = useMemo(() => {
+    const seen = new Set<string>()
+    return (products ?? []).filter((product) => {
+      if (!product?.id || seen.has(product.id)) return false
+      seen.add(product.id)
+      return Number(product.standardSellingPrice) > 0
+    })
+  }, [products])
   const [form, setForm] = useState<LeadDraft>({
     ...emptyLead,
     sectorId: defaultSectorId ?? sectorOptions[0]?.id ?? '',
+    quantity: 1,
   })
   const [showAllDuplicates, setShowAllDuplicates] = useState(false)
 
   useEffect(() => {
     if (open) {
-      setForm({ ...emptyLead, sectorId: defaultSectorId ?? sectorOptions[0]?.id ?? '' })
+      setForm({ ...emptyLead, sectorId: defaultSectorId ?? sectorOptions[0]?.id ?? '', quantity: 1 })
       setShowAllDuplicates(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, defaultSectorId])
+
+  const productOffers = offersForProduct(offers, form.productId)
+  const selectedOffer = findProductOffer(offers, form.offerId)
+
+  function applyOffer(offer: ProductOfferOption | undefined, quantity = form.quantity ?? 1) {
+    if (!offer) {
+      setForm((current) => ({
+        ...current,
+        offerId: undefined,
+        offerLabel: undefined,
+        offerSource: undefined,
+        listPrice: undefined,
+        unitPrice: undefined,
+        discountPercent: undefined,
+        discountReason: undefined,
+        offerValidUntil: undefined,
+        batchId: undefined,
+        batchNumber: undefined,
+      }))
+      return
+    }
+    const qty = Math.max(1, Number(quantity) || 1)
+    setForm((current) => ({
+      ...current,
+      product: offer.productName,
+      productId: offer.productId,
+      productSku: offer.productSku,
+      offerId: offer.id,
+      offerLabel: offer.label,
+      offerSource: offer.source,
+      listPrice: offer.listPrice,
+      unitPrice: offer.unitPrice,
+      discountPercent: offer.discountPercent,
+      discountReason: offer.discountReason,
+      offerValidUntil: offer.validUntil,
+      batchId: offer.batchId,
+      batchNumber: offer.batchNumber,
+      quantity: qty,
+      expectedValue: Math.round(offer.unitPrice * qty),
+    }))
+  }
+
+  function chooseCatalogueProduct(productId: string) {
+    const product = catalogueProducts.find((item) => item.id === productId)
+    if (!product) {
+      setForm((current) => ({
+        ...current,
+        productId: undefined,
+        productSku: undefined,
+        offerId: undefined,
+        offerLabel: undefined,
+        offerSource: undefined,
+        listPrice: undefined,
+        unitPrice: undefined,
+        discountPercent: undefined,
+        discountReason: undefined,
+        offerValidUntil: undefined,
+        batchId: undefined,
+        batchNumber: undefined,
+      }))
+      return
+    }
+    const firstOffer = offersForProduct(offers, productId)[0]
+    setForm((current) => ({
+      ...current,
+      product: product.name,
+      productId: product.id,
+      productSku: product.sku,
+      offerId: firstOffer?.id,
+      offerLabel: firstOffer?.label,
+      offerSource: firstOffer?.source,
+      listPrice: firstOffer?.listPrice,
+      unitPrice: firstOffer?.unitPrice,
+      discountPercent: firstOffer?.discountPercent,
+      discountReason: firstOffer?.discountReason,
+      offerValidUntil: firstOffer?.validUntil,
+      batchId: firstOffer?.batchId,
+      batchNumber: firstOffer?.batchNumber,
+      quantity: current.quantity ?? 1,
+      expectedValue: firstOffer ? Math.round(firstOffer.unitPrice * (current.quantity ?? 1)) : current.expectedValue,
+    }))
+  }
 
   const duplicates = useMemo(
     () =>
@@ -231,10 +343,46 @@ export function LeadFormModal({
         </Field>
 
         <FormSection title="Opportunity and routing" />
+        <Field label="Catalogue product" hint="Offers and prices come from the live ERP product and batch records.">
+          <select value={form.productId ?? ''} onChange={(event) => chooseCatalogueProduct(event.target.value)}>
+            <option value="">Custom / not in catalogue</option>
+            {catalogueProducts.map((product) => (
+              <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>
+            ))}
+          </select>
+        </Field>
         <Field label="Product / solution interest">
           <input
             value={form.product}
+            readOnly={Boolean(form.productId)}
             onChange={(event) => setForm({ ...form, product: event.target.value })}
+            placeholder="Product name or custom solution"
+          />
+        </Field>
+        <Field label="Active product offer" hint={form.productId ? 'Expired promotions and expired batches are excluded.' : 'Select a catalogue product to load its offers.'}>
+          <select
+            value={form.offerId ?? ''}
+            disabled={!form.productId}
+            onChange={(event) => applyOffer(findProductOffer(offers, event.target.value))}
+          >
+            <option value="">No offer / list price</option>
+            {productOffers.map((offer) => (
+              <option key={offer.id} value={offer.id}>
+                {offer.label}
+                {offer.batchNumber ? ` · ${offer.batchNumber}` : ''}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Quantity">
+          <input
+            type="number"
+            min={1}
+            value={form.quantity ?? 1}
+            onChange={(event) => {
+              const quantity = Math.max(1, Number(event.target.value) || 1)
+              applyOffer(selectedOffer, quantity)
+            }}
           />
         </Field>
         <Field label="Lead source">
@@ -310,6 +458,18 @@ export function LeadFormModal({
           />
         </Field>
       </div>
+
+      {selectedOffer ? (
+        <div className="mms-form-summary">
+          <span><ShoppingBag size={14} /> {selectedOffer.productName} · {selectedOffer.label}</span>
+          <span>
+            List {formatINR(selectedOffer.listPrice)} → unit {formatINR(selectedOffer.unitPrice)}
+            {selectedOffer.discountPercent ? ` (${selectedOffer.discountPercent}% off)` : ''}
+          </span>
+          {selectedOffer.validUntil ? <span>Valid until {shortDate(selectedOffer.validUntil)}</span> : null}
+          {selectedOffer.batchNumber ? <span>Batch {selectedOffer.batchNumber}</span> : null}
+        </div>
+      ) : null}
 
       {phoneDuplicate ? (
         <div className="mms-duplicate-alert">
@@ -507,14 +667,59 @@ export function HandoverModal({
   onClose: () => void
   lead: MarketingLead | null
 }) {
-  const { leads, assignHandover } = useMarketingDepartment()
-  const salesReps = SALES_REPS
+  const { assignHandover } = useMarketingDepartment()
+  const demoData = useOptionalDemoData()
+  const isApiMode = demoData?.dataSource === 'api'
+  const apiSalesReps = demoData?.data.salesReps
+  const hrSalesEmployees = useMemo(() => readHrSalesEmployees() ?? [], [])
+
+  const salesReps = useMemo<SalesRep[]>(() => {
+    if (isApiMode) {
+      return (apiSalesReps ?? [])
+        .filter((rep) => {
+          const designation = (rep.designation ?? '').trim().toLowerCase()
+          return (
+            rep.active &&
+            APPROVED_SALES_DESIGNATIONS.has(designation) &&
+            !isSalesManagerDesignation(rep.designation ?? rep.role)
+          )
+        })
+        .map((rep) => ({
+          id: rep.id,
+          name: rep.name,
+          region: rep.region,
+          managerId: rep.managerId ?? undefined,
+          managerName: (apiSalesReps ?? []).find((manager) => manager.id === rep.managerId)?.name,
+        }))
+    }
+    return hrSalesEmployees
+      .filter(
+        (employee) =>
+          isAssignableSalesEmployee(employee) && !isSalesManagerDesignation(employee.designation),
+      )
+      .map((employee) => ({
+        id: employee.id,
+        name: `${employee.firstName} ${employee.lastName}`.trim(),
+        region: employee.location || 'Unassigned',
+        managerId: employee.managerId ?? undefined,
+        managerName: employee.manager || undefined,
+      }))
+  }, [apiSalesReps, hrSalesEmployees, isApiMode])
+
+  const salesManagerId = useMemo(() => {
+    if (isApiMode) {
+      return (apiSalesReps ?? []).find((rep) => rep.active && rep.role === 'Sales Manager')?.id
+    }
+    return hrSalesEmployees.find((employee) => isSalesManagerDesignation(employee.designation))?.id
+  }, [apiSalesReps, hrSalesEmployees, isApiMode])
+
   const actor = useMmsActor()
   const { pushToast } = useToast()
   const [salesRepId, setSalesRepId] = useState(salesReps[0]?.id ?? '')
   const [notes, setNotes] = useState('')
   const [priority, setPriority] = useState<MarketingPriority>('High')
   const [nextActionDate, setNextActionDate] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -525,38 +730,50 @@ export function HandoverModal({
   }, [open, salesReps])
 
   if (!lead) return null
-  const duplicateHandover = leads.find(
-    (item) =>
-      item.id !== lead.id &&
-      normalizePhone(item.phone) === normalizePhone(lead.phone) &&
-      Boolean(item.handover),
-  )
+  // Duplicate protection is scoped to this lead. Different leads with the same
+  // phone/company are separate handovers and must not block each other.
   const alreadyHandedOver = Boolean(lead.handover)
-  const canSubmit = Boolean(salesRepId) && !duplicateHandover && !alreadyHandedOver
+  const canSubmit = Boolean(salesRepId) && !alreadyHandedOver
 
-  function submit() {
-    if (!canSubmit || !lead) return
+  async function submit() {
+    if (!canSubmit || !lead || submitting) return
     const rep = salesReps.find((item) => item.id === salesRepId)
-    const ok = assignHandover(
-      lead.id,
-      {
-        salesRepId,
-        salesRepName: rep?.name ?? 'Unassigned sales representative',
-        notes,
-        priority,
-        nextActionDate,
-      },
-      actor,
-    )
-    if (ok) {
+    setSubmitting(true)
+    try {
+      const ok = await assignHandover(
+        lead.id,
+        {
+          salesRepId,
+          salesRepName: rep?.name ?? 'Unassigned sales representative',
+          salesManagerId,
+          notes,
+          priority,
+          nextActionDate,
+        },
+        actor,
+      )
+      if (!ok) {
+        pushToast({
+          title: 'Handover blocked',
+          description: 'This lead already has a sales handover.',
+          tone: 'warning',
+        })
+        return
+      }
       pushToast({
         title: 'Lead handed over to Sales',
         description: `${lead.name} is now owned by ${rep?.name ?? 'the sales team'}. Marketing cannot mark this lead Won or Lost.`,
         tone: 'success',
       })
       onClose()
-    } else {
-      pushToast({ title: 'Handover blocked', description: 'This lead already has a sales handover.', tone: 'warning' })
+    } catch (error) {
+      pushToast({
+        title: 'Handover failed',
+        description: error instanceof Error ? error.message : 'The ERP API rejected this handover.',
+        tone: 'error',
+      })
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -569,8 +786,13 @@ export function HandoverModal({
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={submit} disabled={!canSubmit} icon={<Send size={15} />}>
-            Send to Sales
+          <Button
+            variant="primary"
+            onClick={() => void submit()}
+            disabled={!canSubmit || submitting}
+            icon={<Send size={15} />}
+          >
+            {submitting ? 'Sending…' : 'Send to Sales'}
           </Button>
         </>
       }
@@ -580,16 +802,9 @@ export function HandoverModal({
           <AlertTriangle size={14} /> This lead has already been handed over to {lead.handover?.salesRepName}.
         </div>
       ) : null}
-      {duplicateHandover ? (
-        <div className="mms-duplicate-alert">
-          <AlertTriangle size={17} />
-          <div>
-            <strong>Duplicate handover blocked</strong>
-            <p>
-              {duplicateHandover.name} with the same mobile number was already sent to Sales
-              ({duplicateHandover.handover?.salesRepName}).
-            </p>
-          </div>
+      {salesReps.length === 0 ? (
+        <div className="mms-inline-warning">
+          <AlertTriangle size={14} /> No active approved Sales employee is available for assignment.
         </div>
       ) : null}
       <div className="mms-handover-lead">
@@ -630,6 +845,8 @@ export function HandoverModal({
       <div className="mms-form-summary">
         <span><ShoppingBag size={14} /> {formatINR(lead.expectedValue)} expected value</span>
         <span><MessageSquare size={14} /> {lead.followUps.length} marketing conversations</span>
+        {lead.offerLabel ? <span>{lead.offerLabel}{lead.unitPrice ? ` · ${formatINR(lead.unitPrice)}/unit` : ''}</span> : null}
+        {lead.batchNumber ? <span>Batch {lead.batchNumber}</span> : null}
       </div>
     </Modal>
   )
@@ -639,7 +856,7 @@ export function HandoverModal({
 /* Full lead detail + role-aware workflow                              */
 /* ------------------------------------------------------------------ */
 
-const STAGE_FLOW: LeadStage[] = ['New Lead', 'Follow-up', 'Qualification', 'Senior Review', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won']
+const STAGE_FLOW: LeadStage[] = ['New Lead', 'Follow-up', 'Qualification', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won']
 
 export function LeadDetailModal({
   open,
@@ -736,47 +953,21 @@ export function LeadDetailModal({
       }
       if (lead.stage === 'Qualification') {
         actions.push({
-          label: 'Send to Manager',
-          onClick: () => move('Manager Review', 'Sent directly to manager', 'Qualified lead submitted to the manager with full customer and follow-up history.'),
+          label: 'Submit to Manager',
+          onClick: () => move('Manager Review', 'Submitted to manager', 'Qualified lead submitted to the manager with full customer and follow-up history.'),
           variant: 'primary',
           icon: <Send size={14} />,
-        })
-        actions.push({
-          label: 'Send to Senior review',
-          onClick: () => move('Senior Review', 'Submitted for senior review', 'Qualification complete. Requesting senior validation.'),
-          variant: 'soft',
-          icon: <ArrowRight size={14} />,
         })
       }
     }
 
     if (roleId === 'senior') {
-      if (lead.stage === 'Senior Review') {
-        actions.push({
-          label: 'Send to Manager',
-          onClick: () => move('Manager Review', 'Recommended to manager', 'Qualified and recommended for manager approval and sales handover.'),
-          variant: 'primary',
-          icon: <Send size={14} />,
-        })
-        actions.push({
-          label: 'Return to qualification',
-          onClick: () => move('Qualification', 'Returned to qualification', 'More customer detail is required before senior sign-off.'),
-          variant: 'soft',
-          icon: <XCircle size={14} />,
-        })
-      }
       if (lead.stage === 'Qualification') {
         actions.push({
-          label: 'Send to Manager',
-          onClick: () => move('Manager Review', 'Sent directly to manager', 'Qualified lead submitted to the manager with full customer and follow-up history.'),
+          label: 'Submit to Manager',
+          onClick: () => move('Manager Review', 'Submitted to manager', 'Qualified lead submitted to the manager with full customer and follow-up history.'),
           variant: 'primary',
           icon: <Send size={14} />,
-        })
-        actions.push({
-          label: 'Start senior review',
-          onClick: () => move('Senior Review', 'Senior review started', 'Reviewing customer requirement and qualification notes.'),
-          variant: 'soft',
-          icon: <ClipboardCheck size={14} />,
         })
       }
     }
@@ -790,18 +981,10 @@ export function LeadDetailModal({
           icon: <Send size={14} />,
         })
         actions.push({
-          label: 'Return to senior',
-          onClick: () => move('Senior Review', 'Returned to senior review', 'Additional validation is required before handover.'),
+          label: 'Return to qualification',
+          onClick: () => move('Qualification', 'Returned to qualification', 'Additional validation is required before sales handover.'),
           variant: 'soft',
           icon: <XCircle size={14} />,
-        })
-      }
-      if (lead.stage === 'Senior Review') {
-        actions.push({
-          label: 'Approve as manager',
-          onClick: () => move('Manager Review', 'Manager review started', 'Accepting the senior recommendation for final review.'),
-          variant: 'soft',
-          icon: <ClipboardCheck size={14} />,
         })
       }
     }
@@ -956,6 +1139,13 @@ export function LeadDetailModal({
                 <div><span>Customer budget</span><strong>{formatINR(lead.customerBudget)}</strong></div>
                 <div><span>Assigned junior</span><strong>{junior?.name ?? 'Unassigned'}</strong></div>
                 <div><span>Sector senior</span><strong>{senior?.name ?? 'Unassigned'}</strong></div>
+                <div><span>Marketing lead ID</span><strong>{lead.id}</strong></div>
+                <div><span>Product offer</span><strong>{lead.offerLabel || 'List price / no offer'}</strong></div>
+                {lead.listPrice ? <div><span>List price</span><strong>{formatINR(lead.listPrice)}</strong></div> : null}
+                {lead.unitPrice ? <div><span>Offered unit price</span><strong>{formatINR(lead.unitPrice)}{lead.discountPercent ? ` · ${lead.discountPercent}% off` : ''}</strong></div> : null}
+                {lead.quantity ? <div><span>Quantity</span><strong>{lead.quantity}</strong></div> : null}
+                {lead.batchNumber ? <div><span>Batch</span><strong>{lead.batchNumber}</strong></div> : null}
+                {lead.offerValidUntil ? <div><span>Offer valid until</span><strong>{shortDate(lead.offerValidUntil)}</strong></div> : null}
                 <div className="full"><span>Requirement</span><strong>{lead.requirements || 'No requirement notes captured.'}</strong></div>
                 <div className="full"><span>Address</span><strong>{lead.address || '—'}</strong></div>
               </div>

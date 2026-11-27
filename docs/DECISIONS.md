@@ -353,3 +353,26 @@ This document records all architectural, database, security, and operational dec
      - Zero TypeScript compiler errors (`npx tsc -b --noEmit`).
      - 100% pass across all 90 client unit tests (`npm test`).
      - 100% pass across all 414 backend and migration tests (`npx vitest run --config server/vitest.config.ts`).
+
+---
+
+### DEC-028: Integration of Marketing Role APIs, Lead Forwarding Bridge, and HR Exact Structure from Develop Branch
+- **Date**: 2026-11-27
+- **Decision**:
+  1. **Marketing Role APIs & Lead Forwarding Handshake**:
+     - Safely merged coworker changes from `origin/develop` without disturbing any existing Store Keeper, Finance, or Admin overhauls.
+     - Merged `server/src/routes/marketing/leads.ts` and `server/src/routes/marketing/shared.ts` supporting `resolveActiveSalesUser`, `assertSalesRecipient`, and `notifySalesManagerOfHandover`.
+     - In `server/src/routes/sales/index.ts`, wired the unified lead forwarding endpoints (`/leads`, `/leads/:id`, `/leads/:id/assign`, `/leads/:id/status`, `/followups`) preserving existing commercial credit checks (`is_credit_held`), stock reservations, and order cancellations.
+     - Added cross-feature browser event bus (`src/lib/appEvents.ts`) with `HR_UPDATED_EVENT` and `MARKETING_LEAD_HANDOVER_EVENT` to broadcast handovers across open tabs.
+  2. **Marketing Frontend Tools & Product Offers**:
+     - Integrated `src/features/marketing/utils/apiWorkspaceLeads.ts`, `productOffers.ts`, `salesLeadForward.ts`, `hrEmployeeSync.ts`, and `MmsLeadModals.tsx`.
+     - Integrated `src/features/sales/context/salesApiSync.js`, `MarketingLeadDetailModal.jsx`, and `MarketingLeadsPage.jsx` for realtime sales synchronization.
+     - Integrated shared bridges: `src/features/shared/marketingSalesBridge.ts`, `marketingFinanceBridge.ts`, and `useMarketingFinanceRequests.ts`.
+  3. **HR Exact 5-Department Structure & Migration 048**:
+     - Added migration `048_hr_exact_employee_structure_and_marketing_sync.sql` providing additive insertion of exact departments (Marketing, Sales, Store, Service, Admin) and approved designations (Manager, Senior, Junior, Coordinator, Store Keeper, Engineer, Finance Lead) alongside `048_rollback.sql`.
+     - Integrated `server/src/routes/hr/directory.ts` validation ensuring strict 5-department enforcement for newly hired employees.
+     - Integrated `src/features/hr/components/employee-modal.tsx` and `notifications.ts`.
+  4. **Verification**:
+     - Zero TypeScript compiler errors (`npx tsc -b --noEmit`).
+     - 111 passed client tests out of 111 across 15 test files (`npm test -- --run`).
+     - 420 passed backend integration tests out of 420 across 18 test files (`npx vitest run --config server/vitest.config.ts`).

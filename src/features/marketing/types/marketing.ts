@@ -302,6 +302,7 @@ export interface LeadSalesAssignment {
   /** Shared handover record id. The lead remains the single customer record. */
   handoverId?: string
   salesRepId: string
+  salesRepName?: string
   /** Every handover has a supervising Sales Manager from the start. */
   salesManagerId?: string
   assignedAt: string
@@ -351,6 +352,8 @@ export interface LeadConversion {
 
 export interface Lead {
   id: string
+  /** Canonical erp.mkt_leads.code when loaded from the live API. */
+  code?: string
   name: string
   company: string
   phone: string

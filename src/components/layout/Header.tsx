@@ -149,7 +149,16 @@ export const Header: React.FC<HeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const unreadNotifs = notifications.filter((n) => !n.read);
+  const currentEmployeeId = currentUser?.employeeId;
+  const visibleNotifications = notifications.filter(
+    (n) =>
+      !n.userId ||
+      n.userId === 'all' ||
+      n.userId === currentUser?.id ||
+      (currentEmployeeId ? n.userId === currentEmployeeId : false) ||
+      n.userId === `role:${currentRole}`,
+  );
+  const unreadNotifs = visibleNotifications.filter((n) => !n.read);
   const openQueriesCount = (roleQueries || []).filter((q) => q.status === 'open').length;
 
   const handleSignOut = () => {
@@ -356,10 +365,10 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               <div className="max-h-72 overflow-y-auto py-1 space-y-1 divide-y divide-slate-100 dark:divide-slate-800">
-                {notifications.length === 0 ? (
+                {visibleNotifications.length === 0 ? (
                   <p className="text-xs text-slate-400 text-center py-6">No notifications yet</p>
                 ) : (
-                  notifications.slice(0, 8).map((n) => (
+                  visibleNotifications.slice(0, 8).map((n) => (
                     <div
                       key={n.id}
                       onClick={() => markNotificationRead(n.id)}

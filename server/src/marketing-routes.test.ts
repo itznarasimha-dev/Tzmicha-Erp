@@ -49,6 +49,7 @@ describe('Marketing route integration (wiring, auth, validation)', () => {
 
   it.each([
     ['/api/marketing/leads', {}],
+    ['/api/marketing/leads/11111111-1111-1111-1111-111111111111/assign', {}],
     ['/api/marketing/campaigns', {}],
     ['/api/marketing/offers', {}],
     ['/api/marketing/discounts', {}],

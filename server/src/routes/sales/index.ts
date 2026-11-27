@@ -15,6 +15,15 @@ import { authenticate, requirePermission } from '../../middleware/auth.js'
 import { optionalText, optionalUuid, uuidSchema } from '../../lib/validation.js'
 import { findReplay, readIdempotencyKey } from '../../lib/idempotency.js'
 
+import { mapAssignment, mapLead } from '../../mappers/marketing.js'
+import {
+  addLeadNotificationOnce,
+  LEAD_FROM,
+  LEAD_SELECT,
+  logLeadActivity,
+  resolveActiveSalesUser,
+} from '../marketing/shared.js'
+
 export const salesRouter = Router()
 
 async function logAudit(
@@ -164,99 +173,402 @@ salesRouter.patch('/customers/:id/credit', requirePermission('sales.customer.upd
 
 // -----------------------------------------------------------------------------
 // Products & Inventory Summary
-// -----------------------------------------------------------------------------
-salesRouter.get('/products', async (req, res) => {
-  const auth = req.auth!
-  const products = await withRls(auth, async (client) => {
-    return many(client, `select * from erp.products where org_id = $1 order by name asc limit 200`, [auth.orgId])
-  }, { readOnly: true })
-  sendData(res, products)
-})
-
-salesRouter.get('/inventory/summary', async (req, res) => {
-  const auth = req.auth!
-  const summary = await withRls(auth, async (client) => {
-    const warehouses = await many(client, `select * from erp.warehouses where org_id = $1`, [auth.orgId])
-    const regions = await many(client, `select * from erp.regions where org_id = $1`, [auth.orgId])
-    const batches = await many(
-      client,
-      `select p.id as product_id, p.name as product_name, p.sku,
-              coalesce(sum(m.quantity), 0) as total_quantity
-         from erp.products p
-         left join erp.stock_movements m on m.product_id = p.id
-        where p.org_id = $1
-        group by p.id, p.name, p.sku
-        limit 100`,
-      [auth.orgId]
-    )
-    return { warehouses, regions, batches }
-  }, { readOnly: true })
-  sendData(res, summary)
-})
-
-// -----------------------------------------------------------------------------
 // Leads & Opportunities (Sales Bridge)
+//
+// A Marketing lead keeps ONE identity (`erp.mkt_leads.id`) from creation to
+// conversion. Sales never creates a parallel lead: the handover adds a row to
+// `erp.mkt_lead_assignments` and flips the lead status to `Sent to Sales`. The
+// list below returns the canonical lead plus its current assignment so the
+// Sales Manager sees exactly the lead Marketing sent.
 // -----------------------------------------------------------------------------
-salesRouter.get('/leads', async (req, res) => {
+
+async function withCurrentAssignments(client: any, orgId: string, rows: any[]) {
+  if (!rows.length) return []
+  const ids = rows.map((row) => row.id)
+  const assignments = await many<any>(
+    client,
+    `select a.*, u.name as sales_rep_name
+       from erp.mkt_lead_assignments a
+       left join erp.users u on u.id = a.sales_rep_id
+      where a.org_id = $1 and a.is_current and a.lead_id = any($2::uuid[])`,
+    [orgId, ids]
+  )
+  const currentByLead = new Map(assignments.map((assignment) => [assignment.lead_id, assignment]))
+  return rows.map((row) => ({
+    ...mapLead(row),
+    assignment: currentByLead.has(row.id) ? mapAssignment(currentByLead.get(row.id)) : null,
+  }))
+}
+
+salesRouter.get('/leads', requirePermission('sales.lead.read', 'sales.read'), async (req, res) => {
   const auth = req.auth!
   const leads = await withRls(auth, async (client) => {
-    return many(
+    const rows = await many<any>(
       client,
-      `select * from erp.mkt_leads where org_id = $1 order by created_at desc limit 100`,
+      `select ${LEAD_SELECT} ${LEAD_FROM}
+        where l.org_id = $1
+        order by l.created_at desc`,
       [auth.orgId]
     )
+    return withCurrentAssignments(client, auth.orgId, rows)
   }, { readOnly: true })
   sendData(res, leads)
 })
 
-salesRouter.post('/leads', async (req, res) => {
+salesRouter.get('/leads/:id', requirePermission('sales.lead.read', 'sales.read'), async (req, res) => {
+  const auth = req.auth!
+  const id = uuidSchema.parse(req.params.id)
+  const lead = await withRls(auth, async (client) => {
+    const rows = await many<any>(
+      client,
+      `select ${LEAD_SELECT} ${LEAD_FROM} where l.org_id = $1 and l.id = $2`,
+      [auth.orgId, id]
+    )
+    const [mapped] = await withCurrentAssignments(client, auth.orgId, rows)
+    return mapped ?? null
+  }, { readOnly: true })
+  if (!lead) throw AppError.notFound('Lead not found')
+  sendData(res, lead)
+})
+
+salesRouter.post('/leads', requirePermission('sales.lead.update', 'sales.create'), async (req, res) => {
   const auth = req.auth!
   const body = req.body || {}
   const lead = await withRls(auth, async (client) => {
-    const code = `LEAD-${Date.now().toString().slice(-6)}`
-    return one(
+    const code = body.code || `LEAD-${Date.now().toString().slice(-6)}`
+    const row = await one<{ id: string; code: string }>(
       client,
-      `insert into erp.mkt_leads (org_id, code, title, customer_name, contact_name, phone, email, city, status, priority, notes)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9, 'New'), coalesce($10, 'Medium'), $11)
+      `insert into erp.mkt_leads
+         (org_id, code, name, company, phone, whatsapp, email, city, state, address,
+          product_text, status, priority, notes, generated_by, created_by)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+               $11, coalesce($12, 'New'), coalesce($13, 'Medium'), $14, $15, $15)
        returning *`,
       [
         auth.orgId,
         code,
-        body.customerName || 'Inbound Lead',
-        body.customerName || 'Inbound Lead',
-        body.contactName || null,
-        body.phone || null,
+        body.name || body.customerName || 'Inbound Lead',
+        body.company || body.companyName || body.customerName || null,
+        body.phone || body.mobile || null,
+        body.whatsapp || null,
         body.email || null,
         body.city || null,
+        body.state || null,
+        body.address || null,
+        body.product || body.interestedProduct || null,
         body.status || 'New',
         body.priority || 'Medium',
         body.notes || null,
+        auth.userId,
       ]
     )
+    if (!row) throw new AppError(500, 'internal_error', 'Failed to create lead')
+    await logLeadActivity(client, row.id, 'Created', `Lead created by ${auth.name}`, {
+      id: auth.userId,
+      name: auth.name,
+    })
+    return row
   })
   sendData(res, lead, 201)
 })
 
-salesRouter.patch('/leads/:id/decide', async (req, res) => {
+salesRouter.patch('/leads/:id/decide', requirePermission('sales.lead.update'), async (req, res) => {
   const auth = req.auth!
   const id = uuidSchema.parse(req.params.id)
   const { action, reason, assignedToId } = req.body || {}
+  if (action !== 'accept' && action !== 'reject') {
+    throw AppError.badRequest('action must be accept or reject')
+  }
 
   const updated = await withRls(auth, async (client) => {
     const nextStatus = action === 'accept' ? 'Qualified' : 'Rejected'
-    return one(
+    const assignee = assignedToId ? await resolveActiveSalesUser(client, assignedToId, 'Assignee') : null
+    const row = await one(
       client,
       `update erp.mkt_leads
           set status = $3,
-              assigned_to_id = coalesce($4, assigned_to_id),
-              notes = coalesce(notes || ' | ' || $5, notes),
+              assigned_to = coalesce($4, assigned_to),
+              notes = case
+                        when $5::text is null then notes
+                        else coalesce(notes || ' | ', '') || $5
+                      end,
               updated_at = now()
         where id = $1 and org_id = $2
         returning *`,
-      [id, auth.orgId, nextStatus, assignedToId || null, reason || null]
+      [id, auth.orgId, nextStatus, assignee?.id ?? null, reason || null]
     )
+    if (!row) throw AppError.notFound('Lead not found')
+    await logLeadActivity(
+      client,
+      id,
+      action === 'accept' ? 'Accepted' : 'Rejected',
+      `${action === 'accept' ? 'Sales accepted' : 'Sales rejected'} the lead${
+        reason ? ` — ${reason}` : ''
+      }`,
+      { id: auth.userId, name: auth.name }
+    )
+    await audit(
+      client,
+      `sales.lead.${action === 'accept' ? 'accepted' : 'rejected'}`,
+      'mkt_leads',
+      id,
+      reason || null,
+      null,
+      { action, assignedToId: assignee?.id ?? null }
+    )
+    return row
   })
   sendData(res, updated)
+})
+
+/**
+ * Sales Manager assigns the handed-over lead to an active Sales employee.
+ * This is an assignment change, not a new lead: the original lead id is kept.
+ */
+salesRouter.post('/leads/:id/assign', requirePermission('sales.lead.update', 'sales.lead.assign'), async (req, res) => {
+  const auth = req.auth!
+  const id = uuidSchema.parse(req.params.id)
+  const body = req.body || {}
+  if (!body.salesRepId) throw AppError.badRequest('salesRepId is required')
+
+  const assignment = await withRls(auth, async (client) => {
+    const lead = await one<{
+      id: string
+      status: string
+      converted: boolean
+      name: string
+      generated_by: string | null
+      created_by: string | null
+    }>(
+      client,
+      `select id, status, converted, name, generated_by, created_by
+         from erp.mkt_leads
+        where id = $1 and org_id = $2
+        for update`,
+      [id, auth.orgId]
+    )
+    if (!lead) throw AppError.notFound('Lead not found')
+    if (lead.converted) throw AppError.conflict('This lead is already converted')
+    if (lead.status === 'Rejected' || lead.status === 'Lost') {
+      throw AppError.conflict('A rejected or lost lead cannot be assigned')
+    }
+
+    const rep = await resolveActiveSalesUser(client, body.salesRepId, 'Sales representative')
+    const manager = body.salesManagerId
+      ? await resolveActiveSalesUser(client, body.salesManagerId, 'Sales manager')
+      : null
+
+    await client.query(
+      `update erp.mkt_lead_assignments
+          set is_current = false, updated_at = now()
+        where lead_id = $1 and is_current`,
+      [id]
+    )
+    const row = await one<{ id: string }>(
+      client,
+      `insert into erp.mkt_lead_assignments (
+         org_id, lead_id, sales_rep_id, sales_manager_id, assigned_by,
+         expected_first_contact, handoff_note, requirement_summary, sales_status,
+         handover_history, is_current
+       ) values (
+         erp.current_org_id(), $1, $2, $3, erp.current_user_id(), $4, $5, $6, 'Assigned',
+         jsonb_build_array(jsonb_build_object(
+           'type', 'Assignment', 'fromDepartment', 'Sales', 'toDepartment', 'Sales',
+           'at', now(), 'by', erp.current_user_id(), 'byName', $7, 'salesRepId', $2
+         )), true
+       ) returning id`,
+      [
+        id,
+        rep.id,
+        manager?.id ?? null,
+        body.expectedFirstContact || null,
+        body.handoffNote || body.notes || null,
+        body.requirementSummary || null,
+        auth.name,
+      ]
+    )
+    if (!row) throw AppError.badRequest('Could not create the sales assignment')
+
+    await client.query(
+      `update erp.mkt_leads
+          set status = case when status in ('Converted','Rejected','Lost') then status
+                            else 'Sent to Sales' end,
+              assigned_to = $2,
+              updated_at = now()
+        where id = $1`,
+      [id, rep.id]
+    )
+
+    await logLeadActivity(
+      client,
+      id,
+      'Assigned',
+      `Assigned to ${rep.name}${body.handoffNote ? ` — ${body.handoffNote}` : ''}`,
+      { id: auth.userId, name: auth.name }
+    )
+    await audit(client, 'sales.lead.assigned', 'mkt_leads', id, `Assigned to ${rep.name}`, null, {
+      salesRepId: rep.id,
+      salesManagerId: manager?.id ?? null,
+    })
+
+    await addLeadNotificationOnce(client, {
+      leadId: id,
+      event: `sales.assignment.${id}`,
+      title: 'Marketing lead assigned to you',
+      message: `${lead.name} was assigned to you by ${auth.name}. Open the assigned lead to record progress.`,
+      userId: rep.id,
+      actionUrl: `/sales/marketing-leads?lead=${id}`,
+      metadata: { leadId: id, salesRepId: rep.id, assignedBy: auth.userId },
+    })
+
+    const marketingUserIds = Array.from(
+      new Set([lead.generated_by, lead.created_by].filter((value): value is string => Boolean(value))),
+    )
+    for (const userId of marketingUserIds) {
+      await addLeadNotificationOnce(client, {
+        leadId: id,
+        event: `sales.assignment.marketing.${id}`,
+        title: 'Marketing lead assigned in Sales',
+        message: `${lead.name} was assigned to ${rep.name} in Sales.`,
+        userId,
+        actionUrl: `/marketing/workspace/handovers?lead=${id}`,
+        metadata: { leadId: id, salesRepId: rep.id, assignedBy: auth.userId },
+      })
+    }
+
+    const full = await one(
+      client,
+      `select a.*, u.name as sales_rep_name
+         from erp.mkt_lead_assignments a
+         left join erp.users u on u.id = a.sales_rep_id
+        where a.id = $1`,
+      [row.id]
+    )
+    return mapAssignment(full!)
+  })
+  sendData(res, assignment, 201)
+})
+
+/**
+ * Assigned Sales employee updates status / remarks / follow-up. Writes to the
+ * current assignment and the canonical lead, logs activity, and notifies the
+ * Marketing owner. No duplicate lead is created.
+ */
+salesRouter.patch('/leads/:id/status', requirePermission('sales.lead.update', 'sales.lead.assign'), async (req, res) => {
+  const auth = req.auth!
+  const id = uuidSchema.parse(req.params.id)
+  const body = req.body || {}
+  const SALES_STATUSES = ['Assigned', 'Contacted', 'Meeting Scheduled', 'Proposal Sent', 'Negotiation', 'Won', 'Lost'] as const
+  if (!SALES_STATUSES.includes(body.status)) {
+    throw AppError.badRequest(`status must be one of: ${SALES_STATUSES.join(', ')}`)
+  }
+  const LEAD_STATUS_BY_SALES_STATUS: Record<string, string> = {
+    Assigned: 'Sent to Sales',
+    Contacted: 'Contacted',
+    'Meeting Scheduled': 'Interested',
+    'Proposal Sent': 'Interested',
+    Negotiation: 'Follow-up Required',
+    Won: 'Converted',
+    Lost: 'Lost',
+  }
+  const nextLeadStatus = LEAD_STATUS_BY_SALES_STATUS[body.status] ?? null
+
+  const result = await withRls(auth, async (client) => {
+    const lead = await one<{ id: string; status: string; name: string; generated_by: string | null; created_by: string | null }>(
+      client,
+      `select id, status, name, generated_by, created_by
+         from erp.mkt_leads
+        where id = $1 and org_id = $2
+        for update`,
+      [id, auth.orgId]
+    )
+    if (!lead) throw AppError.notFound('Lead not found')
+
+    const assignment = await one<{ id: string; sales_rep_id: string }>(
+      client,
+      `select id, sales_rep_id from erp.mkt_lead_assignments where lead_id = $1 and is_current`,
+      [id]
+    )
+    const mayUpdateAnyAssignment =
+      auth.isAdmin || auth.role === 'manager' || auth.permissions.has('sales.lead.assign')
+    if (assignment && assignment.sales_rep_id !== auth.userId && !mayUpdateAnyAssignment) {
+      throw AppError.forbidden('You can only update leads assigned to you')
+    }
+
+    if (assignment) {
+      await client.query(
+        `update erp.mkt_lead_assignments
+            set sales_status = $2,
+                next_action = coalesce($3, next_action),
+                next_follow_up = coalesce($4::timestamptz, next_follow_up),
+                last_contact = case
+                  when $2 in ('Contacted','Meeting Scheduled','Proposal Sent','Negotiation')
+                  then now() else last_contact end,
+                updated_at = now()
+          where id = $1`,
+        [assignment.id, body.status, body.nextAction || null, body.nextFollowUp || null]
+      )
+    }
+
+    await client.query(
+      `update erp.mkt_leads
+          set status = case
+                         when $3::text is null then status
+                         when $3::text = 'Converted' and customer_id is null then status
+                         else $3::text
+                       end,
+              notes = case
+                        when $4::text is null then notes
+                        else coalesce(notes || ' | ', '') || $4
+                      end,
+              next_action = coalesce($5, next_action),
+              next_follow_up = coalesce($6::timestamptz, next_follow_up),
+              last_contact = case
+                               when $2 in ('Contacted','Meeting Scheduled','Proposal Sent','Negotiation')
+                               then now() else last_contact end,
+              updated_at = now()
+        where id = $1 and org_id = $7`,
+      [
+        id,
+        body.status,
+        nextLeadStatus,
+        body.notes || null,
+        body.nextAction || null,
+        body.nextFollowUp || null,
+        auth.orgId,
+      ]
+    )
+
+    await logLeadActivity(
+      client,
+      id,
+      'Sales Status',
+      `Sales status: ${body.status}${body.notes ? ` — ${body.notes}` : ''}`,
+      { id: auth.userId, name: auth.name }
+    )
+    await audit(client, 'sales.lead.status_update', 'mkt_leads', id, `Sales status ${body.status}`, null, {
+      status: body.status,
+      leadStatus: nextLeadStatus,
+    })
+
+    const marketingUserIds = Array.from(
+      new Set([lead.generated_by, lead.created_by].filter((value): value is string => Boolean(value))),
+    )
+    for (const userId of marketingUserIds) {
+      await addLeadNotificationOnce(client, {
+        leadId: id,
+        event: `sales.status.${body.status}.${id}`,
+        title: 'Sales updated a marketing lead',
+        message: `${lead.name} — ${body.status}${body.notes ? `: ${body.notes}` : ''}`,
+        userId,
+        actionUrl: `/marketing/workspace/handovers?lead=${id}`,
+        metadata: { leadId: id, status: body.status, leadStatus: nextLeadStatus, updatedBy: auth.userId },
+      })
+    }
+
+    return { id, status: body.status, leadStatus: nextLeadStatus, assignmentId: assignment?.id ?? null }
+  })
+  sendData(res, result)
 })
 
 salesRouter.get('/opportunities', async (req, res) => {
@@ -305,32 +617,111 @@ salesRouter.patch('/opportunities/:id/stage', async (req, res) => {
   sendData(res, updated)
 })
 
-salesRouter.get('/followups', async (req, res) => {
+salesRouter.get('/followups', requirePermission('sales.lead.read', 'sales.read'), async (req, res) => {
   const auth = req.auth!
   const followups = await withRls(auth, async (client) => {
-    return many(
+    const rows = await many<any>(
       client,
-      `select * from erp.mkt_lead_followups where org_id = $1 order by scheduled_at desc limit 100`,
+      `select f.*, l.name as lead_name, l.code as lead_code
+         from erp.mkt_lead_follow_ups f
+         left join erp.mkt_leads l on l.id = f.lead_id
+        where f.org_id = $1
+        order by f.due_at desc
+        limit 100`,
       [auth.orgId]
     )
+    return rows.map((row) => ({
+      id: row.id,
+      leadId: row.lead_id,
+      leadCode: row.lead_code ?? null,
+      leadName: row.lead_name ?? '',
+      customerId: row.lead_id,
+      dueAt: row.due_at,
+      method: row.method,
+      reason: row.reason,
+      reminder: row.reminder ?? '',
+      status: row.status,
+      notes: row.reason,
+      latestResponse: row.latest_response ?? null,
+      createdAt: row.created_at,
+    }))
   }, { readOnly: true })
   sendData(res, followups)
 })
 
-salesRouter.post('/followups', async (req, res) => {
+salesRouter.post('/followups', requirePermission('sales.lead.update', 'sales.lead.followup'), async (req, res) => {
   const auth = req.auth!
   const body = req.body || {}
+  const leadId = uuidSchema.parse(body.leadId ?? body.partyId ?? body.opportunityId)
+  const dueAt = body.dueAt ?? body.dueDate ?? null
+  if (!dueAt) throw AppError.badRequest('dueAt is required')
+  const method = body.method ?? 'Call'
+  if (!['Call', 'WhatsApp', 'Email', 'Meeting', 'Visit', 'Other'].includes(method)) {
+    throw AppError.badRequest('Invalid follow-up method')
+  }
+  const reason = String(body.reason ?? body.notes ?? body.subject ?? '').trim()
+  if (reason.length < 3) throw AppError.badRequest('A follow-up reason is required')
+
   const followup = await withRls(auth, async (client) => {
-    return one(
+    const lead = await one<{ id: string; generated_by: string | null; created_by: string | null; name: string }>(
       client,
-      `insert into erp.mkt_lead_followups (org_id, lead_id, scheduled_at, status, notes)
-       values ($1, $2, coalesce($3::timestamptz, now()), 'Scheduled', $4)
-       returning *`,
-      [auth.orgId, body.partyId || body.leadId || body.opportunityId, body.dueDate || null, body.subject || body.notes || 'Sales Follow-up']
+      'select id, generated_by, created_by, name from erp.mkt_leads where id = $1 and org_id = $2',
+      [leadId, auth.orgId]
     )
+    if (!lead) throw AppError.notFound('Lead not found')
+
+    const row = await one<any>(
+      client,
+      `insert into erp.mkt_lead_follow_ups (
+         org_id, lead_id, due_at, method, reason, reminder, status,
+         created_by, created_by_name, latest_response, new_requirements,
+         concerns, agreed_next_steps, updated_at
+       ) values (
+         erp.current_org_id(), $1, $2::timestamptz, $3, $4, $5, 'Scheduled',
+         erp.current_user_id(), $6, $7, $8, $9, $10, now()
+       ) returning *`,
+      [
+        leadId,
+        dueAt,
+        method,
+        reason,
+        body.reminder ?? null,
+        auth.name,
+        body.latestResponse ?? body.customerResponse ?? null,
+        body.newRequirements ?? null,
+        body.concerns ?? null,
+        body.agreedNextSteps ?? null,
+      ]
+    )
+
+    await logLeadActivity(
+      client,
+      leadId,
+      'Follow-up Scheduled',
+      `Follow-up scheduled for ${dueAt} — ${reason}`,
+      { id: auth.userId, name: auth.name },
+    )
+
+    const marketingUserIds = Array.from(
+      new Set([lead.generated_by, lead.created_by].filter((value): value is string => Boolean(value))),
+    )
+    for (const userId of marketingUserIds) {
+      await addLeadNotificationOnce(client, {
+        leadId,
+        event: `sales.followup.${row!.id}`,
+        title: 'Sales scheduled a follow-up',
+        message: `${lead.name} — ${reason}`,
+        userId,
+        actionUrl: `/marketing/workspace/handovers?lead=${leadId}`,
+        metadata: { leadId, followUpId: row!.id, dueAt, updatedBy: auth.userId },
+      })
+    }
+    return row
   })
   sendData(res, followup, 201)
 })
+
+// -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
 // Quotations

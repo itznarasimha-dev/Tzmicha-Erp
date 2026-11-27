@@ -1,3 +1,5 @@
+import { getAccessToken, setAccessToken } from '../lib/api/client';
+
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -13,23 +15,22 @@ export class ApiError extends Error {
 }
 
 const TOKEN_SESSION_KEY = 'apexflow_auth_token';
+const TOKEN_LEGACY_KEY = 'apex_erp_token';
 
+/** Single token reader shared by every API client. */
 export function getAuthToken(): string | null {
-  try {
-    return sessionStorage.getItem(TOKEN_SESSION_KEY) || localStorage.getItem('apex_erp_token');
-  } catch {
-    return null;
-  }
+  return getAccessToken();
 }
 
 export function setAuthToken(token: string | null): void {
+  setAccessToken(token);
   try {
     if (token) {
       sessionStorage.setItem(TOKEN_SESSION_KEY, token);
-      localStorage.setItem('apex_erp_token', token);
+      localStorage.setItem(TOKEN_LEGACY_KEY, token);
     } else {
       sessionStorage.removeItem(TOKEN_SESSION_KEY);
-      localStorage.removeItem('apex_erp_token');
+      localStorage.removeItem(TOKEN_LEGACY_KEY);
     }
   } catch {
     // Ignore storage restrictions

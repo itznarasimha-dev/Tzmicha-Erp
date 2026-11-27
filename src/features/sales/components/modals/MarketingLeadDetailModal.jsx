@@ -327,6 +327,22 @@ export default function MarketingLeadDetailModal({
                     {lead.marketingRecordRef || '—'}
                   </span>
                 </div>
+                <div>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '11px' }}>Original Marketing Lead ID</span>
+                  <span style={{ color: '#1e293b', fontWeight: 600, fontFamily: 'monospace' }}>
+                    {lead.marketingLeadId || lead.marketingRecordRef || '—'}
+                  </span>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '11px' }}>Sales Manager</span>
+                  <strong style={{ color: '#1e293b' }}>{lead.salesManagerName || 'Vikram Sethi'}</strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b', display: 'block', fontSize: '11px' }}>Handover Date / Time</span>
+                  <strong style={{ color: '#1e293b' }}>
+                    {lead.handoverAt ? new Date(lead.handoverAt).toLocaleString() : 'N/A'}
+                  </strong>
+                </div>
               </div>
             </div>
 
@@ -351,6 +367,80 @@ export default function MarketingLeadDetailModal({
                 {lead.requirement || 'No specific technical specifications entered.'}
               </p>
             </div>
+
+            {/* Offer snapshot preserved from Marketing */}
+            {(lead.offerLabel || lead.listPrice || lead.unitPrice) && (
+              <div className="mb-3.5 rounded-lg border border-cyan-200 bg-cyan-50/60 p-3 dark:border-cyan-500/30 dark:bg-cyan-500/10">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-cyan-900 dark:text-cyan-200">
+                  <Layers size={14} />
+                  Marketing Offer Snapshot
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wide text-cyan-700/70 dark:text-cyan-300/70">Offer</span>
+                    <strong className="text-slate-900 dark:text-slate-100">{lead.offerLabel || 'List price / no offer'}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wide text-cyan-700/70 dark:text-cyan-300/70">List → Offered</span>
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {lead.listPrice ? formatINR(lead.listPrice) : '—'} → {lead.unitPrice ? formatINR(lead.unitPrice) : '—'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wide text-cyan-700/70 dark:text-cyan-300/70">Discount</span>
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {lead.discountPercent ? `${lead.discountPercent}%` : '0%'}
+                      {lead.discountReason ? ` · ${lead.discountReason}` : ''}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wide text-cyan-700/70 dark:text-cyan-300/70">Quantity / Validity</span>
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {lead.quantity ?? '—'}
+                      {lead.batchNumber ? ` · Batch ${lead.batchNumber}` : ''}
+                      {lead.offerValidUntil ? ` · ${formatDate(lead.offerValidUntil)}` : ''}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Follow-up history and remarks carried over from Marketing */}
+            {(Array.isArray(lead.followUpHistory) && lead.followUpHistory.length > 0) || lead.remarks ? (
+              <div className="mb-3.5 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  <Clock size={14} />
+                  Marketing Follow-up History &amp; Handover Remarks
+                </div>
+                {lead.remarks ? (
+                  <p className="mb-2 rounded-md bg-slate-50 p-2 text-xs text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+                    <strong>Handover remarks:</strong> {lead.remarks}
+                  </p>
+                ) : null}
+                {Array.isArray(lead.followUpHistory) && lead.followUpHistory.length > 0 ? (
+                  <ul className="space-y-1.5">
+                    {lead.followUpHistory.map((entry, index) => (
+                      <li key={entry.id || index} className="rounded-md border border-slate-100 p-2 text-xs dark:border-slate-800">
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <strong className="text-slate-800 dark:text-slate-200">
+                            {entry.mode} · {entry.result}
+                          </strong>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                            {entry.employeeName} · {entry.at ? new Date(entry.at).toLocaleString() : 'N/A'}
+                          </span>
+                        </div>
+                        {entry.notes ? <p className="mt-0.5 text-slate-600 dark:text-slate-400">{entry.notes}</p> : null}
+                        {entry.nextActionAt ? (
+                          <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                            Next action: {formatDate(entry.nextActionAt)}
+                          </p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
 
             {/* Assignment & Connected Workflows */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>

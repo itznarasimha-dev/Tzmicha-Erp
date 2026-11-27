@@ -1370,14 +1370,34 @@ export interface MarketingBudgetRequest {
   requestedAmount: number;
   approvedAmount?: number;
   spentAmount: number;
-  status: 'pending' | 'approved' | 'partially_approved' | 'rejected';
+  status: 'pending' | 'approved' | 'partially_approved' | 'rejected' | 'changes_requested';
   proposedExpensesBreakdown: { item: string; amount: number }[];
   expectedOutcomes: string;
+  /** Campaign window and audience submitted with the request. */
+  campaignStartDate?: string;
+  campaignEndDate?: string;
+  campaignDuration?: string;
+  targetAudience?: string;
+  /** Catalogue products the campaign will promote. */
+  products?: string[];
+  expectedSales?: number;
+  expectedReturn?: number;
+  submittedAt?: string;
   supportingDocuments?: string[];
   reviewNotes?: string;
   reviewedByUserId?: string;
   reviewedByUserName?: string;
   reviewedAt?: string;
+  marketingPlanId?: string | null;
+  /** Department approval-request this budget request tracks (if any). */
+  approvalRequestId?: string | null;
+  /** Immutable audit trail of every finance decision and resubmission. */
+  history?: Array<{
+    at: string;
+    action: string;
+    by?: string | null;
+    note?: string;
+  }>;
   createdAt: string;
 }
 

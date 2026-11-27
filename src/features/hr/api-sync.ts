@@ -112,6 +112,7 @@ function mapEmployee(row: api.ApiEmployee): Employee {
     salary: row.salary ?? 0,
     skills: asArray<string>(row.skills),
     documents: [] as DocFile[],
+    role: row.role || '',
     bio: row.bio || '',
   }
 }

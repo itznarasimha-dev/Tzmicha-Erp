@@ -36,6 +36,9 @@ import {
   LEAD_FROM,
   LEAD_SELECT,
   logLeadActivity,
+  notifySalesManagerOfHandover,
+  resolveActiveOrgUser,
+  resolveActiveSalesUser,
 } from './shared.js'
 
 export const leadsRouter = Router()
@@ -602,8 +605,9 @@ leadsRouter.patch(
 // Sales handover
 // ---------------------------------------------------------------------------
 const assignSchema = z.object({
-  salesRepId: uuidSchema,
-  salesManagerId: optionalUuid,
+  // Accepts a user id, HR employee id, employee code or email; resolved server-side.
+  salesRepId: z.string().trim().min(1).max(160),
+  salesManagerId: z.string().trim().min(1).max(160).optional(),
   expectedFirstContact: dateTimeSchema.optional(),
   handoffNote: optionalText(2000),
   requirementSummary: optionalText(2000),
@@ -630,10 +634,23 @@ leadsRouter.post(
         throw AppError.conflict('A rejected or lost lead cannot be handed to sales')
       }
 
-      const rep = await activeOrgUser(client, input.salesRepId, 'Sales representative')
-      if (input.salesManagerId) {
-        await activeOrgUser(client, input.salesManagerId, 'Sales manager')
+      const existing = await one<{ id: string; sales_rep_id: string }>(
+        client,
+        `select id, sales_rep_id from erp.mkt_lead_assignments
+          where lead_id = $1 and is_current`,
+        [id],
+      )
+      if (existing) {
+        throw AppError.conflict('This lead has already been handed over to Sales', {
+          handoverId: existing.id,
+          salesRepId: existing.sales_rep_id,
+        })
       }
+
+      const rep = await resolveActiveSalesUser(client, input.salesRepId, 'Sales representative')
+      const manager = input.salesManagerId
+        ? await resolveActiveSalesUser(client, input.salesManagerId, 'Sales manager')
+        : null
 
       await client.query(
         `update erp.mkt_lead_assignments
@@ -645,17 +662,23 @@ leadsRouter.post(
         client,
         `insert into erp.mkt_lead_assignments (
            org_id, lead_id, sales_rep_id, sales_manager_id, assigned_by,
-           expected_first_contact, handoff_note, requirement_summary, sales_status, is_current
+           expected_first_contact, handoff_note, requirement_summary, sales_status,
+           handover_history, is_current
          ) values (
-           erp.current_org_id(), $1, $2, $3, erp.current_user_id(), $4, $5, $6, 'Assigned', true
+           erp.current_org_id(), $1, $2, $3, erp.current_user_id(), $4, $5, $6, 'Assigned',
+           jsonb_build_array(jsonb_build_object(
+             'fromDepartment', 'Marketing', 'toDepartment', 'Sales',
+             'at', now(), 'by', erp.current_user_id(), 'byName', $7
+           )), true
          ) returning id`,
         [
           id,
-          input.salesRepId,
-          input.salesManagerId ?? null,
+          rep.id,
+          manager?.id ?? null,
           input.expectedFirstContact ?? null,
           input.handoffNote ?? null,
           input.requirementSummary ?? null,
+          auth.name,
         ],
       )
       if (!row) throw AppError.badRequest('Could not create the sales assignment')
@@ -677,8 +700,14 @@ leadsRouter.post(
         { id: auth.userId, name: auth.name },
       )
       await audit(client, 'marketing.lead.assigned', 'mkt_leads', id, `Assigned to ${rep.name}`, null, {
-        salesRepId: input.salesRepId,
-        salesManagerId: input.salesManagerId ?? null,
+        salesRepId: rep.id,
+        salesManagerId: manager?.id ?? null,
+      })
+      await notifySalesManagerOfHandover(client, {
+        leadId: id,
+        leadName: lead.name,
+        actor: { id: auth.userId, name: auth.name },
+        manager,
       })
 
       const full = await one(

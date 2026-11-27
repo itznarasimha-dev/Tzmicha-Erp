@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   INITIAL_PRODUCTS,
   INITIAL_CUSTOMERS,
@@ -27,7 +27,150 @@ import {
 } from '../data/mockData';
 import { generateReference } from '../utils/formatters';
 import { downloadQuotationDocument } from '../utils/documentGenerator';
-import { fetchSalesBootstrapData } from './salesApiSync';
+import { fetchSalesBootstrapData, fetchSalesLeads, persistSalesAction } from './salesApiSync';
+import { getAuthToken } from '../../../api/client';
+import { salesApi } from '../../../api/sales';
+import { addSharedNotification } from '../../shared/marketingFinanceBridge';
+import { recordSalesLeadUpdate, progressForSalesStatus } from '../../shared/marketingSalesBridge';
+import { HR_UPDATED_EVENT, subscribeToMarketingLeadHandover } from '@/lib/appEvents';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Persist a Sales-side change only when the lead has a real backend row. */
+function syncLeadChange(lead, apiCall, contextLabel) {
+  if (!lead?.backendId || !UUID_RE.test(String(lead.backendId))) return;
+  persistSalesAction(apiCall, contextLabel).catch(() => {});
+}
+
+/** Translate the Sales UI vocabulary into the canonical assignment status. */
+function salesStatusToBackend(status) {
+  switch (status) {
+    case 'Assigned':
+      return 'Assigned';
+    case 'Accepted':
+      return 'Meeting Scheduled';
+    case 'Converted':
+      return 'Won';
+    case 'Rejected':
+      return 'Lost';
+    case 'Under Review':
+    default:
+      return 'Contacted';
+  }
+}
+
+/** Canonical Marketing Manager account in the ERP store. */
+const MARKETING_MANAGER_USER_ID = 'usr-mkt-mgr';
+
+const HR_STORAGE_KEY = 'titan-hr-db-v1';
+
+const HR_MANAGER_RE = /\b(manager|director|head|chief|vp|vice president)\b/i;
+const HR_COORDINATOR_RE = /\b(coordinator|lead|team lead|supervisor)\b/i;
+const HR_JUNIOR_RE = /\b(junior|trainee|intern|associate|executive)\b/i;
+
+/**
+ * HR owns employee records. Merge HR-active Sales employees into the sales
+ * roster so HR-created hires appear across the sales dashboards, attendance
+ * and assignment selectors. HR-authoritative fields (name, contact, role)
+ * are refreshed on every sync; sales-owned fields (region scope) default
+ * conservatively. Never duplicates an employee already in the roster by id.
+ */
+function readHrSalesRoster() {
+  try {
+    const raw = localStorage.getItem(HR_STORAGE_KEY);
+    if (!raw) return [];
+    const employees = JSON.parse(raw)?.employees;
+    if (!Array.isArray(employees)) return [];
+    return employees
+      .filter(
+        (employee) =>
+          typeof employee?.department === 'string' &&
+          /sales/i.test(employee.department) &&
+          employee.status !== 'Terminated' &&
+          employee.status !== 'Notice Period',
+      )
+      .map((employee) => {
+        const designation = (employee.designation ?? '').trim() || 'Sales Executive';
+        const role = HR_MANAGER_RE.test(designation)
+          ? 'sales_manager'
+          : HR_COORDINATOR_RE.test(designation)
+            ? 'sales_coordinator'
+            : HR_JUNIOR_RE.test(designation) && /\b(junior|trainee|intern)\b/i.test(designation)
+              ? 'junior_sales'
+              : 'sales_rep';
+        const level = role === 'sales_manager' ? 1 : role === 'sales_coordinator' ? 2 : role === 'sales_rep' ? 3 : 4;
+        const levelName =
+          role === 'sales_manager' ? 'Sales Manager' : role === 'sales_coordinator' ? 'Sales Coordinator' : role === 'sales_rep' ? 'Sales Representative' : 'Junior Sales Executive';
+        return {
+          employeeId: employee.id,
+          fullName: `${employee.firstName ?? ''} ${employee.lastName ?? ''}`.trim() || employee.email || employee.id,
+          jobTitle: designation,
+          department: employee.department,
+          role,
+          level,
+          levelName,
+          email: (employee.email ?? '').toLowerCase(),
+          phone: employee.phone ?? '',
+          city: employee.location ?? 'Unassigned',
+          regionId: 'REG-HYD',
+          assignedRegions: ['REG-HYD'],
+          status: employee.status === 'Probation' ? 'probation' : 'active',
+          source: 'hr',
+        };
+      });
+  } catch {
+    return [];
+  }
+}
+
+function mergeHrIntoRoster(roster) {
+  const hrEmployees = readHrSalesRoster();
+  if (!hrEmployees.length) return { roster, changed: false };
+  const hrIds = new Set(hrEmployees.map((e) => e.employeeId));
+  const base = roster.filter((member) => member.source === 'hr' || !hrIds.has(member.employeeId));
+  const next = [...base.filter((member) => member.source !== 'hr'), ...hrEmployees];
+  return { roster: next, changed: true };
+}
+
+/**
+ * Write an update through to the shared Marketing ↔ Sales bridge and notify
+ * the Marketing Manager. No-op for leads that did not originate from
+ * Marketing (they carry no marketingRecordRef).
+ */
+function pushSalesLeadUpdateToMarketing(lead, { status, note, by, byRole } = {}) {
+  const marketingRecordRef = lead?.marketingRecordRef;
+  if (!marketingRecordRef) return;
+  try {
+    recordSalesLeadUpdate({
+      marketingRecordRef,
+      salesLeadId: lead.leadId ?? lead.id ?? null,
+      status,
+      progress: progressForSalesStatus(status),
+      assignedEmployeeId: lead.assignedEmployeeId ?? null,
+      assignedEmployeeName: lead.assignedEmployeeName ?? null,
+      note,
+      by,
+      byRole,
+    });
+    addSharedNotification({
+      userId: MARKETING_MANAGER_USER_ID,
+      title:
+        status === 'Rejected'
+          ? 'Sales rejected a marketing lead'
+          : status === 'Converted'
+            ? 'Marketing lead converted to a pipeline opportunity'
+            : `Sales updated a marketing lead to ${status}`,
+      message: `${lead.companyName || lead.customerName} (${lead.leadId ?? lead.id}) — ${
+        note || status
+      }`,
+      type: status === 'Rejected' ? 'alert' : status === 'Converted' ? 'success' : 'info',
+      actionUrl: '/marketing/workspace/handovers',
+      sourceModule: 'Sales',
+    });
+  } catch (error) {
+    console.warn('[Sales] Could not write the lead update back to Marketing:', error);
+  }
+}
 
 const SalesContext = createContext(null);
 
@@ -414,7 +557,7 @@ export function SalesProvider({ children }) {
   });
 
   const [teamRoster, setTeamRoster] = useState(() => {
-    return TEAM_ROSTER;
+    return mergeHrIntoRoster(TEAM_ROSTER).roster;
   });
 
   const [workUpdates, setWorkUpdates] = useState(() => {
@@ -524,6 +667,31 @@ export function SalesProvider({ children }) {
   const [isLoadingLive, setIsLoadingLive] = useState(false);
   const [liveSyncError, setLiveSyncError] = useState(null);
 
+  // Guards against an older API snapshot overwriting a newer local handover.
+  const leadFetchVersionRef = useRef(0);
+
+  /**
+   * Refresh the Sales inbound list from the canonical API. An empty API result
+   * is authoritative in live mode: it clears stale demo/local rows instead of
+   * leaving them visible as if they were persisted handovers.
+   */
+  const refreshSalesLeads = useCallback(async () => {
+    if (!getAuthToken()) return null;
+    const version = ++leadFetchVersionRef.current;
+    try {
+      const leads = await fetchSalesLeads();
+      if (version !== leadFetchVersionRef.current) return leads;
+      setMarketingLeads(Array.isArray(leads) ? leads : []);
+      setLiveSyncError(null);
+      return leads;
+    } catch (err) {
+      if (version === leadFetchVersionRef.current) {
+        setLiveSyncError(err instanceof Error ? err.message : 'Marketing lead refresh failed.');
+      }
+      return null;
+    }
+  }, []);
+
   // Read-only legacy localStorage preservation (retains all offline user records without deletion)
   const [legacyLocalStorageData] = useState(() => {
     try {
@@ -563,7 +731,6 @@ export function SalesProvider({ children }) {
         if (Array.isArray(data.invoices) && data.invoices.length > 0) setInvoices(data.invoices);
         if (Array.isArray(data.payments) && data.payments.length > 0) setPayments(data.payments);
         if (Array.isArray(data.followups) && data.followups.length > 0) setFollowups(data.followups);
-        if (Array.isArray(data.leads) && data.leads.length > 0) setMarketingLeads(data.leads);
         if (Array.isArray(data.opportunities) && data.opportunities.length > 0) setOpportunities(data.opportunities);
 
         setLiveSyncError(null);
@@ -580,6 +747,40 @@ export function SalesProvider({ children }) {
       active = false;
     };
   }, []);
+
+  // Load inbound leads independently from the rest of the bootstrap payload.
+  useEffect(() => {
+    void refreshSalesLeads();
+  }, [refreshSalesLeads]);
+
+  // Demo-only cross-tab bridge: a Marketing tab can queue a handover into the
+  // shared Sales storage key. Pick it up instead of overwriting it on the next
+  // Sales state write. Live mode always reads the canonical API list above.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const leadsKey = `${STORAGE_KEY}_marketing_leads`;
+    const handleStorage = (event) => {
+      if (getAuthToken() || event.key !== leadsKey) return;
+      try {
+        const parsed = event.newValue ? JSON.parse(event.newValue) : [];
+        if (Array.isArray(parsed)) {
+          leadFetchVersionRef.current += 1;
+          setMarketingLeads(parsed);
+        }
+      } catch {
+        // Ignore malformed cross-tab bridge payloads.
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  // A confirmed Marketing handover must appear in an already-mounted Sales view.
+  useEffect(() => {
+    return subscribeToMarketingLeadHandover(() => {
+      void refreshSalesLeads();
+    });
+  }, [refreshSalesLeads]);
 
   // Navigation state (Sync with URL hash and browser history for Back/Forward navigation)
   const getInitialPage = () => {
@@ -860,8 +1061,23 @@ export function SalesProvider({ children }) {
     setMarketingLeads(INITIAL_MARKETING_LEADS);
     setUserProfile(DEFAULT_PROFILE);
     setIsAuthenticated(true);
+    // Only this module's storage bucket may be reset — never blanket-clear
+    // localStorage, which erases Marketing, HR, Finance and ERP-store data.
     try {
-      localStorage.clear();
+      const doomed = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(STORAGE_KEY)) doomed.push(key);
+      }
+      doomed.forEach((key) => localStorage.removeItem(key));
+      if (PREV_STORAGE_KEY) {
+        const legacy = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith(PREV_STORAGE_KEY)) legacy.push(key);
+        }
+        legacy.forEach((key) => localStorage.removeItem(key));
+      }
     } catch {
       // ignore
     }
@@ -1278,6 +1494,23 @@ export function SalesProvider({ children }) {
     };
 
     setMarketingLeads((prev) => prev.map((l) => (l.leadId === leadId ? updatedLead : l)));
+    pushSalesLeadUpdateToMarketing(updatedLead, {
+      status: nextStatus,
+      note: isNewCustomer
+        ? `Sales accepted the lead and created customer ${targetCustomerId}.`
+        : `Sales accepted the lead and linked customer ${targetCustomerId}.`,
+      by: userProfile.fullName,
+      byRole: userProfile.jobTitle || userRole,
+    });
+    syncLeadChange(
+      lead,
+      () =>
+        salesApi.decideLead(lead.backendId, {
+          action: 'accept',
+          reason: options.notes || `Accepted into Sales${targetCustomerId ? ` as ${targetCustomerId}` : ''}`,
+        }),
+      'Sales lead acceptance',
+    );
 
     // Record audit log
     const auditEntry = {
@@ -1344,6 +1577,17 @@ export function SalesProvider({ children }) {
     };
 
     setMarketingLeads((prev) => prev.map((l) => (l.leadId === leadId ? updatedLead : l)));
+    pushSalesLeadUpdateToMarketing(updatedLead, {
+      status: 'Rejected',
+      note: `Lead rejected by Sales. Reason: ${rejectionReason.trim()}`,
+      by: userProfile.fullName,
+      byRole: userProfile.jobTitle || userRole,
+    });
+    syncLeadChange(
+      lead,
+      () => salesApi.decideLead(lead.backendId, { action: 'reject', reason: rejectionReason.trim() }),
+      'Sales lead rejection',
+    );
 
     const auditEntry = {
       id: `AUD-LEAD-REJ-${Date.now()}`,
@@ -1404,6 +1648,23 @@ export function SalesProvider({ children }) {
     };
 
     setMarketingLeads((prev) => prev.map((l) => (l.leadId === leadId ? updatedLead : l)));
+    pushSalesLeadUpdateToMarketing(updatedLead, {
+      status: 'Assigned',
+      note: `Assigned to ${employeeName} (${employeeRole || 'Sales Rep'})${instructions ? `. Instructions: ${instructions}` : ''}`,
+      by: userProfile.fullName,
+      byRole: userProfile.jobTitle || (userRole === 'sales_manager' ? 'Sales Manager' : 'Sales Coordinator'),
+    });
+    if (UUID_RE.test(String(employeeId))) {
+      syncLeadChange(
+        lead,
+        () =>
+          salesApi.assignLead(lead.backendId, {
+            salesRepId: employeeId,
+            handoffNote: instructions || undefined,
+          }),
+        'Sales lead assignment',
+      );
+    }
 
     const auditEntry = {
       id: `AUD-LEAD-ASGN-${Date.now()}`,
@@ -1495,6 +1756,21 @@ export function SalesProvider({ children }) {
     };
 
     setMarketingLeads((prev) => prev.map((l) => (l.leadId === leadId ? updatedLead : l)));
+    pushSalesLeadUpdateToMarketing(updatedLead, {
+      status: 'Converted',
+      note: `Converted by Sales to pipeline opportunity ${opp.id || opp.opportunityNo}.`,
+      by: userProfile.fullName,
+      byRole: userProfile.jobTitle || userRole,
+    });
+    syncLeadChange(
+      lead,
+      () =>
+        salesApi.updateLeadStatus(lead.backendId, {
+          status: 'Won',
+          notes: `Converted to pipeline opportunity ${opp.id || opp.opportunityNo}.`,
+        }),
+      'Sales lead conversion',
+    );
 
     const auditEntry = {
       id: `AUD-LEAD-CONV-${Date.now()}`,
@@ -1536,22 +1812,8 @@ export function SalesProvider({ children }) {
       }
     }
 
-    // Check duplicate by active mobile + company
-    const cleanMobile = leadData.mobile.replace(/[\s\-\+]/g, '').slice(-10);
-    const cleanCompany = leadData.companyName.trim().toLowerCase();
-    const activeDuplicate = marketingLeads.find((l) => {
-      if (l.status === 'Rejected') return false;
-      const lMobile = (l.mobile || '').replace(/[\s\-\+]/g, '').slice(-10);
-      const lCompany = (l.companyName || '').trim().toLowerCase();
-      return lMobile === cleanMobile && lCompany === cleanCompany;
-    });
-
-    if (activeDuplicate) {
-      throw new Error(
-        `Duplicate transfer rejected: An active lead for "${leadData.companyName}" (${leadData.mobile}) already exists in Sales as ${activeDuplicate.leadId} (${activeDuplicate.status})`
-      );
-    }
-
+    // Duplicate protection is scoped to the same Marketing record; a different
+    // lead that happens to share a phone/company is still a separate handover.
     // Generate Lead ID ML-2026-XXX
     let maxNum = 0;
     marketingLeads.forEach((l) => {
@@ -1563,23 +1825,52 @@ export function SalesProvider({ children }) {
     });
     const leadId = `ML-2026-${String(maxNum + 1).padStart(3, '0')}`;
 
+    const now = new Date().toISOString();
+    // Preserve the complete marketing handover payload (original lead id,
+    // offer snapshot, follow-up history, remarks and manager) instead of
+    // rebuilding a reduced Sales record.
     const newLead = {
+      ...leadData,
       leadId,
       marketingRecordRef: leadData.marketingRecordRef || `MKT-2026-${Date.now().toString().slice(-4)}`,
+      marketingLeadId: leadData.marketingLeadId || leadData.marketingRecordRef || null,
       customerName: leadData.customerName.trim(),
       companyName: leadData.companyName.trim(),
       mobile: leadData.mobile.trim(),
+      whatsapp: (leadData.whatsapp || leadData.mobile || '').trim(),
       email: (leadData.email || '').trim(),
       location: leadData.location || leadData.city || 'Hyderabad',
       city: leadData.city || leadData.location || 'Hyderabad',
       state: leadData.state || 'Telangana',
+      address: leadData.address || '',
       interestedProduct: leadData.interestedProduct || '',
       requirement: leadData.requirement || '',
       estimatedValue: Number(leadData.estimatedValue || 0),
+      customerBudget: Number(leadData.customerBudget || 0),
+      productId: leadData.productId || null,
+      productSku: leadData.productSku || null,
+      offerId: leadData.offerId || null,
+      offerLabel: leadData.offerLabel || null,
+      offerSource: leadData.offerSource || null,
+      listPrice: leadData.listPrice ?? null,
+      unitPrice: leadData.unitPrice ?? null,
+      discountPercent: leadData.discountPercent ?? null,
+      discountReason: leadData.discountReason || '',
+      offerValidUntil: leadData.offerValidUntil || null,
+      quantity: leadData.quantity ?? null,
+      batchId: leadData.batchId || null,
+      batchNumber: leadData.batchNumber || null,
+      offer: leadData.offer || null,
+      followUpHistory: Array.isArray(leadData.followUpHistory) ? leadData.followUpHistory : [],
+      marketingReviews: Array.isArray(leadData.marketingReviews) ? leadData.marketingReviews : [],
+      remarks: leadData.remarks || leadData.notes || '',
+      salesManagerId: leadData.salesManagerId || null,
+      salesManagerName: leadData.salesManagerName || null,
+      handoverAt: leadData.handoverAt || leadData.forwardedAt || now,
       sentBy: leadData.sentBy.trim(),
       sentByRole: leadData.sentByRole || 'Lead Generation Specialist',
-      dateReceived: leadData.dateReceived || new Date().toISOString().split('T')[0],
-      forwardedAt: leadData.forwardedAt || new Date().toISOString(),
+      dateReceived: leadData.dateReceived || now.split('T')[0],
+      forwardedAt: leadData.forwardedAt || now,
       status: 'New',
       assignedEmployeeId: null,
       assignedEmployeeName: null,
@@ -1592,12 +1883,17 @@ export function SalesProvider({ children }) {
           status: 'New',
           changedBy: leadData.sentBy.trim(),
           role: leadData.sentByRole || 'Marketing Specialist',
-          changedAt: new Date().toISOString(),
-          notes: `Transferred from Marketing: ${leadData.campaignName || 'Direct Campaign Transfer'}`,
+          changedAt: now,
+          notes: `Transferred from Marketing: ${leadData.campaignName || 'Direct Campaign Transfer'}${
+            leadData.offerLabel ? ` · Offer: ${leadData.offerLabel}` : ''
+          }`,
         },
       ],
     };
 
+    // Invalidate any in-flight API snapshot before adding the local record so a
+    // slower bootstrap response cannot erase this freshly received handover.
+    leadFetchVersionRef.current += 1;
     setMarketingLeads((prev) => [newLead, ...prev]);
 
     addNotification({
@@ -1605,6 +1901,16 @@ export function SalesProvider({ children }) {
       title: 'New Marketing Lead Received',
       message: `${newLead.companyName} (${newLead.customerName}) forwarded by ${newLead.sentBy}`,
       page: 'marketing-leads',
+    });
+
+    // Common-header notification for the Sales Manager (green dot + count).
+    addSharedNotification({
+      userId: 'usr-sales-mgr',
+      title: 'New Marketing Lead Received',
+      message: `${newLead.companyName} (${newLead.customerName}) forwarded by ${newLead.sentBy} · ${newLead.leadId}`,
+      type: 'info',
+      actionUrl: `/sales/marketing-leads?lead=${encodeURIComponent(newLead.leadId)}`,
+      sourceModule: 'Marketing',
     });
 
     const auditEntry = {
@@ -1647,6 +1953,25 @@ export function SalesProvider({ children }) {
     };
 
     setMarketingLeads((prev) => prev.map((l) => (l.leadId === leadId ? updated : l)));
+    if (updates.status) {
+      pushSalesLeadUpdateToMarketing(updated, {
+        status: updates.status,
+        note: updates.statusNotes || `Status updated to ${updates.status} by Sales.`,
+        by: userProfile.fullName,
+        byRole: userProfile.jobTitle || userRole,
+      });
+      syncLeadChange(
+        lead,
+        () =>
+          salesApi.updateLeadStatus(lead.backendId, {
+            status: salesStatusToBackend(updates.status),
+            notes: updates.statusNotes || undefined,
+            nextAction: updates.nextAction || undefined,
+            nextFollowUp: updates.nextFollowUp || undefined,
+          }),
+        'Sales lead status update',
+      );
+    }
     return updated;
   };
 
@@ -4479,6 +4804,24 @@ export function SalesProvider({ children }) {
     checkFollowupReminders();
   }, [followups]);
 
+  // Keep the sales roster in sync with HR's Sales employees (HR is the
+  // source of truth for people). Reacts to HR writes and full reloads.
+  useEffect(() => {
+    const syncHr = () => {
+      setTeamRoster((current) => mergeHrIntoRoster(current).roster);
+    };
+    syncHr();
+    const handleStorage = (event) => {
+      if (event.key === HR_STORAGE_KEY) syncHr();
+    };
+    window.addEventListener(HR_UPDATED_EVENT, syncHr);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener(HR_UPDATED_EVENT, syncHr);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
+
   // -------------------------------------------------------------
   // ATTENDANCE & SHIFT OPERATIONS
   // -------------------------------------------------------------
@@ -5046,6 +5389,7 @@ export function SalesProvider({ children }) {
         // Marketing Leads State & Actions
         marketingLeads,
         scopedMarketingLeads,
+        refreshSalesLeads,
         findMatchingCustomers,
         acceptMarketingLead,
         rejectMarketingLead,

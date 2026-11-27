@@ -64,6 +64,7 @@ export function mapEmployee(row: Row, options: { includeSalary: boolean }) {
     // Confidential: omitted unless the caller may read salaries.
     salary: options.includeSalary ? num(row.current_ctc) : null,
     skills: Array.isArray(row.skills) ? row.skills : [],
+    role: row.role_code ?? null,
     bio: row.bio ?? '',
     terminatedAt: row.terminated_at ? iso(row.terminated_at) : null,
     documents: [],

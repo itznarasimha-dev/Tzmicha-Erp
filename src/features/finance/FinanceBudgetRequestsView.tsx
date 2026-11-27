@@ -1,5 +1,8 @@
 import React, { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useErpStore } from '../../store/useErpStore';
+import { useMarketingFinanceRequests } from '../shared/useMarketingFinanceRequests';
+import { decideCampaignBudgetRequest } from '../shared/marketingFinanceBridge';
 import { Card, CardHeader, CardTitle, CardDescription } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -40,11 +43,12 @@ interface DepartmentBudgetOverview {
 }
 
 export const FinanceBudgetRequestsView: React.FC = () => {
+  const budgetRequests = useMarketingFinanceRequests();
   const {
-    budgetRequests,
     approveBudgetRequest,
     rejectBudgetRequest,
     partiallyApproveBudgetRequest,
+    requestBudgetChanges,
     currentUser,
     currentRole,
   } = useErpStore();
@@ -53,7 +57,17 @@ export const FinanceBudgetRequestsView: React.FC = () => {
     (currentRole === 'admin' || currentRole === 'finance') &&
     currentUser?.financeSubRole !== 'accountant';
 
-  const [activeTab, setActiveTab] = useState<'department_budgets' | 'campaign_requests'>('department_budgets');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'department_budgets' | 'campaign_requests'>(() =>
+    searchParams.get('tab') === 'campaign_requests' ? 'campaign_requests' : 'department_budgets',
+  );
+  const switchTab = (tab: 'department_budgets' | 'campaign_requests') => {
+    setActiveTab(tab);
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'campaign_requests') next.set('tab', 'campaign_requests');
+    else next.delete('tab');
+    setSearchParams(next, { replace: true });
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedRequest, setSelectedRequest] = useState<MarketingBudgetRequest | null>(null);
@@ -67,58 +81,40 @@ export const FinanceBudgetRequestsView: React.FC = () => {
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
 
+  // Request Changes modal
+  const [changesModalOpen, setChangesModalOpen] = useState(false);
+  const [changesRequest, setChangesRequest] = useState('');
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Multi-Department Budget Matrix (Allocated, Committed, Spent, Remaining)
+  // Multi-Department Budget Matrix derived from real budget request records.
+  // Allocated = sum of approved campaign allocations; Committed = pending
+  // campaign requests; Spent = actual spend; Remaining = allocated − spent.
   const departmentBudgets: DepartmentBudgetOverview[] = useMemo(() => {
-    return [
-      {
-        department: 'Marketing & Field Expansion',
-        category: 'Expos, Roadshows & Digital Leads',
-        allocated: 650000,
-        committed: 160000,
-        spent: 382000,
-        remaining: 108000,
-        utilizationPercent: Math.round(((382000 + 160000) / 650000) * 100),
-      },
-      {
-        department: 'Sales & Dealer Relations',
-        category: 'Field Allowances & Trade Incentives',
-        allocated: 900000,
-        committed: 120000,
-        spent: 690000,
-        remaining: 90000,
-        utilizationPercent: Math.round(((690000 + 120000) / 900000) * 100),
-      },
-      {
-        department: 'Supply Chain & Warehouses',
-        category: 'Logistics Freight & Barrels Packaging',
-        allocated: 1200000,
-        committed: 250000,
-        spent: 980000,
-        remaining: -30000, // Over budget demonstration
-        utilizationPercent: Math.round(((980000 + 250000) / 1200000) * 100),
-      },
-      {
-        department: 'Information Technology',
-        category: 'ERP Cloud Hosting & Software Licenses',
-        allocated: 350000,
-        committed: 45000,
-        spent: 210000,
-        remaining: 95000,
-        utilizationPercent: Math.round(((210000 + 45000) / 350000) * 100),
-      },
-      {
-        department: 'Human Resources & Talent',
-        category: 'Recruitment & Safety Certifications',
-        allocated: 250000,
-        committed: 20000,
-        spent: 140000,
-        remaining: 90000,
-        utilizationPercent: Math.round(((140000 + 20000) / 250000) * 100),
-      },
-    ];
-  }, []);
+    const byDepartment = new Map<string, { allocated: number; committed: number; spent: number }>();
+    (budgetRequests ?? []).forEach((request) => {
+      const name = request.department?.trim() || 'Unassigned Department';
+      const entry = byDepartment.get(name) ?? { allocated: 0, committed: 0, spent: 0 };
+      entry.spent += Number(request.spentAmount) || 0;
+      if (request.status === 'approved' || request.status === 'partially_approved') {
+        entry.allocated += Number(request.approvedAmount ?? request.requestedAmount) || 0;
+      } else if (request.status === 'pending') {
+        entry.committed += Number(request.requestedAmount) || 0;
+      }
+      byDepartment.set(name, entry);
+    });
+    return Array.from(byDepartment.entries())
+      .map(([department, values]) => ({
+        department,
+        category: values.allocated || values.committed ? `${(budgetRequests ?? []).filter((r) => r.department === department).length} campaign request(s)` : 'No approved allocations yet',
+        allocated: values.allocated,
+        committed: values.committed,
+        spent: values.spent,
+        remaining: values.allocated - values.spent,
+        utilizationPercent: values.allocated ? Math.round(((values.spent + values.committed) / values.allocated) * 100) : 0,
+      }))
+      .sort((a, b) => b.allocated - a.allocated)
+  }, [budgetRequests]);
 
   // Filtered Requests
   const filteredRequests = useMemo(() => {
@@ -160,13 +156,20 @@ export const FinanceBudgetRequestsView: React.FC = () => {
     const amt = Number(approvedAmount);
     if (isNaN(amt) || amt <= 0) return;
 
-    if (amt < selectedRequest.requestedAmount) {
+    const isShared = String(selectedRequest.id ?? '').startsWith('MBR-BRIDGE-');
+    if (isShared) {
+      decideCampaignBudgetRequest(selectedRequest.id, amt < selectedRequest.requestedAmount ? 'partially_approve' : 'approve', {
+        approvedAmount: amt,
+        notes: approvalNotes,
+        reviewerUserId: currentUser?.id,
+        reviewerUserName: currentUser?.name,
+      });
+    } else if (amt < selectedRequest.requestedAmount) {
       partiallyApproveBudgetRequest(selectedRequest.id, amt, approvalNotes);
-      setToastMessage(`Partially approved budget of ${formatINR(amt)} for "${selectedRequest.campaignName}".`);
     } else {
       approveBudgetRequest(selectedRequest.id, amt, approvalNotes);
-      setToastMessage(`Fully approved budget of ${formatINR(amt)} for "${selectedRequest.campaignName}".`);
     }
+    setToastMessage(`${amt < selectedRequest.requestedAmount ? 'Partially authorized' : 'Authorized'} budget of ${formatINR(amt)} for "${selectedRequest.campaignName}".`);
     setTimeout(() => setToastMessage(null), 4000);
     setApproveModalOpen(false);
   };
@@ -177,10 +180,43 @@ export const FinanceBudgetRequestsView: React.FC = () => {
     setRejectModalOpen(true);
   };
 
+  const handleOpenChanges = (b: MarketingBudgetRequest) => {
+    setSelectedRequest(b);
+    setChangesRequest('');
+    setChangesModalOpen(true);
+  };
+
+  const handleConfirmChanges = () => {
+    if (!selectedRequest || !changesRequest.trim()) return;
+
+    const isShared = String(selectedRequest.id ?? '').startsWith('MBR-BRIDGE-');
+    if (isShared) {
+      decideCampaignBudgetRequest(selectedRequest.id, 'changes_requested', {
+        notes: changesRequest.trim(),
+        reviewerUserId: currentUser?.id,
+        reviewerUserName: currentUser?.name,
+      });
+    } else {
+      requestBudgetChanges(selectedRequest.id, changesRequest.trim());
+    }
+    setToastMessage(`Changes requested for "${selectedRequest.campaignName}". Marketing has been notified.`);
+    setTimeout(() => setToastMessage(null), 4000);
+    setChangesModalOpen(false);
+  };
+
   const handleConfirmReject = () => {
     if (!selectedRequest || !rejectReason.trim()) return;
 
-    rejectBudgetRequest(selectedRequest.id, rejectReason);
+    const isShared = String(selectedRequest.id ?? '').startsWith('MBR-BRIDGE-');
+    if (isShared) {
+      decideCampaignBudgetRequest(selectedRequest.id, 'reject', {
+        notes: rejectReason.trim(),
+        reviewerUserId: currentUser?.id,
+        reviewerUserName: currentUser?.name,
+      });
+    } else {
+      rejectBudgetRequest(selectedRequest.id, rejectReason);
+    }
     setToastMessage(`Campaign proposal "${selectedRequest.campaignName}" rejected.`);
     setTimeout(() => setToastMessage(null), 4000);
     setRejectModalOpen(false);
@@ -199,7 +235,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
       )}
 
       {/* ─── HEADER & TAB SWITCHER ─── */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-3xl backdrop-blur-xl bg-white/70 border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-3xl backdrop-blur-xl bg-white/70 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -217,7 +253,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
         <div className="flex items-center p-1 bg-slate-100/80 rounded-2xl border border-slate-200 text-xs shrink-0">
           <button
             type="button"
-            onClick={() => setActiveTab('department_budgets')}
+            onClick={() => switchTab('department_budgets')}
             className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
               activeTab === 'department_budgets' ? 'bg-white text-indigo-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
@@ -226,7 +262,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('campaign_requests')}
+            onClick={() => switchTab('campaign_requests')}
             className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
               activeTab === 'campaign_requests' ? 'bg-white text-indigo-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
@@ -273,7 +309,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
 
       {/* ─── DEPARTMENT BUDGETS MATRIX TAB ─── */}
       {activeTab === 'department_budgets' && (
-        <Card className="backdrop-blur-md bg-white/90 border border-slate-200/80 shadow-xs space-y-4 p-4">
+        <Card className="backdrop-blur-md bg-white/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 p-4">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">Active Department Spending &amp; Threshold Tracking</h3>
@@ -288,6 +324,11 @@ export const FinanceBudgetRequestsView: React.FC = () => {
             </div>
           </div>
 
+          {!budgetRequests.length ? (
+            <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+              No allocation ledger: no Marketing campaign budget requests have been recorded yet.
+            </div>
+          ) : null}
           <div className="divide-y divide-slate-100">
             {departmentBudgets.map((db) => {
               const pct = db.utilizationPercent;
@@ -381,29 +422,30 @@ export const FinanceBudgetRequestsView: React.FC = () => {
               <option value="approved">Fully Approved</option>
               <option value="partially_approved">Partially Approved</option>
               <option value="rejected">Rejected</option>
+              <option value="changes_requested">Changes Requested</option>
             </select>
           </div>
 
-          <Card className="backdrop-blur-md bg-white/90 border border-slate-200/80 shadow-xs">
+          <Card className="backdrop-blur-md bg-white/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-200">
                 <thead>
-                  <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase text-[10px] bg-slate-50/70">
-                    <th className="py-3 px-4">Campaign Name</th>
-                    <th className="py-3 px-4">Requesting User &amp; Dept</th>
-                    <th className="py-3 px-4 text-right">Requested</th>
-                    <th className="py-3 px-4 text-right">Approved</th>
-                    <th className="py-3 px-4 text-right">Spent to Date</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                  <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase text-[10px] bg-slate-50/70 dark:text-slate-300 dark:bg-slate-800/50 dark:border-slate-800">
+                    <th className="py-3 px-4 text-slate-600 dark:text-slate-300">Campaign Name</th>
+                    <th className="py-3 px-4 text-slate-600 dark:text-slate-300">Requesting User &amp; Dept</th>
+                    <th className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">Requested</th>
+                    <th className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">Approved</th>
+                    <th className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">Spent to Date</th>
+                    <th className="py-3 px-4 text-center text-slate-600 dark:text-slate-300">Status</th>
+                    <th className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
                   {filteredRequests.map((b) => (
                     <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
                         {b.campaignName}
-                        <span className="text-[10px] text-slate-400 font-normal block font-sans truncate max-w-xs">
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal block font-sans truncate max-w-xs">
                           {b.objective}
                         </span>
                       </td>
@@ -430,6 +472,8 @@ export const FinanceBudgetRequestsView: React.FC = () => {
                               ? 'primary'
                               : b.status === 'rejected'
                               ? 'danger'
+                              : b.status === 'changes_requested'
+                              ? 'warning'
                               : 'warning'
                           }
                         >
@@ -456,6 +500,14 @@ export const FinanceBudgetRequestsView: React.FC = () => {
                                 className="h-7 text-xs px-2 bg-emerald-600 hover:bg-emerald-700 text-white"
                               >
                                 Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenChanges(b)}
+                                className="h-7 text-xs px-2 text-amber-800 border-amber-300"
+                              >
+                                Changes
                               </Button>
                               <Button
                                 size="sm"
@@ -576,6 +628,48 @@ export const FinanceBudgetRequestsView: React.FC = () => {
         </Modal>
       )}
 
+      {/* ─── REQUEST CHANGES MODAL ─── */}
+      {changesModalOpen && selectedRequest && (
+        <Modal
+          isOpen={changesModalOpen}
+          onClose={() => setChangesModalOpen(false)}
+          title={`Request Changes: ${selectedRequest.campaignName}`}
+          maxWidth="md"
+        >
+          <div className="space-y-4 text-xs text-slate-800">
+            <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200 text-[11px] text-amber-900">
+              The request stays open for the Marketing Manager, who can update the campaign
+              and resubmit. The original request ID ({selectedRequest.id}) and full review
+              history are preserved.
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700 block">What must change?</label>
+              <textarea
+                value={changesRequest}
+                onChange={(e) => setChangesRequest(e.target.value)}
+                rows={3}
+                className="w-full text-xs p-2 rounded-xl border border-slate-200 focus:outline-none"
+                placeholder="e.g. Break down the ₹1.2 L social spend, or attach the media plan before approval..."
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <Button variant="outline" size="sm" onClick={() => setChangesModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleConfirmChanges}
+                className="bg-amber-600 hover:bg-amber-700 text-white"
+              >
+                Send Changes Request
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {/* ─── VIEW DETAIL MODAL ─── */}
       {selectedRequest && !approveModalOpen && !rejectModalOpen && (
         <Modal
@@ -588,11 +682,27 @@ export const FinanceBudgetRequestsView: React.FC = () => {
             <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-slate-900 text-sm">{selectedRequest.campaignName}</span>
-                <Badge variant={selectedRequest.status === 'approved' ? 'success' : 'warning'} size="sm">
-                  {selectedRequest.status.toUpperCase()}
+                <Badge
+                  variant={
+                    selectedRequest.status === 'approved'
+                      ? 'success'
+                      : selectedRequest.status === 'rejected'
+                      ? 'danger'
+                      : selectedRequest.status === 'changes_requested'
+                      ? 'warning'
+                      : 'warning'
+                  }
+                  size="sm"
+                >
+                  {selectedRequest.status.replace(/_/g, ' ').toUpperCase()}
                 </Badge>
               </div>
-              <p className="text-[11px] text-slate-500">Department: {selectedRequest.department}</p>
+              <p className="text-[11px] text-slate-500">Department: {selectedRequest.department} · Requested by {selectedRequest.requestingUserName}</p>
+              <p className="text-[11px] text-slate-500">
+                Request ID: <span className="font-mono font-bold">{selectedRequest.id}</span>
+                {selectedRequest.createdAt ? ` · Submitted ${new Date(selectedRequest.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
+                {selectedRequest.marketingPlanId ? ` · Plan ${selectedRequest.marketingPlanId}` : ''}
+              </p>
             </div>
 
             <div className="space-y-1.5 p-3 bg-slate-50 rounded-2xl border border-slate-200">
@@ -615,11 +725,79 @@ export const FinanceBudgetRequestsView: React.FC = () => {
             </div>
 
             <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+              <span className="font-bold text-slate-500 uppercase text-[9px] block">Proposed Expense Breakdown</span>
+              {selectedRequest.proposedExpensesBreakdown?.length ? (
+                <ul className="mt-1 space-y-0.5">
+                  {selectedRequest.proposedExpensesBreakdown.map((item, index) => (
+                    <li key={index} className="flex justify-between text-slate-800 text-[11px]">
+                      <span>{item.item}</span>
+                      <span className="font-mono">{formatINR(item.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-slate-500 mt-0.5 text-[11px]">No itemised breakdown was submitted.</p>
+              )}
+            </div>
+
+            {selectedRequest.reviewNotes ? (
+              <div className="p-2.5 bg-indigo-50/60 rounded-xl border border-indigo-200">
+                <span className="font-bold text-indigo-800 uppercase text-[9px] block">
+                  Finance Review {selectedRequest.reviewedAt ? `· ${new Date(selectedRequest.reviewedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
+                  {selectedRequest.reviewedByUserName ? ` · ${selectedRequest.reviewedByUserName}` : ''}
+                </span>
+                <p className="text-slate-800 mt-0.5 text-[11px] italic">{selectedRequest.reviewNotes}</p>
+              </div>
+            ) : null}
+
+            <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
               <span className="font-bold text-slate-500 uppercase text-[9px] block">Objective &amp; Expected Outcomes</span>
               <p className="text-slate-800 mt-0.5">{selectedRequest.objective}</p>
               {selectedRequest.expectedOutcomes && (
                 <p className="text-slate-600 text-[11px] mt-1 italic">{selectedRequest.expectedOutcomes}</p>
               )}
+            </div>
+
+            <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <span className="font-bold text-slate-500 uppercase text-[9px] block">Campaign Details</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Campaign duration</span>
+                  <strong className="text-slate-900">{selectedRequest.campaignDuration || 'Not captured'}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Expected audience</span>
+                  <strong className="text-slate-900">{selectedRequest.targetAudience || 'Not captured'}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Expected sales</span>
+                  <strong className="text-slate-900">{selectedRequest.expectedSales ? formatINR(selectedRequest.expectedSales) : '—'}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Expected return</span>
+                  <strong className="text-slate-900">{selectedRequest.expectedReturn ? formatINR(selectedRequest.expectedReturn) : '—'}</strong>
+                </div>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[10px]">Products / services</span>
+                <strong className="text-slate-900">{selectedRequest.products?.length ? selectedRequest.products.join(', ') : 'Not captured'}</strong>
+              </div>
+              {selectedRequest.submittedAt && (
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Submission date</span>
+                  <strong className="text-slate-900">{new Date(selectedRequest.submittedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong>
+                </div>
+              )}
+              {selectedRequest.supportingDocuments?.length ? (
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Supporting documents</span>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {selectedRequest.supportingDocuments.map((document) => (
+                      <span key={document} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">{document}</span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <div className="flex justify-end pt-3 border-t border-slate-200">

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { withRls, one, many, count, audit, nextDocNumber } from '../../db/transaction.js'
+import type { PoolClient } from 'pg'
 import { AppError } from '../../errors.js'
 import {
   paginated,
@@ -48,12 +49,14 @@ const EMPLOYEE_SELECT = `
   e.manager_id, m.first_name || ' ' || m.last_name as manager_name,
   e.work_location, e.bank_account_masked, e.bank_ifsc, e.current_ctc,
   e.skills, e.bio, e.terminated_at, e.created_at, e.updated_at,
-  u.email, u.employee_code
+  u.email, u.employee_code,
+  u.role_id, r.code as role_code
 `
 
 const EMPLOYEE_FROM = `
   from erp.hr_employees e
   join erp.users u on u.id = e.user_id
+  left join erp.roles r on r.id = u.role_id
   left join erp.departments d on d.id = e.department_id
   left join erp.designations dg on dg.id = e.designation_id
   left join erp.hr_employees m on m.id = e.manager_id
@@ -75,6 +78,51 @@ const employeeListQuery = z.object({
 })
 
 type EmployeeListQuery = z.infer<typeof employeeListQuery>
+
+/**
+ * Exact employee-management structure. Only these five departments are
+ * available for new employees, and each department has a fixed designation set.
+ */
+const HR_DEPARTMENTS = new Set(['Marketing', 'Sales', 'Store', 'Service', 'Admin'])
+
+const HR_DESIGNATIONS_BY_DEPARTMENT: Record<string, string[]> = {
+  Marketing: ['Manager', 'Senior', 'Junior'],
+  Sales: ['Coordinator', 'Manager', 'Junior', 'Senior'],
+  Store: ['Store Keeper'],
+  Service: ['Service Manager', 'Service Coordinator', 'Service Engineer', 'Service Employee'],
+  Admin: ['Finance Lead'],
+}
+
+async function validateEmployeeStructure(
+  client: PoolClient,
+  departmentId: string | undefined,
+  designationId: string | undefined,
+  opts: { requireBoth?: boolean } = {},
+) {
+  if (!departmentId && !designationId) return
+  if (!departmentId) throw AppError.badRequest('Department is required for this employee')
+  const department = await one<{ name: string }>(
+    client,
+    'select name from erp.departments where id = $1 and is_active = true',
+    [departmentId],
+  )
+  if (!department || !HR_DEPARTMENTS.has(department.name)) {
+    throw AppError.badRequest('Invalid department for employee management')
+  }
+  const allowed = HR_DESIGNATIONS_BY_DEPARTMENT[department.name]
+  if (!designationId) {
+    if (opts.requireBoth) throw AppError.badRequest('Designation is required for this employee')
+    return
+  }
+  const designation = await one<{ name: string }>(
+    client,
+    'select name from erp.designations where id = $1 and department_id = $2',
+    [designationId, departmentId],
+  )
+  if (!designation || !allowed.includes(designation.name)) {
+    throw AppError.badRequest('Invalid designation for the selected department')
+  }
+}
 
 const employeeCreateSchema = z.object({
   firstName: z.string().trim().min(1).max(80),
@@ -296,6 +344,8 @@ directoryRouter.post(
     const input = validatedBody<z.infer<typeof employeeCreateSchema>>(req)
 
     const employee = await withRls(auth, async (client) => {
+      await validateEmployeeStructure(client, input.departmentId, input.designationId, { requireBoth: true })
+
       let managerUserId: string | null = null
       if (input.managerId) {
         const manager = await one<{ user_id: string }>(
@@ -413,6 +463,8 @@ directoryRouter.patch(
         if (!manager) throw AppError.badRequest('managerId does not reference an employee')
         managerUserId = manager.user_id
       }
+
+      await validateEmployeeStructure(client, input.departmentId, input.designationId)
 
       if (input.email || input.phone || input.departmentId || input.designationId || managerUserId) {
         const fullName =

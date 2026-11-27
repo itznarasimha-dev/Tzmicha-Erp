@@ -38,6 +38,8 @@ export interface Employee {
   phone: string
   department: string
   designation: string
+  /** Stored role label used by departmental workspaces (Marketing, Sales, Service…). */
+  role?: string
   managerId: string | null
   manager: string
   employmentType: EmploymentType

@@ -356,3 +356,8 @@ export function useDemoData(): DemoDataContextValue {
   if (!ctx) throw new Error('useDemoData must be used inside DemoDataProvider')
   return ctx
 }
+
+/** Same data source, but safe for contexts that may mount without the provider. */
+export function useOptionalDemoData(): DemoDataContextValue | null {
+  return useContext(DemoDataContext)
+}

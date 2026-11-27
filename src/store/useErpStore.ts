@@ -533,6 +533,7 @@ interface ErpState {
   approveBudgetRequest: (id: string, approvedAmount?: number, notes?: string) => void;
   rejectBudgetRequest: (id: string, reason: string) => void;
   partiallyApproveBudgetRequest: (id: string, approvedAmount: number, notes?: string) => void;
+  requestBudgetChanges: (id: string, notes: string) => void;
   approveFinanceClaim: (id: string, approvedAmount: number, method?: FinanceRefundClaim['refundMethod'], notes?: string) => void;
   rejectFinanceClaim: (id: string, reason: string) => void;
   disburseFinanceClaim: (id: string, reference: string, method?: FinanceRefundClaim['refundMethod']) => void;
@@ -3434,9 +3435,22 @@ export const useErpStore = create<ErpState>()(
       },
 
       markAllNotificationsRead: () => {
-        set((state) => ({
-          notifications: state.notifications.map((n) => ({ ...n, read: true })),
-        }));
+        set((state) => {
+          const me = state.currentUser?.id;
+          const meEmployeeId = state.currentUser?.employeeId;
+          const role = state.currentRole;
+          const visibleTo = (n: { userId?: string }) =>
+            !n.userId ||
+            n.userId === 'all' ||
+            (me !== undefined && n.userId === me) ||
+            (meEmployeeId ? n.userId === meEmployeeId : false) ||
+            (role ? n.userId === `role:${role}` : false);
+          return {
+            notifications: state.notifications.map((n) =>
+              visibleTo(n) ? { ...n, read: true } : n
+            ),
+          };
+        });
       },
 
       addNotification: (notif) => {
@@ -5861,6 +5875,43 @@ export const useErpStore = create<ErpState>()(
           title: 'Budget Partially Approved',
           message: `Your campaign budget for "${req.campaignName}" was approved for a revised amount of ₹${approvedAmount.toLocaleString('en-IN')}.`,
           type: 'info',
+        });
+      },
+
+      requestBudgetChanges: (id, notes) => {
+        const state = get();
+        const req = (state.budgetRequests || []).find((b) => b.id === id);
+        if (!req) return;
+        const now = new Date().toISOString();
+        set({
+          budgetRequests: (state.budgetRequests || []).map((b) =>
+            b.id === id
+              ? {
+                  ...b,
+                  status: 'changes_requested',
+                  reviewNotes: notes,
+                  reviewedByUserId: state.currentUser.id,
+                  reviewedByUserName: state.currentUser.name,
+                  reviewedAt: now,
+                }
+              : b
+          ),
+        });
+        state.addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentUser.role,
+          action: 'REQUEST_BUDGET_CHANGES',
+          entityType: 'budget_request',
+          entityId: id,
+          details: `Finance requested changes on budget request for "${req.campaignName}". Note: ${notes}`,
+        });
+        state.addNotification({
+          userId: req.requestingUserId,
+          title: 'Finance requested changes',
+          message: `Campaign budget for "${req.campaignName}" needs changes before approval. Note: ${notes}`,
+          type: 'warning',
+          actionUrl: '/marketing/workspace/budgets',
         });
       },
 

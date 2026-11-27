@@ -69,6 +69,7 @@ export interface ApiEmployee {
   bankIfsc: string
   salary: number | null
   skills: string[]
+  role?: string | null
   bio: string
   terminatedAt: string | null
   documents: unknown[]

@@ -19,6 +19,7 @@ import type {
   FieldVisit,
   LeadSalesAssignment,
   MarketResearch,
+  SalesRepresentative,
 } from './types/marketing'
 import type {
   ExpenseWorkflowStatus,
@@ -30,6 +31,7 @@ import type {
 } from './types/workflow'
 import { buildSeedData } from './data/marketing'
 import * as api from '@/lib/api/marketing'
+import * as hrApi from '@/lib/api/hr'
 
 const PLAN_APPROVED_LABEL = 'Approved — Ready to Execute'
 
@@ -175,6 +177,7 @@ function mapLead(row: api.ApiLead): Lead {
     ? {
         handoverId: row.assignment.handoverId,
         salesRepId: row.assignment.salesRepId,
+        salesRepName: row.assignment.salesRepName,
         salesManagerId: row.assignment.salesManagerId ?? undefined,
         assignedAt: row.assignment.assignedAt,
         expectedFirstContact: row.assignment.expectedFirstContact,
@@ -213,6 +216,7 @@ function mapLead(row: api.ApiLead): Lead {
 
   return {
     id: row.id,
+    code: row.code,
     name: row.name,
     company: row.company,
     phone: row.phone,
@@ -605,6 +609,40 @@ function mapSurvey(row: api.ApiSurvey): MarketResearch {
   }
 }
 
+/**
+ * Marketing hands leads to real Sales people. In API mode the assignable list
+ * must come from the HR directory, never the demo seed, so the backend can
+ * resolve the chosen person to an active ERP user.
+ */
+function mapSalesRep(employee: hrApi.ApiEmployee): SalesRepresentative {
+  const designation = employee.designation || ''
+  const role = /manager/i.test(designation)
+    ? 'Sales Manager'
+    : /coordinator/i.test(designation)
+      ? 'Sales Coordinator'
+      : 'Sales Employee'
+  const name = employee.name || `${employee.firstName} ${employee.lastName}`.trim()
+  const initials =
+    `${employee.firstName?.[0] ?? ''}${employee.lastName?.[0] ?? ''}`.toUpperCase() || 'SR'
+  return {
+    id: employee.id,
+    name,
+    email: employee.email,
+    phone: employee.phone || '',
+    region: employee.location || employee.workLocation || 'Unassigned',
+    role,
+    designation,
+    managerId: employee.managerId,
+    businessPhone: employee.phone || '',
+    businessEmail: employee.email,
+    availability: 'Available',
+    approvedForCustomerContact: true,
+    initials,
+    active: employee.status === 'Active',
+    sample: true,
+  }
+}
+
 function customerFromLead(lead: Lead): Customer | null {
   if (!lead.converted || !lead.customerId) return null
   return {
@@ -634,15 +672,23 @@ export interface MarketingSyncOptions {
 export async function fetchMarketingDatabase(options: MarketingSyncOptions = {}): Promise<DemoData> {
   const seed = buildSeedData()
 
-  const [leadsResult, campaignsResult, plansResult, expensesResult, visitsResult, surveysResult] =
-    await Promise.allSettled([
-      api.listAllLeads(),
-      api.listAllCampaigns(),
-      api.listAllPlans(),
-      api.listAllExpenses(),
-      api.listAllVisits(),
-      api.listSurveys({ pageSize: 100 }),
-    ])
+  const [
+    leadsResult,
+    campaignsResult,
+    plansResult,
+    expensesResult,
+    visitsResult,
+    surveysResult,
+    employeesResult,
+  ] = await Promise.allSettled([
+    api.listAllLeads(),
+    api.listAllCampaigns(),
+    api.listAllPlans(),
+    api.listAllExpenses(),
+    api.listAllVisits(),
+    api.listSurveys({ pageSize: 100 }),
+    hrApi.listEmployees({ pageSize: 200 }),
+  ])
 
   if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
 
@@ -668,6 +714,13 @@ export async function fetchMarketingDatabase(options: MarketingSyncOptions = {})
     .map(customerFromLead)
     .filter((customer): customer is Customer => customer !== null)
 
+  const hrSalesReps =
+    employeesResult.status === 'fulfilled'
+      ? employeesResult.value.data
+          .filter((employee) => employee.department === 'Sales')
+          .map(mapSalesRep)
+      : []
+
   return {
     ...seed,
     leads,
@@ -677,6 +730,8 @@ export async function fetchMarketingDatabase(options: MarketingSyncOptions = {})
     fieldVisits: visits,
     research,
     customers,
+    // Real directory when the caller may read HR; demo seed otherwise.
+    salesReps: hrSalesReps.length ? hrSalesReps : seed.salesReps,
   }
 }
 

@@ -11,16 +11,41 @@ import {
   setUnauthorizedHandler,
 } from '@/lib/api/client'
 import { fetchCurrentUser, type ApiMe } from '@/lib/api/auth'
+import { HR_UPDATED_EVENT } from '@/lib/appEvents'
 
 const STORAGE_KEY = 'titan-hr-db-v1'
 const THEME_KEY = 'titan-hr-theme'
+
+/**
+ * One-off, non-destructive correction for the two legacy Marketing demo
+ * employees. Only the known-invalid legacy designation is rewritten; IDs,
+ * reporting lines, payroll, leave and every other record are left untouched.
+ * Once corrected the rule no longer matches, so later manual edits are kept.
+ */
+const LEGACY_DESIGNATION_FIXES: Record<string, { from: string; to: string }> = {
+  'EMP-012': { from: 'Marketing Lead', to: 'Manager' },
+  'EMP-013': { from: 'Content Strategist', to: 'Junior' },
+}
+
+function reconcileEmployeeStructure(db: Database): Database {
+  let changed = false
+  const employees = db.employees.map((employee) => {
+    const fix = LEGACY_DESIGNATION_FIXES[employee.id]
+    if (!fix || employee.department !== 'Marketing' || employee.designation !== fix.from) return employee
+    changed = true
+    return { ...employee, designation: fix.to }
+  })
+  return changed ? { ...db, employees } : db
+}
 
 function loadDb(): Database {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Database
-      if (parsed && Array.isArray(parsed.employees) && parsed.employees.length > 0) return parsed
+      if (parsed && Array.isArray(parsed.employees) && parsed.employees.length > 0) {
+        return reconcileEmployeeStructure(parsed)
+      }
     }
   } catch {
     // corrupted store — fall back to demo data
@@ -91,6 +116,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (dataSource !== 'demo') return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db))
+      // Let other modules (Marketing employee selectors) re-read HR people.
+      window.dispatchEvent(new CustomEvent(HR_UPDATED_EVENT))
     } catch {
       // storage may be full; the app remains fully functional in memory
     }
@@ -236,6 +263,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSyncError(null)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh))
+      window.dispatchEvent(new CustomEvent(HR_UPDATED_EVENT))
     } catch {
       // ignore
     }

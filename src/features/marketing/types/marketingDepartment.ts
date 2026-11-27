@@ -182,6 +182,7 @@ export interface SalesHandover {
   salesManagerName?: string
   salesStatus?: SalesHandoverStatus
   salesProgress?: number
+  salesLeadId?: string | null
   lastUpdatedAt?: string | null
   updates?: SalesHandoverUpdate[]
   notes: string
@@ -199,6 +200,9 @@ export interface SalesOutcome {
 
 export interface MarketingLead {
   id: string
+  /** Canonical erp.mkt_leads.id when this row came from the live API. */
+  backendId?: string
+  backendCode?: string
   name: string
   phone: string
   whatsapp: string
@@ -207,6 +211,21 @@ export interface MarketingLead {
   address: string
   location: string
   product: string
+  /* Catalogue-backed offer captured at lead creation. Optional because older
+     leads and manually entered products predate the offer selector. */
+  productId?: string
+  productSku?: string
+  offerId?: string
+  offerLabel?: string
+  offerSource?: 'product' | 'batch' | 'catalog'
+  listPrice?: number
+  unitPrice?: number
+  discountPercent?: number
+  discountReason?: string
+  offerValidUntil?: string | null
+  quantity?: number
+  batchId?: string | null
+  batchNumber?: string | null
   requirements: string
   source: string
   campaignId: string | null
@@ -296,6 +315,17 @@ export interface MarketingPlan {
   financeReviewerName?: string
   financeRemarks?: string
   history?: MarketingTimelineEntry[]
+  /* Optional planning-workspace detail captured by the manager dashboard. */
+  month?: string
+  locations?: string
+  digitalActivities?: string
+  offlineActivities?: string
+  campaignGoals?: string
+  expectedLeads?: number
+  expectedConversionRate?: number
+  digitalBudget?: number
+  offlineBudget?: number
+  leadGenBudget?: number
 }
 
 export type CampaignStatus = 'Planned' | 'Active' | 'Paused' | 'Completed'
@@ -554,6 +584,19 @@ export interface LeadDraft {
   address: string
   location: string
   product: string
+  productId?: string
+  productSku?: string
+  offerId?: string
+  offerLabel?: string
+  offerSource?: 'product' | 'batch' | 'catalog'
+  listPrice?: number
+  unitPrice?: number
+  discountPercent?: number
+  discountReason?: string
+  offerValidUntil?: string | null
+  quantity?: number
+  batchId?: string | null
+  batchNumber?: string | null
   requirements: string
   source: string
   campaignId: string | null
@@ -598,6 +641,16 @@ export interface PlanDraft {
   deadline: string
   priority: MarketingPriority
   status: PlanStatus
+  month?: string
+  locations?: string
+  digitalActivities?: string
+  offlineActivities?: string
+  campaignGoals?: string
+  expectedLeads?: number
+  expectedConversionRate?: number
+  digitalBudget?: number
+  offlineBudget?: number
+  leadGenBudget?: number
 }
 
 export interface CampaignDraft {
