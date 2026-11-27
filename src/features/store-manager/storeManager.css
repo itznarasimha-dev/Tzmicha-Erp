@@ -1,63 +1,59 @@
-/* ─── Typography & Fonts ───────────────────────────────────── */
-@import url('https://api.fontshare.com/v2/css?f[]=chillax@200,300,400,500,600,700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap');
-
 /* ─── CSS Custom Properties for Store Keeper Portal ─────────── */
 .store-keeper-portal-workspace,
 .store-keeper-root,
 .erp-layout {
-  /* Brand Colors — Light Modern Enterprise System */
-  --clr-bg-base: #f4f6f8;
-  --clr-bg-surface: #ffffff;
-  --clr-bg-card: #ffffff;
-  --clr-bg-card-hover: #f8fafc;
-  --clr-bg-sidebar: #ffffff;
-  --clr-bg-header: rgba(255, 255, 255, 0.95);
+  /* Brand Colors — Bound to Global Design Tokens */
+  --clr-bg-base: var(--bg);
+  --clr-bg-surface: var(--surface);
+  --clr-bg-card: var(--surface);
+  --clr-bg-card-hover: var(--surface-2);
+  --clr-bg-sidebar: var(--sidebar);
+  --clr-bg-header: var(--glass-bg);
 
-  --clr-border: #f1f5f9;
-  --clr-border-strong: #e2e8f0;
+  --clr-border: var(--border);
+  --clr-border-strong: var(--border-strong);
 
-  --clr-accent: #4f46e5;
-  --clr-accent-light: #6366f1;
-  --clr-accent-dark: #3730a3;
+  --clr-accent: var(--accent);
+  --clr-accent-light: var(--accent-hover);
+  --clr-accent-dark: var(--accent-hover);
 
-  --clr-text-primary: #0f172a;
-  --clr-text-secondary: #475569;
-  --clr-text-muted: #94a3b8;
-  --clr-text-accent: #4f46e5;
+  --clr-text-primary: var(--text);
+  --clr-text-secondary: var(--text-secondary);
+  --clr-text-muted: var(--text-muted);
+  --clr-text-accent: var(--accent);
 
   /* Status Semantic Colors */
-  --clr-ok: #16a34a;
-  --clr-ok-bg: #f0fdf4;
-  --clr-ok-border: #bbf7d0;
+  --clr-ok: var(--success);
+  --clr-ok-bg: var(--success-soft);
+  --clr-ok-border: var(--border);
 
-  --clr-warning: #d97706;
-  --clr-warning-bg: #fffbeb;
-  --clr-warning-border: #fde68a;
+  --clr-warning: var(--warning);
+  --clr-warning-bg: var(--warning-soft);
+  --clr-warning-border: var(--border);
 
-  --clr-critical: #dc2626;
-  --clr-critical-bg: #fef2f2;
-  --clr-critical-border: #fecaca;
+  --clr-critical: var(--danger);
+  --clr-critical-bg: var(--danger-soft);
+  --clr-critical-border: var(--border);
 
-  --clr-info: #2563eb;
-  --clr-info-bg: #eff6ff;
-  --clr-info-border: #bfdbfe;
+  --clr-info: var(--info);
+  --clr-info-bg: var(--info-soft);
+  --clr-info-border: var(--border);
 
-  --clr-unavailable: #64748b;
-  --clr-unavailable-bg: #f8fafc;
-  --clr-unavailable-border: #e2e8f0;
+  --clr-unavailable: var(--text-muted);
+  --clr-unavailable-bg: var(--surface-2);
+  --clr-unavailable-border: var(--border);
 
   /* Priority Colors */
-  --clr-urgent: #dc2626;
-  --clr-high: #ea580c;
-  --clr-medium: #d97706;
-  --clr-low: #16a34a;
+  --clr-urgent: var(--danger);
+  --clr-high: var(--warning);
+  --clr-medium: var(--warning);
+  --clr-low: var(--success);
 
-  /* Spacing & Radii */
+  /* Spacing & Radii (Enterprise 8/12/16px) */
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 24px;
-  --radius-xl: 28px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 16px;
 
   /* Sidebar */
   --sidebar-width: 260px;

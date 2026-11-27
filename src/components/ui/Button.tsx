@@ -13,7 +13,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
       children,
-      variant = 'glass',
+      variant = 'secondary',
       size = 'md',
       loading = false,
       disabled,
@@ -24,30 +24,30 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const base =
-      'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed select-none active:scale-[0.98] cursor-pointer';
+      'inline-flex items-center justify-center font-medium rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 disabled:opacity-40 disabled:cursor-not-allowed select-none active:scale-[0.99] cursor-pointer touch-manipulation font-sans';
 
     const variants = {
       primary:
-        'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/30 border border-indigo-600',
+        'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] shadow-xs border border-transparent',
       secondary:
-        'bg-slate-900 hover:bg-slate-800 text-white shadow-sm border border-slate-900',
+        'bg-[var(--surface-2)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-xs hover:border-[var(--border-strong)]',
       glass:
-        'bg-white/90 hover:bg-white text-slate-800 shadow-xs border border-slate-200/90 hover:border-slate-300 backdrop-blur-md',
+        'bg-[var(--glass-bg)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] backdrop-blur-[var(--glass-blur)] shadow-xs',
       outline:
-        'border border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/50 text-slate-700 hover:text-indigo-600 backdrop-blur-sm',
+        'border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)] hover:bg-[var(--surface-2)] bg-transparent',
       danger:
-        'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 shadow-xs',
+        'bg-[var(--danger-soft)] hover:bg-rose-100 dark:hover:bg-rose-950/40 text-[var(--danger)] border border-rose-200 dark:border-rose-900/50 shadow-xs',
       ghost:
-        'hover:bg-slate-100 text-slate-600 hover:text-slate-900',
+        'hover:bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)] bg-transparent border border-transparent',
       success:
-        'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/30 border border-emerald-600',
+        'bg-[var(--success-soft)] hover:bg-emerald-100 dark:hover:bg-emerald-950/40 text-[var(--success)] border border-emerald-200 dark:border-emerald-900/50 shadow-xs',
     };
 
     const sizes = {
-      sm: 'text-xs px-3 py-1.5 gap-1.5 rounded-lg',
-      md: 'text-xs sm:text-sm px-4 py-2 gap-2 rounded-xl',
-      lg: 'text-sm sm:text-base px-5 py-2.5 gap-2.5 rounded-xl',
-      icon: 'p-2 w-9 h-9 rounded-xl',
+      sm: 'text-xs px-2.5 h-8 gap-1.5 min-h-[32px]',
+      md: 'text-xs sm:text-sm px-3.5 h-9 gap-2 min-h-[36px]',
+      lg: 'text-sm sm:text-base px-4 h-11 gap-2.5 min-h-[44px]',
+      icon: 'w-9 h-9 p-0 flex items-center justify-center min-h-[36px] min-w-[36px]',
     };
 
     return (

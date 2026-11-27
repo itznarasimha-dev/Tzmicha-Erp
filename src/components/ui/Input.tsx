@@ -12,32 +12,32 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, hint, icon, className, ...props }, ref) => {
     return (
-      <div className="w-full space-y-1.5">
+      <div className="w-full space-y-1.5 font-sans">
         {label && (
-          <label className="block text-xs font-medium text-slate-700 tracking-wide">
+          <label className="block text-[13px] font-medium text-[var(--text)]">
             {label}
-            {props.required && <span className="text-rose-500 ml-1">*</span>}
+            {props.required && <span className="text-[var(--danger)] ml-1">*</span>}
           </label>
         )}
         <div className="relative">
           {icon && (
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
               {icon}
             </div>
           )}
           <input
             ref={ref}
             className={clsx(
-              'glass-input w-full rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 shadow-xs transition-all',
-              icon && 'pl-10',
-              error && 'border-rose-400 focus:border-rose-500 focus:ring-rose-200',
+              'w-full h-9 rounded-lg px-3 text-[14px] bg-[var(--surface)] text-[var(--text)] placeholder-[var(--text-muted)] border border-[var(--border)] shadow-xs transition-colors duration-150 focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-50 disabled:bg-[var(--surface-2)] disabled:cursor-not-allowed',
+              icon && 'pl-9',
+              error && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-rose-200 dark:focus:ring-rose-950',
               className
             )}
             {...props}
           />
         </div>
-        {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
-        {hint && !error && <p className="text-[11px] text-slate-500">{hint}</p>}
+        {error && <p className="text-[12px] text-[var(--danger)] font-medium">{error}</p>}
+        {hint && !error && <p className="text-[12px] text-[var(--text-muted)]">{hint}</p>}
       </div>
     );
   }
@@ -53,55 +53,93 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ label, error, options, className, ...props }, ref) => {
     return (
-      <div className="w-full space-y-1.5">
+      <div className="w-full space-y-1.5 font-sans">
         {label && (
-          <label className="block text-xs font-medium text-slate-700 tracking-wide">
+          <label className="block text-[13px] font-medium text-[var(--text)]">
             {label}
-            {props.required && <span className="text-rose-500 ml-1">*</span>}
+            {props.required && <span className="text-[var(--danger)] ml-1">*</span>}
           </label>
         )}
         <select
           ref={ref}
           className={clsx(
-            'glass-input w-full rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-900 shadow-xs focus:outline-none transition-all cursor-pointer',
-            error && 'border-rose-400 focus:border-rose-500',
+            'w-full h-9 rounded-lg px-3 text-[14px] bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-xs focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+            error && 'border-[var(--danger)] focus:border-[var(--danger)]',
             className
           )}
           {...props}
         >
           {options.map((opt) => (
-            <option key={opt.value} value={opt.value} className="bg-white text-slate-900">
+            <option key={opt.value} value={opt.value} className="bg-[var(--surface)] text-[var(--text)]">
               {opt.label}
             </option>
           ))}
         </select>
-        {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
+        {error && <p className="text-[12px] text-[var(--danger)] font-medium">{error}</p>}
       </div>
     );
   }
 );
 Select.displayName = 'Select';
 
+export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label?: string;
+  error?: string;
+  hint?: string;
+}
+
+export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ label, error, hint, className, ...props }, ref) => {
+    return (
+      <div className="w-full space-y-1.5 font-sans">
+        {label && (
+          <label className="block text-[13px] font-medium text-[var(--text)]">
+            {label}
+            {props.required && <span className="text-[var(--danger)] ml-1">*</span>}
+          </label>
+        )}
+        <textarea
+          ref={ref}
+          className={clsx(
+            'w-full rounded-lg px-3 py-2 text-[14px] bg-[var(--surface)] text-[var(--text)] placeholder-[var(--text-muted)] border border-[var(--border)] shadow-xs transition-colors duration-150 focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-50 disabled:bg-[var(--surface-2)] disabled:cursor-not-allowed',
+            error && 'border-[var(--danger)] focus:border-[var(--danger)]',
+            className
+          )}
+          {...props}
+        />
+        {error && <p className="text-[12px] text-[var(--danger)] font-medium">{error}</p>}
+        {hint && !error && <p className="text-[12px] text-[var(--text-muted)]">{hint}</p>}
+      </div>
+    );
+  }
+);
+Textarea.displayName = 'Textarea';
+
 export const SearchInput: React.FC<{
   value: string;
   onChange: (val: string) => void;
   placeholder?: string;
   className?: string;
-}> = ({ value, onChange, placeholder = 'Search...', className }) => {
+  onClear?: () => void;
+}> = ({ value, onChange, placeholder = 'Search...', className, onClear }) => {
   return (
-    <div className={clsx('relative w-full max-w-sm', className)}>
-      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <div className={clsx('relative w-full max-w-sm font-sans', className)}>
+      <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="glass-input w-full pl-9 pr-8 py-1.5 text-xs rounded-xl shadow-xs text-slate-900 placeholder-slate-400"
+        className="w-full h-9 pl-9 pr-8 text-[13px] rounded-lg shadow-xs bg-[var(--surface)] text-[var(--text)] placeholder-[var(--text-muted)] border border-[var(--border)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-colors duration-150"
       />
       {value && (
         <button
-          onClick={() => onChange('')}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+          type="button"
+          onClick={() => {
+            onChange('');
+            onClear?.();
+          }}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text)]"
         >
           <X className="w-3.5 h-3.5" />
         </button>

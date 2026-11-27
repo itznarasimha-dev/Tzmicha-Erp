@@ -38,6 +38,7 @@ import { CustomersDirectoryView } from './features/shared/CustomersDirectoryView
 import { FinanceComingSoonView } from './features/shared/FinanceComingSoonView';
 import { ServicePortalLayout } from './features/service/ServicePortalLayout';
 import { RoleQueriesChatView } from './features/shared/RoleQueriesChatView';
+import { DesignSystemShowcase } from './features/dev/DesignSystemShowcase';
 
 // Dedicated Finance Role Portal Views
 import { FinanceDashboard } from './features/finance/FinanceDashboard';
@@ -139,12 +140,21 @@ const SessionHydrator: React.FC = () => {
   return null;
 };
 
+const AdminRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <RoleGuard allowedRoles={['admin']}>{children}</RoleGuard>
+);
+
+const FinanceRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <RoleGuard allowedRoles={['finance', 'accountant', 'admin']}>{children}</RoleGuard>
+);
+
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <SessionHydrator />
       <Routes>
         {/* Public / Entry Routes */}
+        <Route path="/dev/design-system" element={<DesignSystemShowcase />} />
         <Route path="/login" element={<SignInPage />} />
         <Route path="/register" element={<RegisterOrganizationPage />} />
         <Route path="/register-organization" element={<RegisterOrganizationPage />} />
@@ -224,46 +234,46 @@ export const App: React.FC = () => {
           />
 
           {/* Finance Role Dedicated Portal */}
-          <Route path="finance" element={<FinanceDashboard />} />
-          <Route path="finance/dashboard" element={<FinanceDashboard />} />
-          <Route path="finance/billing-settings" element={<BillingSettingsView />} />
+          <Route path="finance" element={<FinanceRouteGuard><FinanceDashboard /></FinanceRouteGuard>} />
+          <Route path="finance/dashboard" element={<FinanceRouteGuard><FinanceDashboard /></FinanceRouteGuard>} />
+          <Route path="finance/billing-settings" element={<FinanceRouteGuard><BillingSettingsView /></FinanceRouteGuard>} />
           <Route path="finance/companies" element={<Navigate to="/finance/billing-settings" replace />} />
           <Route path="finance/templates" element={<Navigate to="/finance/billing-settings" replace />} />
           <Route path="finance/profiles" element={<Navigate to="/finance/billing-settings" replace />} />
           <Route path="billing-settings" element={<Navigate to="/finance/billing-settings" replace />} />
-          <Route path="finance/receivables" element={<FinanceReceivablesPaymentsView />} />
+          <Route path="finance/receivables" element={<FinanceRouteGuard><FinanceReceivablesPaymentsView /></FinanceRouteGuard>} />
           <Route path="finance/payments" element={<Navigate to="/finance/receivables" replace />} />
-          <Route path="finance/invoices" element={<FinanceInvoicesQuotationsView />} />
-          <Route path="finance/quotations" element={<FinanceInvoicesQuotationsView />} />
-          <Route path="finance/payables" element={<FinanceSuppliersPayablesView />} />
+          <Route path="finance/invoices" element={<FinanceRouteGuard><FinanceInvoicesQuotationsView /></FinanceRouteGuard>} />
+          <Route path="finance/quotations" element={<FinanceRouteGuard><FinanceInvoicesQuotationsView /></FinanceRouteGuard>} />
+          <Route path="finance/payables" element={<FinanceRouteGuard><FinanceSuppliersPayablesView /></FinanceRouteGuard>} />
           <Route path="finance/suppliers" element={<Navigate to="/finance/payables" replace />} />
-          <Route path="finance/inward-receipts" element={<AdminInwardReceivingView />} />
+          <Route path="finance/inward-receipts" element={<FinanceRouteGuard><AdminInwardReceivingView /></FinanceRouteGuard>} />
           <Route path="finance/inward" element={<Navigate to="/finance/inward-receipts" replace />} />
           <Route path="finance/damage-desk" element={<Navigate to="/finance/inward-receipts" replace />} />
-          <Route path="finance/refunds" element={<FinanceRefundsClaimsView />} />
+          <Route path="finance/refunds" element={<FinanceRouteGuard><FinanceRefundsClaimsView /></FinanceRouteGuard>} />
           <Route path="finance/claims" element={<Navigate to="/finance/refunds" replace />} />
-          <Route path="finance/payroll" element={<FinancePayrollAttendanceView />} />
-          <Route path="finance/attendance" element={<FinancePayrollAttendanceView />} />
-          <Route path="finance/incentives" element={<FinanceIncentivesSettlementsView />} />
+          <Route path="finance/payroll" element={<FinanceRouteGuard><FinancePayrollAttendanceView /></FinanceRouteGuard>} />
+          <Route path="finance/attendance" element={<FinanceRouteGuard><FinancePayrollAttendanceView /></FinanceRouteGuard>} />
+          <Route path="finance/incentives" element={<FinanceRouteGuard><FinanceIncentivesSettlementsView /></FinanceRouteGuard>} />
           <Route path="finance/settlements" element={<Navigate to="/finance/incentives" replace />} />
-          <Route path="finance/expenses" element={<FinanceEmployeeExpensesView />} />
-          <Route path="finance/delivery-costs" element={<FinanceDeliveryCostsView />} />
+          <Route path="finance/expenses" element={<FinanceRouteGuard><FinanceEmployeeExpensesView /></FinanceRouteGuard>} />
+          <Route path="finance/delivery-costs" element={<FinanceRouteGuard><FinanceDeliveryCostsView /></FinanceRouteGuard>} />
           <Route path="finance/logistics" element={<Navigate to="/finance/delivery-costs" replace />} />
-          <Route path="finance/budget-requests" element={<FinanceBudgetRequestsView />} />
-          <Route path="finance/fixed-assets" element={<FinanceFixedAssetsView />} />
+          <Route path="finance/budget-requests" element={<FinanceRouteGuard><FinanceBudgetRequestsView /></FinanceRouteGuard>} />
+          <Route path="finance/fixed-assets" element={<FinanceRouteGuard><FinanceFixedAssetsView /></FinanceRouteGuard>} />
           <Route path="finance/assets" element={<Navigate to="/finance/fixed-assets" replace />} />
-          <Route path="finance/day-book" element={<FinanceGeneralLedgerView initialTab="day_book" />} />
-          <Route path="finance/journal-vouchers" element={<FinanceGeneralLedgerView initialTab="journal" />} />
-          <Route path="finance/journal" element={<FinanceGeneralLedgerView initialTab="journal" />} />
-          <Route path="finance/cash-bank-book" element={<FinanceGeneralLedgerView initialTab="reconciliation" />} />
-          <Route path="finance/bank-book" element={<FinanceGeneralLedgerView initialTab="reconciliation" />} />
-          <Route path="finance/period-lock" element={<FinanceGeneralLedgerView initialTab="period_close" />} />
-          <Route path="finance/gst-center" element={<FinanceReportsAuditView initialTab="gst_tax_center" />} />
-          <Route path="finance/tax" element={<FinanceReportsAuditView initialTab="gst_tax_center" />} />
-          <Route path="finance/general-ledger" element={<FinanceGeneralLedgerView />} />
+          <Route path="finance/day-book" element={<FinanceRouteGuard><FinanceGeneralLedgerView initialTab="day_book" /></FinanceRouteGuard>} />
+          <Route path="finance/journal-vouchers" element={<FinanceRouteGuard><FinanceGeneralLedgerView initialTab="journal" /></FinanceRouteGuard>} />
+          <Route path="finance/journal" element={<FinanceRouteGuard><FinanceGeneralLedgerView initialTab="journal" /></FinanceRouteGuard>} />
+          <Route path="finance/cash-bank-book" element={<FinanceRouteGuard><FinanceGeneralLedgerView initialTab="reconciliation" /></FinanceRouteGuard>} />
+          <Route path="finance/bank-book" element={<FinanceRouteGuard><FinanceGeneralLedgerView initialTab="reconciliation" /></FinanceRouteGuard>} />
+          <Route path="finance/period-lock" element={<FinanceRouteGuard><FinanceGeneralLedgerView initialTab="period_close" /></FinanceRouteGuard>} />
+          <Route path="finance/gst-center" element={<FinanceRouteGuard><FinanceReportsAuditView initialTab="gst_tax_center" /></FinanceRouteGuard>} />
+          <Route path="finance/tax" element={<FinanceRouteGuard><FinanceReportsAuditView initialTab="gst_tax_center" /></FinanceRouteGuard>} />
+          <Route path="finance/general-ledger" element={<FinanceRouteGuard><FinanceGeneralLedgerView /></FinanceRouteGuard>} />
           <Route path="finance/ledger" element={<Navigate to="/finance/general-ledger" replace />} />
-          <Route path="finance/reports" element={<FinanceReportsAuditView />} />
-          <Route path="finance/audit-trail" element={<FinanceReportsAuditView initialTab="audit_trail" />} />
+          <Route path="finance/reports" element={<FinanceRouteGuard><FinanceReportsAuditView /></FinanceRouteGuard>} />
+          <Route path="finance/audit-trail" element={<FinanceRouteGuard><FinanceReportsAuditView initialTab="audit_trail" /></FinanceRouteGuard>} />
 
           {/* Service Role Dedicated Portal (Coming Soon Experience) */}
           <Route
@@ -313,57 +323,57 @@ export const App: React.FC = () => {
           />
 
           {/* Admin Core Production Routes */}
-          <Route path="admin/dashboard" element={<ExecutiveDashboard />} />
+          <Route path="admin/dashboard" element={<AdminRouteGuard><ExecutiveDashboard /></AdminRouteGuard>} />
           <Route path="admin/finance" element={<Navigate to="/finance" replace />} />
-          <Route path="admin/products" element={<ProductMaster />} />
-          <Route path="admin/pricing-policies" element={<PricingPolicies />} />
-          <Route path="admin/discounts" element={<SalesDiscountMatrix />} />
+          <Route path="admin/products" element={<AdminRouteGuard><ProductMaster /></AdminRouteGuard>} />
+          <Route path="admin/pricing-policies" element={<AdminRouteGuard><PricingPolicies /></AdminRouteGuard>} />
+          <Route path="admin/discounts" element={<AdminRouteGuard><SalesDiscountMatrix /></AdminRouteGuard>} />
           <Route path="admin/discount-matrix" element={<Navigate to="/admin/discounts" replace />} />
           <Route path="discounts" element={<Navigate to="/admin/discounts" replace />} />
-          <Route path="admin/users" element={<UserManagement />} />
+          <Route path="admin/users" element={<AdminRouteGuard><UserManagement /></AdminRouteGuard>} />
           <Route path="users" element={<Navigate to="/admin/users" replace />} />
           <Route path="employees" element={<EmployeesRedirect />} />
-          <Route path="admin/organizations" element={<AdminOrganizationsOverview />} />
+          <Route path="admin/organizations" element={<AdminRouteGuard><AdminOrganizationsOverview /></AdminRouteGuard>} />
           <Route path="admin/organization" element={<Navigate to="/admin/organizations" replace />} />
           <Route path="organization" element={<Navigate to="/admin/organizations" replace />} />
           <Route path="admin/create-organization" element={<Navigate to="/admin/organizations" replace />} />
-          <Route path="admin/customers" element={<CustomersDirectoryView role="admin" />} />
+          <Route path="admin/customers" element={<AdminRouteGuard><CustomersDirectoryView role="admin" /></AdminRouteGuard>} />
           <Route path="customers" element={<Navigate to="/admin/customers" replace />} />
-          <Route path="admin/targets" element={<TargetsManagement />} />
+          <Route path="admin/targets" element={<AdminRouteGuard><TargetsManagement /></AdminRouteGuard>} />
           <Route path="targets" element={<Navigate to="/admin/targets" replace />} />
-          <Route path="admin/regions" element={<RegionsManagement />} />
-          <Route path="admin/stock" element={<AdminStockOverview />} />
-          <Route path="admin/suppliers" element={<AdminSuppliersView />} />
+          <Route path="admin/regions" element={<AdminRouteGuard><RegionsManagement /></AdminRouteGuard>} />
+          <Route path="admin/stock" element={<AdminRouteGuard><AdminStockOverview /></AdminRouteGuard>} />
+          <Route path="admin/suppliers" element={<AdminRouteGuard><AdminSuppliersView /></AdminRouteGuard>} />
           <Route path="suppliers" element={<Navigate to="/admin/suppliers" replace />} />
-          <Route path="admin/inward-receipts" element={<AdminInwardReceivingView />} />
+          <Route path="admin/inward-receipts" element={<AdminRouteGuard><AdminInwardReceivingView /></AdminRouteGuard>} />
           <Route path="admin/grn" element={<Navigate to="/admin/inward-receipts" replace />} />
           <Route path="inward" element={<Navigate to="/admin/inward-receipts" replace />} />
-          <Route path="admin/transfers-audits" element={<AdminWarehouseTransfersAudits />} />
+          <Route path="admin/transfers-audits" element={<AdminRouteGuard><AdminWarehouseTransfersAudits /></AdminRouteGuard>} />
           <Route path="admin/transfers" element={<Navigate to="/admin/transfers-audits" replace />} />
           <Route path="transfers" element={<Navigate to="/admin/transfers-audits" replace />} />
-          <Route path="admin/orders" element={<AdminOrdersView />} />
+          <Route path="admin/orders" element={<AdminRouteGuard><AdminOrdersView /></AdminRouteGuard>} />
           <Route path="orders" element={<Navigate to="/admin/orders" replace />} />
-          <Route path="admin/quotations" element={<QuotationsManagement />} />
+          <Route path="admin/quotations" element={<AdminRouteGuard><QuotationsManagement /></AdminRouteGuard>} />
           <Route path="quotations" element={<Navigate to="/admin/quotations" replace />} />
-          <Route path="admin/sales-ledger" element={<SalesPersonLedgers />} />
+          <Route path="admin/sales-ledger" element={<AdminRouteGuard><SalesPersonLedgers /></AdminRouteGuard>} />
           <Route path="admin/collections-ledger" element={<Navigate to="/admin/sales-ledger" replace />} />
           <Route path="sales-ledger" element={<Navigate to="/admin/sales-ledger" replace />} />
-          <Route path="admin/customer-credit" element={<AdminCustomerCreditLedger />} />
+          <Route path="admin/customer-credit" element={<AdminRouteGuard><AdminCustomerCreditLedger /></AdminRouteGuard>} />
           <Route path="admin/credit" element={<Navigate to="/admin/customer-credit" replace />} />
           <Route path="credit" element={<Navigate to="/admin/customer-credit" replace />} />
-          <Route path="admin/sales-performance" element={<AdminSalesPerformanceCommissions />} />
+          <Route path="admin/sales-performance" element={<AdminRouteGuard><AdminSalesPerformanceCommissions /></AdminRouteGuard>} />
           <Route path="admin/commissions" element={<Navigate to="/admin/sales-performance" replace />} />
           <Route path="performance" element={<PerformanceRedirect />} />
-          <Route path="admin/approvals" element={<ApprovalsView />} />
-          <Route path="admin/field-marketing" element={<AdminFieldMarketingView />} />
-          <Route path="admin/expenses" element={<FieldExpensesSettlement />} />
+          <Route path="admin/approvals" element={<AdminRouteGuard><ApprovalsView /></AdminRouteGuard>} />
+          <Route path="admin/field-marketing" element={<AdminRouteGuard><AdminFieldMarketingView /></AdminRouteGuard>} />
+          <Route path="admin/expenses" element={<AdminRouteGuard><FieldExpensesSettlement /></AdminRouteGuard>} />
           <Route path="admin/settlements" element={<Navigate to="/admin/expenses" replace />} />
-          <Route path="admin/activity" element={<AllRolesActivityTracking />} />
+          <Route path="admin/activity" element={<AdminRouteGuard><AllRolesActivityTracking /></AdminRouteGuard>} />
           <Route path="admin/activity-tracking" element={<Navigate to="/admin/activity" replace />} />
           <Route path="activity" element={<Navigate to="/admin/activity" replace />} />
-          <Route path="admin/period-lock" element={<FinanceGeneralLedgerView initialTab="period_close" />} />
+          <Route path="admin/period-lock" element={<AdminRouteGuard><FinanceGeneralLedgerView initialTab="period_close" /></AdminRouteGuard>} />
           <Route path="admin/system-health" element={<Navigate to="/admin/data-health" replace />} />
-          <Route path="admin/security" element={<UserSecuritySettingsView />} />
+          <Route path="admin/security" element={<AdminRouteGuard><UserSecuritySettingsView /></AdminRouteGuard>} />
           <Route path="admin/mfa" element={<Navigate to="/admin/security" replace />} />
           <Route path="admin/sessions" element={<Navigate to="/admin/security" replace />} />
           <Route path="settings/security" element={<UserSecuritySettingsView />} />
@@ -376,13 +386,13 @@ export const App: React.FC = () => {
           <Route path="admin/audit-logs" element={<RoleGuard allowedRoles={['admin']}><AuditLogsView /></RoleGuard>} />
           <Route path="admin/subscription" element={<RoleGuard allowedRoles={['admin']}><SubscriptionBillingView /></RoleGuard>} />
           <Route path="subscription" element={<Navigate to="/admin/subscription" replace />} />
-          <Route path="admin/invoices" element={<AdminInvoicesView />} />
+          <Route path="admin/invoices" element={<AdminRouteGuard><AdminInvoicesView /></AdminRouteGuard>} />
           <Route path="invoices" element={<Navigate to="/admin/invoices" replace />} />
-          <Route path="admin/billing-settings" element={<BillingSettingsView />} />
+          <Route path="admin/billing-settings" element={<AdminRouteGuard><BillingSettingsView /></AdminRouteGuard>} />
           <Route path="admin/billing" element={<Navigate to="/admin/billing-settings" replace />} />
           <Route path="billing" element={<Navigate to="/admin/invoices" replace />} />
-          <Route path="admin/attendance" element={<AdminAttendanceLeaveView />} />
-          <Route path="admin/leaves" element={<AdminAttendanceLeaveView />} />
+          <Route path="admin/attendance" element={<AdminRouteGuard><AdminAttendanceLeaveView /></AdminRouteGuard>} />
+          <Route path="admin/leaves" element={<AdminRouteGuard><AdminAttendanceLeaveView /></AdminRouteGuard>} />
           <Route path="attendance" element={<AttendanceRedirect />} />
           <Route path="leaves" element={<LeavesRedirect />} />
           <Route path="leave" element={<LeavesRedirect />} />

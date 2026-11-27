@@ -1,12 +1,12 @@
 import React from 'react';
 import clsx from 'clsx';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 export interface StatCardProps {
   title: string;
   value: string | number;
   subtitle?: string;
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   iconBgColor?: string;
   change?: {
     value: string;
@@ -27,7 +27,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   value,
   subtitle,
   icon,
-  iconBgColor = 'bg-indigo-50 text-indigo-600 border-indigo-200 shadow-xs',
+  iconBgColor = 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--border)]',
   change,
   progress,
   className,
@@ -39,43 +39,42 @@ export const StatCard: React.FC<StatCardProps> = ({
     <div
       onClick={onClick}
       className={clsx(
-        'glass-card p-5 transition-all duration-300 relative group overflow-hidden',
-        onClick && 'cursor-pointer hover:border-indigo-400 hover:shadow-lg',
+        'bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 shadow-xs transition-all duration-150 relative group',
+        onClick && 'cursor-pointer hover:border-[var(--border-strong)] hover:shadow-sm',
         className
       )}
     >
-      {/* Subtle top specular sheen */}
-      <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 to-transparent pointer-events-none" />
-
       <div className="flex items-start justify-between">
         <div className="space-y-1">
-          <p className="text-[12px] font-medium text-slate-500 uppercase tracking-wider">{title}</p>
-          <div className="text-2xl sm:text-[26px] font-semibold tracking-tight text-slate-900 font-mono">
+          <p className="text-[12px] font-medium text-[var(--text-muted)] uppercase tracking-wider">{title}</p>
+          <div className="text-2xl sm:text-[26px] font-semibold tracking-tight text-[var(--text)] font-mono tabular-nums">
             {value}
           </div>
         </div>
-        <div
-          className={clsx(
-            'p-3 rounded-2xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 duration-200',
-            iconBgColor
-          )}
-        >
-          {icon}
-        </div>
+        {icon && (
+          <div
+            className={clsx(
+              'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-150',
+              iconBgColor
+            )}
+          >
+            {icon}
+          </div>
+        )}
       </div>
 
       {(subtitle || change || progress) && (
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col gap-2">
+        <div className="mt-4 pt-3 border-t border-[var(--border)] flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs">
             {change && (
               <span
                 className={clsx(
                   'inline-flex items-center gap-1 font-semibold text-[11px] px-2 py-0.5 rounded-full',
                   change.isNeutral
-                    ? 'text-slate-600 bg-slate-100'
+                    ? 'text-[var(--text-secondary)] bg-[var(--surface-2)]'
                     : change.isPositive
-                    ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
-                    : 'text-rose-700 bg-rose-50 border border-rose-200'
+                    ? 'text-[var(--success)] bg-[var(--success-soft)] border border-emerald-200 dark:border-emerald-900/50'
+                    : 'text-[var(--danger)] bg-[var(--danger-soft)] border border-rose-200 dark:border-rose-900/50'
                 )}
               >
                 {!change.isNeutral && (
@@ -85,26 +84,23 @@ export const StatCard: React.FC<StatCardProps> = ({
                     <TrendingDown className="w-3 h-3" />
                   )
                 )}
+                {change.isNeutral && <Minus className="w-3 h-3" />}
                 {change.value}
               </span>
             )}
-            {subtitle && <span className="text-slate-500 text-[11px] truncate">{subtitle}</span>}
+            {subtitle && <span className="text-[var(--text-muted)] text-[11px] truncate">{subtitle}</span>}
           </div>
 
           {progress && (
             <div className="space-y-1">
-              <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-[var(--surface-2)] rounded-full h-1.5 overflow-hidden">
                 <div
                   className={clsx(
-                    'h-full rounded-full transition-all duration-500',
-                    progress.color || 'bg-indigo-600'
+                    'h-full rounded-full transition-all duration-300',
+                    progress.color || 'bg-[var(--accent)]'
                   )}
                   style={{ width: `${percent}%` }}
                 />
-              </div>
-              <div className="flex justify-between text-[10px] text-slate-400 font-medium">
-                <span>{progress.current.toLocaleString()} units</span>
-                <span>{percent}% allocated</span>
               </div>
             </div>
           )}

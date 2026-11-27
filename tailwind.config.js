@@ -8,13 +8,53 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: '#f8fafc',
+        bg: 'var(--bg)',
+        sidebar: 'var(--sidebar)',
+        canvas: 'var(--bg)',
         surface: {
+          DEFAULT: 'var(--surface)',
+          2: 'var(--surface-2)',
           50: '#ffffff',
           100: '#f8fafc',
           200: '#f1f5f9',
           300: '#e2e8f0',
           400: '#cbd5e1',
+        },
+        border: {
+          DEFAULT: 'var(--border)',
+          strong: 'var(--border-strong)',
+        },
+        text: {
+          DEFAULT: 'var(--text)',
+          secondary: 'var(--text-secondary)',
+          muted: 'var(--text-muted)',
+        },
+        accent: {
+          DEFAULT: 'var(--accent)',
+          hover: 'var(--accent-hover)',
+          soft: 'var(--accent-soft)',
+          contrast: 'var(--accent-contrast)',
+          cyan: '#06b6d4',
+          emerald: '#10b981',
+          violet: '#8b5cf6',
+          amber: '#f59e0b',
+          rose: '#f43f5e',
+        },
+        success: {
+          DEFAULT: 'var(--success)',
+          soft: 'var(--success-soft)',
+        },
+        warning: {
+          DEFAULT: 'var(--warning)',
+          soft: 'var(--warning-soft)',
+        },
+        danger: {
+          DEFAULT: 'var(--danger)',
+          soft: 'var(--danger-soft)',
+        },
+        info: {
+          DEFAULT: 'var(--info)',
+          soft: 'var(--info-soft)',
         },
         primary: {
           50: '#eef2ff',
@@ -48,13 +88,6 @@ export default {
           850: '#111827',
           800: '#151c2c',
           700: '#1e293b',
-        },
-        accent: {
-          cyan: '#06b6d4',
-          emerald: '#10b981',
-          violet: '#8b5cf6',
-          amber: '#f59e0b',
-          rose: '#f43f5e',
         },
       },
       backdropBlur: {
@@ -99,9 +132,9 @@ export default {
         'pagination': ['12px', { lineHeight: '1.3', fontWeight: '500' }],
       },
       fontFamily: {
-        sans: ['"Chillax"', '"Plus Jakarta Sans"', 'Satoshi', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Chillax"', '"Plus Jakarta Sans"', 'Satoshi', 'Inter', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        sans: ['Geist', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['Geist', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
       },
       animation: {
         'pulse-subtle': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',

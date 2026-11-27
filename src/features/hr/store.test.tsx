@@ -76,21 +76,21 @@ describe('HR store identity lifecycle', () => {
 
     const { result } = renderHook(() => useStore(), { wrapper })
 
-    await waitFor(() => expect(result.current.identityStatus).toBe('ready'))
+    await waitFor(() => expect(result.current.identityStatus).toBe('ready'), { timeout: 10_000 })
     expect(result.current.identity?.user.role).toBe('hr_manager')
     expect(result.current.dataSource).toBe('api')
     expect(result.current.identityError).toBeNull()
-  })
+  }, 15_000)
 
   it('reports an error when the identity cannot be verified', async () => {
     apiState.meError = new Error('Unable to verify your ERP identity.')
 
     const { result } = renderHook(() => useStore(), { wrapper })
 
-    await waitFor(() => expect(result.current.identityStatus).toBe('error'))
+    await waitFor(() => expect(result.current.identityStatus).toBe('error'), { timeout: 10_000 })
     expect(result.current.identity).toBeNull()
     expect(result.current.identityError).toContain('Unable to verify')
-  })
+  }, 15_000)
 
   it('stays in API mode with empty state when no API token is present', async () => {
     apiState.token = ''

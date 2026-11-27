@@ -401,15 +401,17 @@ This document records all architectural, database, security, and operational dec
 
 ---
 
-### DEC-030: Full Branch Reconciliation into `develop` & `main` and Shared Bridge Harmonization
+### DEC-031: Design Token Color System & Self-Hosted Geist Typography Engine
 - **Date**: 2026-11-27
 - **Decision**:
-  1. **Marketing Workspace, Budget Bridge & HR Notification Sync**:
-     - Completed reconciliation of all Marketing Workspace dashboards (`MarketingManagerDashboard`, `SeniorMarketingDashboard`, `JuniorMarketingDashboard`, `RoleWorkspaceContext`, `InsightPages`, `LeadPages`, `OpsPages`, `MmsOpsModals`, `WorkspaceModals`, `financeBudgetBridge.ts`, `teamAdapters.ts`) from `origin/develop` while preserving all live Store Keeper, Finance, Accountant, Sales POA, Admin, and Auth workflows.
-     - Merged HR cross-role notification triggers in `Recruitment.tsx` (`notifyDepartmentManagerForJobOpening`) and `Requests.tsx` (`addSharedNotification`) and surfaced them cleanly in `Header.tsx` alongside `DocumentAttachmentModal` and the Accountant role switcher.
-     - Fixed `server/src/routes/finance/refunds.ts` `erp.notifications` insert to use `type = 'info'` (matching `035_finance_and_notifications.sql`) instead of non-existent `channel`.
-  2. **Safe Branch Consolidation (`main` & `develop` Only)**:
-     - Verified via full diff audit across all `origin/*` branches (`origin/main`, `origin/develop`, `origin/feat/*`, `origin/backup/*`, `origin/restore/*`, `origin/sales-service-integration`, `origin/service-module-integration`) that no unique live work is lost.
-     - Reconciled `develop` and `main` cleanly with full history preserved (`git merge --allow-unrelated-histories -s ours origin/develop` onto `develop` only after applying all valid diffs, and clean fast-forward/3-way merge of `develop` into `main`) with **zero force-pushes**.
-     - Pruned retired feature, backup, and temporary branches from `origin` and local git, retaining only `main` and `develop`.
+  1. **Self-Hosted Typography (Geist Sans & Geist Mono)**:
+     - Switched entire application font stack from multi-CDN fonts (Chillax, Plus Jakarta Sans, Satoshi, Inter) to self-hosted variable font files: `/fonts/Geist-Variable.woff2` and `/fonts/GeistMono-Variable.woff2`.
+     - Licensed under SIL Open Font License 1.1 (free for commercial and non-commercial usage with font-display swap). Preloaded in `index.html` to eliminate external network requests, third-party CDN latency, and cumulative layout shift (CLS).
+  2. **Centralized Enterprise Design Tokens**:
+     - Configured in `:root` (Light) and `.dark` (Dark, deliberately designed rather than inverted):
+       - Light: `--bg: #F7F8FA`, `--sidebar: #FFFFFF`, `--surface: #FFFFFF`, `--surface-2: #F1F3F6`, `--border: #E4E7EC`, `--border-strong: #D0D5DD`, `--text: #0B1220`, `--text-secondary: #475467`, `--text-muted: #667085`, `--accent: #4F46E5`, `--success: #12B76A`, `--warning: #F79009`, `--danger: #F04438`, `--info: #2E90FA`.
+       - Dark: `--bg: #0B0D12`, `--sidebar: #0F1218`, `--surface: #131720`, `--surface-2: #1A1F2B`, `--border: #252B38`, `--border-strong: #323A4A`, `--text: #ECEEF3`, `--text-secondary: #A3AAB8`, `--text-muted: #7B8394`, `--accent: #7C86FF`, `--success: #34D399`, `--warning: #FBBF24`, `--danger: #F87171`, `--info: #60A5FA`.
+     - Glass surfaces restricted to navigation shell (sidebar, header), modals, and key metric cards; data tables and forms sit on solid `--surface` and `--surface-2` to guarantee WCAG AA contrast (4.5:1 body, 3:1 UI borders).
+  3. **Zero-Flash Theme Bootstrapping**:
+     - Injected synchronous inline `<script>` in `<head>` of `index.html` reading `localStorage.getItem('apex_theme')` and OS color scheme before first render, eliminating theme flash on page load.
 

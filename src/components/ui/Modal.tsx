@@ -46,27 +46,28 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      {/* Frosted backdrop */}
+      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
-      {/* Crystal Glass Dialog */}
+      {/* Modal Surface */}
       <div
         className={clsx(
-          'relative w-full rounded-2xl bg-white/95 backdrop-blur-2xl border border-slate-200/90 shadow-[0_25px_60px_-15px_rgba(15,23,42,0.18)] p-6 z-10 transition-all transform animate-in zoom-in-95 duration-200 my-8 max-h-[90vh] flex flex-col',
+          'relative w-full rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-xl p-6 z-10 my-8 max-h-[90vh] flex flex-col font-sans',
           widthClasses[maxWidth]
         )}
       >
-        <div className="flex items-start justify-between pb-4 border-b border-slate-100 shrink-0">
+        <div className="flex items-start justify-between pb-4 border-b border-[var(--border)] shrink-0">
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{title}</h3>
-            {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
+            <h3 className="text-base sm:text-lg font-semibold text-[var(--text)] tracking-tight">{title}</h3>
+            {description && <p className="text-[13px] text-[var(--text-muted)] mt-0.5">{description}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            aria-label="Close"
+            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

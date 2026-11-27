@@ -17,40 +17,40 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => {
   const variantStyles = {
     primary:
-      'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-xs',
+      'bg-[var(--accent-soft)] text-[var(--accent)] border-indigo-200 dark:border-indigo-900/50',
     success:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-xs',
+      'bg-[var(--success-soft)] text-[var(--success)] border-emerald-200 dark:border-emerald-900/50',
     warning:
-      'bg-amber-50 text-amber-800 border-amber-200 shadow-xs',
+      'bg-[var(--warning-soft)] text-[var(--warning)] border-amber-200 dark:border-amber-900/50',
     danger:
-      'bg-rose-50 text-rose-700 border-rose-200 shadow-xs',
+      'bg-[var(--danger-soft)] text-[var(--danger)] border-rose-200 dark:border-rose-900/50',
     info:
-      'bg-cyan-50 text-cyan-800 border-cyan-200 shadow-xs',
+      'bg-[var(--info-soft)] text-[var(--info)] border-blue-200 dark:border-blue-900/50',
     neutral:
-      'bg-slate-100 text-slate-700 border-slate-200',
+      'bg-[var(--surface-2)] text-[var(--text-secondary)] border-[var(--border)]',
     purple:
-      'bg-purple-50 text-purple-700 border-purple-200 shadow-xs',
+      'bg-purple-50 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/50',
   };
 
   const dotColors = {
-    primary: 'bg-indigo-600',
-    success: 'bg-emerald-600',
-    warning: 'bg-amber-600',
-    danger: 'bg-rose-600',
-    info: 'bg-cyan-600',
-    neutral: 'bg-slate-500',
+    primary: 'bg-[var(--accent)]',
+    success: 'bg-[var(--success)]',
+    warning: 'bg-[var(--warning)]',
+    danger: 'bg-[var(--danger)]',
+    info: 'bg-[var(--info)]',
+    neutral: 'bg-[var(--text-muted)]',
     purple: 'bg-purple-600',
   };
 
   const sizeStyles = {
-    sm: 'text-[10px] px-2 py-0.5 font-medium tracking-wide',
-    md: 'text-xs px-2.5 py-1 font-medium tracking-wide',
+    sm: 'text-[11px] px-2 py-0.5 font-medium',
+    md: 'text-[12px] px-2.5 py-0.5 font-medium',
   };
 
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-full border transition-all duration-200 select-none',
+        'inline-flex items-center gap-1.5 rounded-full border transition-colors select-none font-sans',
         variantStyles[variant],
         sizeStyles[size],
         className

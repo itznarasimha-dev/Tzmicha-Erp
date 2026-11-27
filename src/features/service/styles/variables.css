@@ -1,79 +1,79 @@
 :root {
   /* ==========================================================================
-     ApexERP – Unified Design System Variables (Aligned with ERP Sales Module)
+     ApexERP – Unified Design System Variables (Aligned with Global Design Tokens)
      ========================================================================== */
 
   /* Brand & Accent Colors */
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-active: #1e40af;
-  --primary-light: #eff6ff;
-  --primary-border: #bfdbfe;
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --primary-active: var(--accent-hover);
+  --primary-light: var(--accent-soft);
+  --primary-border: var(--border);
 
   /* Backward Compatibility Variables for Service Components */
-  --color-primary-purple: #2563eb;
-  --color-dark-purple: #1e40af;
-  --color-primary-blue: #2563eb;
-  --color-light-blue: #eff6ff;
-  --color-light-lavender: #eff6ff;
+  --color-primary-purple: var(--accent);
+  --color-dark-purple: var(--accent-hover);
+  --color-primary-blue: var(--accent);
+  --color-light-blue: var(--accent-soft);
+  --color-light-lavender: var(--accent-soft);
 
   /* Semantic Feedback Colors */
-  --success: #059669;
-  --success-hover: #047857;
-  --success-light: #ecfdf5;
-  --success-border: #a7f3d0;
-  --color-success: #059669;
+  --success: var(--success);
+  --success-hover: var(--success);
+  --success-light: var(--success-soft);
+  --success-border: var(--border);
+  --color-success: var(--success);
 
-  --warning: #d97706;
-  --warning-hover: #b45309;
-  --warning-light: #fffbeb;
-  --warning-border: #fde68a;
-  --color-warning: #d97706;
+  --warning: var(--warning);
+  --warning-hover: var(--warning);
+  --warning-light: var(--warning-soft);
+  --warning-border: var(--border);
+  --color-warning: var(--warning);
 
-  --danger: #dc2626;
-  --danger-hover: #b91c1c;
-  --danger-light: #fef2f2;
-  --danger-border: #fecaca;
-  --color-danger: #dc2626;
+  --danger: var(--danger);
+  --danger-hover: var(--danger);
+  --danger-light: var(--danger-soft);
+  --danger-border: var(--border);
+  --color-danger: var(--danger);
 
-  --info: #0284c7;
-  --info-light: #f0f9ff;
-  --info-border: #bae6fd;
+  --info: var(--info);
+  --info-light: var(--info-soft);
+  --info-border: var(--border);
 
   /* Surfaces & Neutrals */
-  --bg-app: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --bg-muted: #e2e8f0;
+  --bg-app: var(--bg);
+  --bg-surface: var(--surface);
+  --bg-subtle: var(--surface-2);
+  --bg-muted: var(--border);
 
-  --color-main-bg: #f8fafc;
-  --color-white: #ffffff;
-  --color-sidebar-bg: #ffffff;
-  --color-header-bg: #ffffff;
-  --color-hover-bg: #f1f5f9;
+  --color-main-bg: var(--bg);
+  --color-white: var(--surface);
+  --color-sidebar-bg: var(--sidebar);
+  --color-header-bg: var(--glass-bg);
+  --color-hover-bg: var(--surface-2);
 
-  --text-main: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-inverse: #ffffff;
+  --text-main: var(--text);
+  --text-secondary: var(--text-secondary);
+  --text-muted: var(--text-muted);
+  --text-inverse: var(--accent-contrast);
 
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748b;
-  --color-text-light: #ffffff;
+  --color-text-primary: var(--text);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-text-light: var(--accent-contrast);
 
   /* Borders & Dividers */
-  --border-color: #f1f5f9;
-  --border-focus: #6366f1;
-  --color-border: #f1f5f9;
-  --color-border-subtle: #f8fafc;
+  --border-color: var(--border);
+  --border-focus: var(--accent);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border);
 
-  /* Shadows - Aligned with Admin UI Glass Standards */
+  /* Shadows */
   --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.03);
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.03);
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.03);
-  --shadow-hover: 0 8px 24px -4px rgba(15, 23, 42, 0.06);
-  --shadow-modal: 0 25px 60px -15px rgba(15, 23, 42, 0.18);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-hover: 0 4px 8px -2px rgba(15, 23, 42, 0.05);
+  --shadow-modal: 0 16px 32px -8px rgba(15, 23, 42, 0.12);
 
   /* Layout Dimensions */
   --sidebar-width: 256px;
@@ -82,9 +82,9 @@
   --content-max-width: 1600px;
 
   /* Typography */
-  --font-family: var(--font-sans, 'Chillax', sans-serif);
-  --font-sans: var(--font-sans, 'Chillax', sans-serif);
-  --font-mono: var(--font-mono, 'JetBrains Mono', monospace);
+  --font-family: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
 
   /* Radiuses */
   --radius-xs: 4px;

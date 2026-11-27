@@ -17,8 +17,9 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({ allowedRoles, children }) 
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // Admin possesses executive oversight across all workspaces for audit & inspection
-  const hasAccess = allowedRoles.includes(currentRole) || currentUser.role === 'admin';
+  // Authorization follows the active role, never a cached identity override.
+  // This prevents a role switch or stale profile data from granting extra access.
+  const hasAccess = allowedRoles.includes(currentRole);
 
   if (!hasAccess) {
     return <Navigate to="/access-denied" state={{ from: location }} replace />;

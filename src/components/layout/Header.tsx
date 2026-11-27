@@ -283,12 +283,12 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="h-[72px] pl-4 pr-4 sm:pl-6 sm:pr-6 lg:pl-8 lg:pr-8 flex items-center justify-between gap-3 sm:gap-5 bg-white/80 dark:bg-slate-950/70 backdrop-blur-3xl border-b border-slate-200/70 dark:border-slate-800/70 shadow-[0_1px_1px_rgba(15,23,42,0.01)] transition-all relative z-40 shrink-0">
+    <header className="h-[64px] sm:h-[72px] pl-4 pr-4 sm:pl-6 sm:pr-6 lg:pl-8 lg:pr-8 flex items-center justify-between gap-3 sm:gap-5 bg-[var(--glass-bg)] backdrop-blur-[var(--glass-blur)] border-b border-[var(--border)] transition-colors duration-150 relative z-40 shrink-0 font-sans">
       {/* Left: Navigation */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onToggleMobile}
-          className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/80 transition-colors"
+          className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
           title="Toggle Navigation Menu"
           type="button"
         >
@@ -297,9 +297,9 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Breadcrumb */}
         <div className="hidden md:flex items-center text-xs">
-          <span className="font-normal text-slate-400 dark:text-slate-500">{pageInfo.section}</span>
-          <span className="mx-1.5 text-slate-300 dark:text-slate-700">/</span>
-          <span className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[240px] tracking-tight">{pageInfo.title}</span>
+          <span className="font-normal text-[var(--text-muted)]">{pageInfo.section}</span>
+          <span className="mx-1.5 text-[var(--border-strong)]">/</span>
+          <span className="font-medium text-[var(--text)] truncate max-w-[240px] tracking-tight">{pageInfo.title}</span>
         </div>
       </div>
 
@@ -308,23 +308,23 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onOpenSearch}
           type="button"
-          className="w-full flex items-center justify-between gap-2 px-4 py-2 rounded-xl bg-slate-100/70 hover:bg-slate-100 dark:bg-slate-900/70 dark:hover:bg-slate-900 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 border border-transparent hover:border-slate-200/90 dark:hover:border-slate-800/90 text-sm transition-all group"
+          className="w-full flex items-center justify-between gap-2 px-3.5 py-1.5 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[13px] transition-colors group cursor-pointer"
         >
-          <div className="flex items-center gap-2.5">
-            <Search className="w-4 h-4" />
-            <span className="font-medium">Search...</span>
+          <div className="flex items-center gap-2">
+            <Search className="w-4 h-4 text-[var(--text-muted)]" />
+            <span className="font-normal">Search across orders, customers, inventory...</span>
           </div>
-          <kbd className="text-[10px] bg-white/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 px-1.5 py-0.5 rounded-md text-slate-400 font-mono">⌘K</kbd>
+          <kbd className="text-[10px] bg-[var(--surface)] border border-[var(--border)] px-1.5 py-0.5 rounded text-[var(--text-muted)] font-mono">⌘K</kbd>
         </button>
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
 
         <button
           onClick={onOpenSearch}
           type="button"
-          className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/80 transition-colors"
+          className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors"
           title="Search"
         >
           <Search className="w-4 h-4" />
@@ -333,7 +333,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={toggleTheme}
           type="button"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/80 transition-colors"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}

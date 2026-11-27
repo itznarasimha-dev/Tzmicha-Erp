@@ -1160,33 +1160,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Sidebar Container */}
       <aside
         className={clsx(
-          'glass-sidebar h-screen inset-y-0 left-0 z-50 flex flex-col transition-all duration-300 ease-in-out border-r border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl',
+          'h-screen inset-y-0 left-0 z-50 flex flex-col transition-all duration-200 ease-in-out border-r border-[var(--border)] bg-[var(--sidebar)]',
           'fixed lg:static lg:sticky lg:top-0',
           mobileOpen
             ? 'w-[280px] sm:w-64 translate-x-0 shadow-2xl'
             : clsx(
-                '-translate-x-full lg:translate-x-0 shadow-2xs',
+                '-translate-x-full lg:translate-x-0 shadow-xs',
                 collapsed ? 'w-[280px] sm:w-64 lg:w-20' : 'w-[280px] sm:w-64 lg:w-64'
               )
         )}
       >
         {/* Brand Header */}
-        <div className="h-[64px] sm:h-[72px] shrink-0 px-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60">
+        <div className="h-[64px] sm:h-[72px] shrink-0 px-4 flex items-center justify-between border-b border-[var(--border)]">
           {(!collapsed || mobileOpen) && (
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-fuchsia-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 ring-1 ring-white/20 shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[var(--accent)] flex items-center justify-center text-white shadow-xs shrink-0">
                 <Boxes className="w-4 h-4 text-white" />
               </div>
               <div className="text-left min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-medium text-[15px] tracking-tight text-slate-900 leading-tight block truncate">
+                  <span className="font-semibold text-[15px] tracking-tight text-[var(--text)] leading-tight block truncate">
                     TZMICHA
                   </span>
-                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase shrink-0">
+                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded bg-[var(--accent-soft)] text-[var(--accent)] border border-indigo-200 dark:border-indigo-900/50 uppercase shrink-0">
                     ERP
                   </span>
                 </div>
-                <span className="text-[9px] text-slate-400 font-medium uppercase tracking-[0.08em] block truncate">
+                <span className="text-[9px] text-[var(--text-muted)] font-medium uppercase tracking-[0.08em] block truncate">
                   {activeRole === 'sales'
                     ? (currentUser.salesSubRole === 'sales_manager'
                         ? 'Sales Manager'
@@ -1224,7 +1224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
 
           {collapsed && !mobileOpen && (
-            <div className="mx-auto w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-fuchsia-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 ring-1 ring-white/20" title="Tzmicha ERP">
+            <div className="mx-auto w-9 h-9 rounded-xl bg-[var(--accent)] flex items-center justify-center text-white shadow-xs" title="Tzmicha ERP">
               <Boxes className="w-4 h-4 text-white" />
             </div>
           )}
@@ -1234,7 +1234,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={onCloseMobile}
               type="button"
-              className="lg:hidden p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
               title="Close navigation"
             >
               <X className="w-5 h-5" />
@@ -1247,20 +1247,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {currentUser.role === 'admin' && activeRole !== 'admin' && (
             <Link
               to="/admin/dashboard"
-              className="mb-2 flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 text-lime-400 hover:bg-slate-800 text-xs font-medium transition-all shadow-2xs"
+              className="mb-2 flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--surface-2)] text-[var(--accent)] hover:bg-[var(--surface)] text-xs font-medium transition-colors border border-[var(--border)]"
               title="Return to Administrator Dashboard"
             >
-              <Shield className="w-3.5 h-3.5 text-lime-400 shrink-0" />
+              <Shield className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
               {(!collapsed || mobileOpen) && <span className="truncate">← Admin Console</span>}
             </Link>
           )}
           {currentNavItems.map((item, idx) => {
             if ('group' in item) {
-              if (collapsed && !mobileOpen) return <div key={idx} className="my-2 border-t border-slate-100" />;
+              if (collapsed && !mobileOpen) return <div key={idx} className="my-2 border-t border-[var(--border)]" />;
               return (
                 <div
                   key={idx}
-                  className="px-3 pt-3.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 font-sans"
+                  className="px-3 pt-3.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] font-sans"
                 >
                   {item.group}
                 </div>
@@ -1275,10 +1275,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={collapsed && !mobileOpen ? item.name : undefined}
                 className={({ isActive }) =>
                   clsx(
-                    'flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all duration-150 group relative font-sans',
+                    'flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors duration-150 group relative font-sans',
                     isActive
-                      ? 'bg-slate-100/90 text-slate-950 font-bold shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50 font-medium',
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold border-l-2 border-[var(--accent)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] font-medium',
                     item.isComingSoon && 'opacity-85'
                   )
                 }
@@ -1287,8 +1287,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <>
                     <span
                       className={clsx(
-                        'shrink-0 transition-transform group-hover:scale-105 duration-150',
-                        isActive ? 'text-slate-950' : 'text-slate-400 group-hover:text-slate-700'
+                        'shrink-0 transition-colors duration-150',
+                        isActive ? 'text-[var(--accent)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text)]'
                       )}
                     >
                       {item.icon}
@@ -1299,7 +1299,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
 
                     {(!collapsed || mobileOpen) && item.badge !== undefined && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-slate-900 text-white text-[10px] font-mono font-medium tracking-tight">
+                      <span className="px-1.5 py-0.2 rounded-full bg-[var(--surface-2)] text-[var(--text)] text-[10px] font-mono font-medium tracking-tight border border-[var(--border)]">
                         {item.badge}
                       </span>
                     )}
@@ -1312,17 +1312,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Compact Bottom Footer with Direct Subscription Link & Collapse Toggle */}
         {!collapsed ? (
-          <div className="p-3 border-t border-slate-100 shrink-0 space-y-2 bg-white">
+          <div className="p-3 border-t border-[var(--border)] shrink-0 space-y-2 bg-[var(--sidebar)]">
             <Link
               to="/admin/subscription"
-              className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors text-xs group"
+              className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--surface)] border border-[var(--border)] transition-colors text-xs group"
               title="Manage Subscription Plans"
             >
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="font-medium text-slate-800 text-xs">Enterprise Active</span>
+                <span className="w-2 h-2 rounded-full bg-[var(--success)] animate-pulse" />
+                <span className="font-medium text-[var(--text)] text-xs">Enterprise Active</span>
               </div>
-              <span className="text-[10px] font-medium text-indigo-600 group-hover:translate-x-0.5 transition-transform">
+              <span className="text-[10px] font-medium text-[var(--accent)] group-hover:translate-x-0.5 transition-transform">
                 Plans →
               </span>
             </Link>
@@ -1330,24 +1330,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Collapse sidebar toggle button */}
             <button
               onClick={onToggleCollapse}
-              className="w-full flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-normal text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-normal text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] rounded-lg transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Collapse sidebar</span>
             </button>
           </div>
         ) : (
-          <div className="p-3 border-t border-slate-100 shrink-0 flex flex-col items-center gap-2 bg-white">
+          <div className="p-3 border-t border-[var(--border)] shrink-0 flex flex-col items-center gap-2 bg-[var(--sidebar)]">
             <Link
               to="/admin/subscription"
-              className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center hover:bg-indigo-100 transition-colors"
+              className="w-8 h-8 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center hover:bg-[var(--accent)] hover:text-white transition-colors"
               title="Subscription Plans"
             >
               <Zap className="w-4 h-4" />
             </Link>
             <button
               onClick={onToggleCollapse}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-900 cursor-pointer"
+              className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
               title="Expand sidebar"
             >
               <ChevronRight className="w-4 h-4" />

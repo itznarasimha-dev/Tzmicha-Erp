@@ -19,7 +19,7 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
   return (
     <div
       className={clsx(
-        'inline-flex p-1 rounded-2xl bg-slate-100/80 backdrop-blur-md border border-slate-200/80 overflow-x-auto max-w-full',
+        'inline-flex p-1 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] overflow-x-auto max-w-full font-sans',
         className
       )}
     >
@@ -30,10 +30,10 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
             key={tab.id}
             onClick={() => onChange(tab.id)}
             className={clsx(
-              'flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-medium transition-all duration-200 whitespace-nowrap cursor-pointer select-none',
+              'flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer select-none',
               isActive
-                ? 'bg-white text-indigo-700 shadow-sm border border-slate-200/80 font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)] font-semibold'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface)]/50'
             )}
           >
             {tab.icon && <span className="w-3.5 h-3.5 shrink-0">{tab.icon}</span>}
@@ -41,10 +41,10 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
             {tab.badge !== undefined && (
               <span
                 className={clsx(
-                  'text-[10px] font-medium px-1.5 py-0.5 rounded-full',
+                  'text-[11px] font-semibold px-1.5 py-0.2 rounded-full',
                   isActive
-                    ? 'bg-indigo-100 text-indigo-700'
-                    : 'bg-slate-200 text-slate-700'
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'bg-[var(--border)] text-[var(--text-secondary)]'
                 )}
               >
                 {tab.badge}
