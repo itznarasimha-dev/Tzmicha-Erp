@@ -10,7 +10,7 @@ import { useErpStore } from '../../../store/useErpStore';
  * rather than pretending persistence succeeded.
  */
 export async function persistSalesAction(apiCall, contextLabel = 'Sales operation', hooks = {}) {
-  if (!getAuthToken() && !useErpStore.getState().isAuthenticated) {
+  if (!getAuthToken()) {
     return { skipped: true };
   }
   try {
@@ -72,38 +72,130 @@ export function mapBackendProduct(raw) {
   };
 }
 
+/**
+ * The backend returns canonical `erp.mkt_leads` rows (see mapLead) plus the
+ * current `assignment`. Translate that single source of truth into the shape
+ * the Sales inbound UI has always used. Legacy snake_case rows are still
+ * accepted so older payloads do not break.
+ */
+export function mapBackendLeadStatus(raw) {
+  const assignment = raw.assignment || null;
+  const leadStatus = String(raw.status || '').trim();
+  const salesStatus = String(assignment?.salesStatus || '').trim();
+
+  if (leadStatus === 'Converted' || salesStatus === 'Won') return 'Converted';
+  if (['Rejected', 'Lost', 'Not Interested'].includes(leadStatus) || salesStatus === 'Lost') {
+    return 'Rejected';
+  }
+  if (salesStatus === 'Assigned') return 'Assigned';
+  if (salesStatus === 'Contacted' || salesStatus === 'Meeting Scheduled' || salesStatus === 'Proposal Sent' || salesStatus === 'Negotiation') {
+    return 'Under Review';
+  }
+  if (leadStatus === 'Qualified') return 'Accepted';
+  if (leadStatus === 'Sent to Sales') return assignment ? 'Assigned' : 'New';
+  if (leadStatus === 'New' || leadStatus === 'Contacted' || leadStatus === 'Interested' || leadStatus === 'Follow-up Required') {
+    return 'New';
+  }
+  return leadStatus || 'New';
+}
+
 export function mapBackendLead(raw) {
+  const assignment = raw.assignment || null;
+  const createdAt = raw.createdAt || raw.created_at || null;
+  const updatedAt = raw.updatedAt || raw.updated_at || null;
+  const assignedAt = assignment?.assignedAt || raw.assignedAt || raw.assigned_at || null;
+  const companyName = raw.company || raw.companyName || '';
+  const contactName = raw.name || raw.contactName || raw.customerName || '';
+  const phone = raw.phone || raw.mobile || '';
+  const product = raw.product || raw.productInterest || raw.interestedProduct || '';
+  const status = mapBackendLeadStatus(raw);
+
   return {
     id: raw.id,
-    leadId: raw.leadNumber || raw.leadCode || raw.leadId || raw.id,
-    companyName: raw.customerName || raw.companyName || '',
-    customerName: raw.contactName || raw.customerName || '',
-    mobile: raw.phone || raw.mobile || '',
-    phone: raw.phone || '',
+    backendId: raw.id,
+    leadId: raw.code || raw.leadNumber || raw.leadCode || raw.leadId || raw.id,
+    marketingRecordRef: raw.id,
+    marketingLeadId: raw.id,
+    contactName,
+    customerName: contactName,
+    companyName,
+    mobile: phone,
+    phone,
+    whatsapp: raw.whatsapp || phone,
     email: raw.email || '',
-    location: raw.city || raw.location || '',
-    interestedProduct: raw.productInterest || raw.interestedProduct || '',
+    location: raw.location || raw.city || '',
+    city: raw.city || raw.location || '',
+    state: raw.state || '',
+    address: raw.address || '',
+    interestedProduct: product,
+    requirement: raw.notes || raw.requirement || '',
     estimatedValue: Number(raw.estimatedValue ?? 0),
-    dateReceived: raw.createdAt ? String(raw.createdAt).split('T')[0] : raw.dateReceived || '',
-    sentBy: raw.sourceCampaign || raw.sentBy || 'Marketing Team',
-    status: raw.status || 'New',
+    customerBudget: Number(raw.customerBudget ?? 0),
+    productId: raw.productId ?? null,
+    campaignId: raw.campaignId ?? null,
+    campaignName: raw.campaignName || 'Marketing handover',
+    priority: raw.priority || 'Medium',
+    dateReceived: createdAt ? String(createdAt).split('T')[0] : raw.dateReceived || '',
+    forwardedAt: createdAt,
+    handoverAt: assignedAt || createdAt,
+    sentBy: raw.generatedByName || raw.sentBy || 'Marketing Team',
+    sentByRole: raw.generatedByName ? 'Marketing' : raw.sentByRole || 'Marketing',
+    status,
+    backendStatus: raw.status || null,
     notes: raw.notes || '',
-    assignedEmployeeId: raw.assignedToId || raw.assignedEmployeeId || null,
-    assignedEmployeeName: raw.assignedTo?.name || raw.assignedEmployeeName || null,
-    linkedCustomerId: raw.convertedPartyId || raw.linkedCustomerId || null,
+    assignedEmployeeId: assignment?.salesRepId || raw.assignedTo || raw.assignedToId || raw.assignedEmployeeId || null,
+    assignedEmployeeName: assignment?.salesRepName || raw.assignedToName || raw.assignedEmployeeName || null,
+    assignedBy: assignment?.assignedBy || raw.assignedBy || null,
+    assignedAt,
+    assignmentInstructions: assignment?.handoffNote || raw.assignmentInstructions || '',
+    salesStatus: assignment?.salesStatus || null,
+    linkedCustomerId: raw.customerId || raw.convertedPartyId || raw.linkedCustomerId || null,
+    pipelineOpportunityId: null,
+    statusHistory: assignedAt
+      ? [
+          {
+            status: 'Assigned',
+            changedBy: assignment?.salesRepName || 'Sales',
+            role: 'Sales',
+            changedAt: assignedAt,
+            notes: assignment?.handoffNote || 'Assigned by Sales Manager',
+          },
+        ]
+      : [],
+    followUpHistory: [],
+    marketingReviews: [],
+    assignment,
+    lastModifiedAt: updatedAt,
   };
 }
 
 export function mapBackendFollowUp(raw) {
+  const dueAt = raw.dueAt || raw.dueDate || null;
+  const dueDate = dueAt ? String(dueAt).split('T')[0] : raw.followUpDate || '';
+  const reason = raw.reason || raw.notes || raw.subject || '';
+  const methodToMode = {
+    Call: 'Phone Call',
+    WhatsApp: 'WhatsApp',
+    Email: 'Email',
+    Meeting: 'Meeting',
+    Visit: 'Visit',
+    Other: 'Other',
+  };
   return {
     id: raw.id,
-    customerId: raw.partyId || raw.customerId || '',
-    customerName: raw.party?.businessName || raw.party?.name || raw.customerName || 'Customer',
-    followUpDate: raw.dueDate ? String(raw.dueDate).split('T')[0] : raw.followUpDate || '',
-    dueDate: raw.dueDate ? String(raw.dueDate).split('T')[0] : '',
-    mode: raw.mode || 'Phone Call',
-    subject: raw.subject || '',
-    notes: raw.notes || '',
+    leadId: raw.leadId || null,
+    leadCode: raw.leadCode || '',
+    customerId: raw.leadId || raw.partyId || raw.customerId || '',
+    customerName: raw.leadName || raw.party?.businessName || raw.party?.name || raw.customerName || 'Customer',
+    followUpDate: dueDate,
+    dueDate,
+    dueAt,
+    mode: raw.mode || methodToMode[raw.method] || 'Phone Call',
+    method: raw.method || 'Call',
+    subject: reason,
+    reason,
+    notes: raw.notes || reason,
+    latestResponse: raw.latestResponse || '',
     status: raw.status || 'Scheduled',
     owner: raw.ownerUser?.name || raw.owner || 'Sales Staff',
     priority: raw.priority || 'Medium',
@@ -386,16 +478,26 @@ export function mapBackendInvoice(raw) {
   };
 }
 
-export async function fetchSalesBootstrapData(canAccessPipeline) {
-  if (!getAuthToken() && !useErpStore.getState().isAuthenticated) return null;
+/**
+ * Lead-specific live refresh. Kept separate from the general bootstrap so an
+ * unrelated endpoint failure cannot hide the Marketing inbound list, and so a
+ * confirmed handover can refresh only the data it changes.
+ */
+export async function fetchSalesLeads() {
+  if (!getAuthToken()) return null;
+  const rows = await salesApi.listLeads();
+  return Array.isArray(rows) ? rows.map(mapBackendLead) : [];
+}
 
-  const [customers, products, quotations, orders, leads, followups, dispatchBundle, invoices, payments, expenses, attendance] =
+export async function fetchSalesBootstrapData(canAccessPipeline) {
+  if (!getAuthToken()) return null;
+
+  const [customers, products, quotations, orders, followups, dispatchBundle, invoices, payments, expenses, attendance] =
     await Promise.all([
       salesApi.listCustomers(),
       salesApi.listProducts(),
       salesApi.listQuotations(),
       salesApi.listOrders(),
-      salesApi.listLeads(),
       salesApi.listFollowUps(),
       salesApi.listDispatchesAndReturns(),
       financeApi.listInvoices(),
@@ -414,7 +516,6 @@ export async function fetchSalesBootstrapData(canAccessPipeline) {
     products: Array.isArray(products) ? products.map(mapBackendProduct) : [],
     quotations: Array.isArray(quotations) ? quotations.map(mapBackendQuotation) : [],
     orders: Array.isArray(orders) ? orders.map(mapBackendOrder) : [],
-    leads: Array.isArray(leads) ? leads.map(mapBackendLead) : [],
     followups: Array.isArray(followups) ? followups.map(mapBackendFollowUp) : [],
     dispatches: Array.isArray(dispatchBundle?.dispatches) ? dispatchBundle.dispatches.map(mapBackendDispatch) : [],
     returns: Array.isArray(dispatchBundle?.returns) ? dispatchBundle.returns.map(mapBackendReturn) : [],

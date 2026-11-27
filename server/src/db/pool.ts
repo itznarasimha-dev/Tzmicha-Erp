@@ -4,7 +4,7 @@ import { logger } from '../logger.js'
 
 const { Pool } = pg
 
-let pool: pg.Pool | null = null
+let defaultPoolInstance: pg.Pool | null = null
 
 /**
  * The API never uses the Supabase service-role key. It connects with a normal
@@ -12,13 +12,13 @@ let pool: pg.Pool | null = null
  * (`authenticated`) inside a transaction. See `db/transaction.ts`.
  */
 export function getPool(): pg.Pool {
-  if (!pool) {
+  if (!defaultPoolInstance) {
     const config = getConfig()
     const cleanConnectionString = config.DATABASE_URL
       ? config.DATABASE_URL.replace(/([?&])sslmode=[^&]+(&|$)/g, '$1').replace(/[?&]$/, '')
       : undefined
 
-    pool = new Pool({
+    defaultPoolInstance = new Pool({
       connectionString: cleanConnectionString,
       ssl: config.DB_SSL ? { rejectUnauthorized: false } : undefined,
       max: config.DB_POOL_MAX,
@@ -29,13 +29,17 @@ export function getPool(): pg.Pool {
       application_name: 'totally-erp-api',
     })
 
-    pool.on('error', (error) => {
+    defaultPoolInstance.on('error', (error) => {
       logger.error({ err: error }, 'Idle Postgres client emitted an error')
     })
   }
 
-  return pool
+  return defaultPoolInstance
 }
+
+export const pool: pg.Pool = new Proxy({} as pg.Pool, {
+  get: (_target, prop) => (getPool() as any)[prop],
+})
 
 /**
  * Owner-level query. Reserved for identity resolution and health checks.
@@ -50,9 +54,9 @@ export async function queryAsOwner<T extends pg.QueryResultRow = pg.QueryResultR
 }
 
 export async function closePool(): Promise<void> {
-  if (pool) {
-    const current = pool
-    pool = null
+  if (defaultPoolInstance) {
+    const current = defaultPoolInstance
+    defaultPoolInstance = null
     await current.end()
   }
 }

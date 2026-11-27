@@ -1,67 +1,107 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import {
-  DEMO_CUSTOMERS,
-  DEMO_PRODUCTS,
-  DEMO_SALES_INVOICES,
-  DEMO_ENGINEERS,
-  DEMO_EMPLOYEES,
-  INITIAL_SERVICE_REQUESTS,
-  INITIAL_WORK_ASSIGNMENTS,
-  INITIAL_SCHEDULES,
-  DEMO_SPARE_PARTS,
-  DEMO_SPARE_PART_REQUESTS,
-  DEMO_INVENTORY_PROPOSALS,
-  DEMO_STOCK_MOVEMENTS,
-  DEMO_WARRANTY_AMC,
-  DEMO_WARRANTY_RECORDS,
-  DEMO_AMC_RECORDS,
-  DEMO_SERVICE_BILLING,
-  DEMO_SERVICE_HISTORY,
-  SERVICE_STORAGE_KEY
-} from '../data/initialServiceData';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { useErpStore } from '../../../store/useErpStore';
+import { getAuthToken } from '../../../api/client';
+import { getApiBaseUrl } from '../../../lib/api/client';
+
+const SERVICE_STORAGE_KEY = 'apex_erp_service_state_v2';
+
+const EMPTY_SERVICE_DATA = {
+  serviceRequests: [],
+  assignments: [],
+  schedules: [],
+  spareParts: [],
+  sparePartRequests: [],
+  inventoryProposals: [],
+  stockMovements: [],
+  warrantyRecords: [],
+  amcRecords: [],
+  warrantyAmcRecords: [],
+  serviceBilling: [],
+  serviceHistory: [],
+};
 
 const ScheduleContext = createContext(null);
 
 export function ScheduleProvider({ children }) {
-  // Load unified operations state from localStorage or initial dataset
+  const storeCustomers = useErpStore((s) => s.customers);
+  const storeProducts = useErpStore((s) => s.products);
+  const storeInvoices = useErpStore((s) => s.invoices);
+  const storeUsers = useErpStore((s) => s.users);
+
+  const liveCustomers = useMemo(
+    () =>
+      (storeCustomers || []).map((c) => ({
+        ...c,
+        id: c.id,
+        code: c.id,
+        name: c.name,
+        contactPerson: c.contactPerson || '',
+        phone: c.phone || '',
+        email: c.email || '',
+        address: c.address || '',
+      })),
+    [storeCustomers]
+  );
+
+  const liveProducts = useMemo(
+    () =>
+      (storeProducts || []).map((p) => ({
+        ...p,
+        id: p.id,
+        name: p.name,
+        sku: p.sku,
+        category: p.category,
+      })),
+    [storeProducts]
+  );
+
+  const liveEngineers = useMemo(
+    () =>
+      (storeUsers || [])
+        .filter((u) => u.role === 'service' && (!u.serviceSubRole || u.serviceSubRole === 'engineer' || u.serviceSubRole === 'manager'))
+        .map((u) => ({
+          id: u.employeeId || u.id,
+          name: u.name,
+          role: u.designation || 'Service Engineer',
+          phone: u.phone || '',
+          region: u.assignedRegionId || 'all',
+          specialization: u.department || 'Field Service & Machinery',
+          status: 'Available',
+        })),
+    [storeUsers]
+  );
+
+  const liveEmployees = useMemo(
+    () =>
+      (storeUsers || [])
+        .filter((u) => u.role === 'service' && (u.serviceSubRole === 'employee' || u.serviceSubRole === 'coordinator'))
+        .map((u) => ({
+          id: u.employeeId || u.id,
+          name: u.name,
+          role: u.designation || 'Service Support Associate',
+          phone: u.phone || '',
+          region: u.assignedRegionId || 'all',
+        })),
+    [storeUsers]
+  );
+
+  // Load operations state from local cache if available, otherwise empty until live DB fetch completes
   const [data, setData] = useState(() => {
     try {
       const stored = localStorage.getItem(SERVICE_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (
-          parsed.serviceRequests &&
-          parsed.assignments &&
-          parsed.schedules &&
-          parsed.spareParts &&
-          parsed.serviceBilling &&
-          parsed.serviceHistory
-        ) {
-          if (!parsed.sparePartRequests) parsed.sparePartRequests = DEMO_SPARE_PART_REQUESTS;
-          if (!parsed.inventoryProposals) parsed.inventoryProposals = DEMO_INVENTORY_PROPOSALS;
-          if (!parsed.stockMovements) parsed.stockMovements = DEMO_STOCK_MOVEMENTS;
-          if (!parsed.warrantyRecords) parsed.warrantyRecords = DEMO_WARRANTY_RECORDS;
-          if (!parsed.amcRecords) parsed.amcRecords = DEMO_AMC_RECORDS;
-          return parsed;
+        if (parsed && typeof parsed === 'object') {
+          return {
+            ...EMPTY_SERVICE_DATA,
+            ...parsed,
+          };
         }
       }
     } catch {
       // Fallback
     }
-    return {
-      serviceRequests: INITIAL_SERVICE_REQUESTS,
-      assignments: INITIAL_WORK_ASSIGNMENTS,
-      schedules: INITIAL_SCHEDULES,
-      spareParts: DEMO_SPARE_PARTS,
-      sparePartRequests: DEMO_SPARE_PART_REQUESTS,
-      inventoryProposals: DEMO_INVENTORY_PROPOSALS,
-      stockMovements: DEMO_STOCK_MOVEMENTS,
-      warrantyRecords: DEMO_WARRANTY_RECORDS,
-      amcRecords: DEMO_AMC_RECORDS,
-      warrantyAmcRecords: DEMO_WARRANTY_AMC,
-      serviceBilling: DEMO_SERVICE_BILLING,
-      serviceHistory: DEMO_SERVICE_HISTORY
-    };
+    return { ...EMPTY_SERVICE_DATA };
   });
 
   // Save changes to localStorage
@@ -73,18 +113,133 @@ export function ScheduleProvider({ children }) {
     }
   }, [data]);
 
-  const serviceRequests = data.serviceRequests;
-  const assignments = data.assignments;
-  const schedules = data.schedules;
-  const spareParts = data.spareParts;
-  const sparePartRequests = data.sparePartRequests || DEMO_SPARE_PART_REQUESTS;
-  const inventoryProposals = data.inventoryProposals || DEMO_INVENTORY_PROPOSALS;
-  const stockMovements = data.stockMovements || DEMO_STOCK_MOVEMENTS;
-  const warrantyRecords = data.warrantyRecords || DEMO_WARRANTY_RECORDS;
-  const amcRecords = data.amcRecords || DEMO_AMC_RECORDS;
-  const warrantyAmcRecords = data.warrantyRecords || DEMO_WARRANTY_AMC;
-  const serviceBilling = data.serviceBilling;
-  const serviceHistory = data.serviceHistory;
+  // Fetch live backend machinery, service requests, and spare parts requests
+  useEffect(() => {
+    const token = getAuthToken() || '';
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const apiBase = getApiBaseUrl();
+    Promise.allSettled([
+      fetch(`${apiBase}/service/machinery`, { headers }),
+      fetch(`${apiBase}/service/requests`, { headers }),
+      fetch(`${apiBase}/service/spare-parts/requests`, { headers }),
+    ]).then(async ([machRes, reqRes, sprRes]) => {
+      let liveWarranty = [];
+      let liveAmc = [];
+      let liveRequests = null;
+      let liveSprs = null;
+
+      if (machRes.status === 'fulfilled' && machRes.value.ok) {
+        const json = await machRes.value.json().catch(() => null);
+        if (Array.isArray(json?.data)) {
+          liveWarranty = json.data.map((m, idx) => ({
+            id: m.id || `WAR-${idx + 1}`,
+            machineryId: m.id,
+            customerId: m.customer_id,
+            customerName: m.customer_name || 'Customer Asset',
+            productId: m.product_id || m.id,
+            productName: m.model_name,
+            serialNumber: m.machine_serial_number,
+            invoiceNumber: m.invoice_number || '',
+            purchaseDate: m.installation_date,
+            warrantyStartDate: m.warranty_start_date,
+            warrantyEndDate: m.warranty_end_date,
+            warrantyDuration: '12 Months',
+            coverageType: 'Standard Manufacturer Warranty',
+            warrantyStatus: m.is_warranty_active ? 'Active' : 'Expired',
+            exclusions: 'Standard improper use exclusions.',
+            claimHistory: 'Registered machine asset.',
+            remarks: m.notes || '',
+          }));
+
+          liveAmc = json.data
+            .filter((m) => m.amc_status && m.amc_status !== 'none')
+            .map((m, idx) => ({
+              id: m.amc_contract_id || `AMC-${idx + 1}`,
+              machineryId: m.id,
+              customerId: m.customer_id,
+              customerName: m.customer_name,
+              productId: m.product_id || m.id,
+              productName: m.model_name,
+              contractNumber: m.amc_contract_number || `AMC-${m.machine_serial_number}`,
+              contractStartDate: m.amc_start_date,
+              contractEndDate: m.amc_end_date,
+              contractDuration: '12 Months',
+              visitsIncluded: Number(m.visits_included || 4),
+              visitsCompleted: Number(m.visits_completed || 0),
+              remainingVisits: Math.max(0, Number(m.visits_included || 4) - Number(m.visits_completed || 0)),
+              amcValue: Number(m.amc_value || 0),
+              amcStatus: m.is_amc_active ? 'Active' : 'Expired',
+              amcType: 'Comprehensive AMC',
+              nextScheduledMaintenance: m.amc_end_date,
+              remarks: m.notes || '',
+            }));
+        }
+      }
+
+      if (reqRes.status === 'fulfilled' && reqRes.value.ok) {
+        const json = await reqRes.value.json().catch(() => null);
+        if (Array.isArray(json?.data)) {
+          liveRequests = json.data.map((r) => ({
+            id: r.ticket_number || r.id,
+            backendId: r.id,
+            customerId: r.customer_id || '',
+            customerName: r.customer_name || '',
+            productName: r.model_name || r.machine_serial_number || 'Equipment',
+            serviceCategory: r.category || 'Breakdown Repair',
+            serviceType: r.service_type || 'Paid Service',
+            priority: r.priority || 'Medium',
+            status: r.status || 'Open',
+            issueDescription: r.issue_description || r.description || '',
+            assignedEngineerId: r.assigned_engineer_id || '',
+            assignedEngineerName: r.assigned_engineer_name || '',
+            preferredDate: r.created_at ? String(r.created_at).slice(0, 10) : '',
+            createdAt: r.created_at || '',
+          }));
+        }
+      }
+
+      if (sprRes.status === 'fulfilled' && sprRes.value.ok) {
+        const json = await sprRes.value.json().catch(() => null);
+        if (Array.isArray(json?.data)) {
+          liveSprs = json.data.map((s) => ({
+            id: s.request_number || s.id,
+            backendId: s.id,
+            serviceRequestId: s.service_request_id || '',
+            partId: s.part_id || s.product_id || '',
+            partName: s.part_name || '',
+            requestedQty: Number(s.requested_qty || 0),
+            approvedQty: Number(s.approved_qty || 0),
+            status: s.status || 'Requested',
+            createdAt: s.created_at || '',
+          }));
+        }
+      }
+
+      setData((prev) => ({
+        ...prev,
+        ...(machRes.status === 'fulfilled' && machRes.value.ok
+          ? { warrantyRecords: liveWarranty, amcRecords: liveAmc, warrantyAmcRecords: liveWarranty }
+          : {}),
+        ...(liveRequests ? { serviceRequests: liveRequests } : {}),
+        ...(liveSprs ? { sparePartRequests: liveSprs } : {}),
+      }));
+    });
+  }, []);
+
+  const serviceRequests = data.serviceRequests || [];
+  const assignments = data.assignments || [];
+  const schedules = data.schedules || [];
+  const spareParts = data.spareParts || [];
+  const sparePartRequests = data.sparePartRequests || [];
+  const inventoryProposals = data.inventoryProposals || [];
+  const stockMovements = data.stockMovements || [];
+  const warrantyRecords = data.warrantyRecords || [];
+  const amcRecords = data.amcRecords || [];
+  const warrantyAmcRecords = data.warrantyRecords || [];
+  const serviceBilling = data.serviceBilling || [];
+  const serviceHistory = data.serviceHistory || [];
 
   /**
    * 1. Add New Service Request
@@ -96,17 +251,25 @@ export function ScheduleProvider({ children }) {
     const now = new Date();
     const formattedDate = now.toISOString().slice(0, 10);
 
-    const customer = DEMO_CUSTOMERS.find(
-      (c) => c.id === reqPayload.customerId || c.code === reqPayload.customerId
-    ) || DEMO_CUSTOMERS[0];
+    const customer =
+      liveCustomers.find((c) => c.id === reqPayload.customerId || c.code === reqPayload.customerId) ||
+      liveCustomers[0] || {
+        id: reqPayload.customerId || '',
+        name: reqPayload.customerName || 'Customer',
+        contactPerson: reqPayload.contactPerson || '',
+        phone: reqPayload.contactNumber || '',
+        email: reqPayload.email || '',
+        address: reqPayload.serviceLocation || '',
+      };
 
-    const product = DEMO_PRODUCTS.find(
-      (p) => p.id === reqPayload.productId || p.name === reqPayload.productName
-    ) || DEMO_PRODUCTS[0];
+    const product =
+      liveProducts.find((p) => p.id === reqPayload.productId || p.name === reqPayload.productName) ||
+      liveProducts[0] || { id: reqPayload.productId || '', name: reqPayload.productName || 'Equipment' };
 
-    const invoice = DEMO_SALES_INVOICES.find(
-      (inv) => inv.customerId === customer.id || inv.invoiceNo === reqPayload.invoiceNo
-    ) || { invoiceNo: 'INV-2026-090', orderNo: 'SO-2026-042', purchaseDate: '2026-10-18' };
+    const invoice =
+      (storeInvoices || []).find(
+        (inv) => inv.customerId === customer.id || inv.invoiceNumber === reqPayload.invoiceNo
+      ) || { invoiceNumber: reqPayload.invoiceNo || '', orderNumber: '', date: formattedDate };
 
     const newRequest = {
       id: newId,
@@ -126,9 +289,9 @@ export function ScheduleProvider({ children }) {
       productId: product.id,
       productName: reqPayload.productName || product.name,
       serialNumber: reqPayload.serialNumber || `SN-${Date.now().toString().slice(-6)}`,
-      invoiceNo: reqPayload.invoiceNo || invoice.invoiceNo,
-      orderNo: reqPayload.orderNo || invoice.orderNo,
-      purchaseDate: reqPayload.purchaseDate || invoice.purchaseDate,
+      invoiceNo: reqPayload.invoiceNo || invoice.invoiceNumber || invoice.invoiceNo || '',
+      orderNo: reqPayload.orderNo || invoice.orderNumber || invoice.orderNo || '',
+      purchaseDate: reqPayload.purchaseDate || invoice.date || invoice.purchaseDate || formattedDate,
       warrantyStatus: reqPayload.warrantyStatus || 'Active (Manufacturer 12-Mo)',
       amcStatus: reqPayload.amcStatus || 'Standard AMC',
       issueType: reqPayload.issueType || 'Operational Fault',
@@ -492,7 +655,7 @@ export function ScheduleProvider({ children }) {
             customerName: sr.customerName,
             productName: sr.productName,
             issueCategory: sr.serviceCategory,
-            assignedEngineerName: sr.assignedEngineerName || 'David Chen',
+            assignedEngineerName: sr.assignedEngineerName || 'Unassigned',
             serviceDate: new Date().toISOString().slice(0, 10),
             resolutionSummary: workPerformed || diagnosis || 'Service execution verified and completed.',
             status: 'Completed',
@@ -538,9 +701,9 @@ export function ScheduleProvider({ children }) {
       serviceRequestId: invPayload.serviceRequestId,
       customerId: invPayload.customerId,
       customerName: invPayload.customerName,
-      salesInvoiceRef: invPayload.salesInvoiceRef || 'INV-2026-090',
-      productName: invPayload.productName || 'Industrial Equipment',
-      assignedEngineerName: invPayload.assignedEngineerName || 'David Chen',
+      salesInvoiceRef: invPayload.salesInvoiceRef || '',
+      productName: invPayload.productName || 'Equipment',
+      assignedEngineerName: invPayload.assignedEngineerName || 'Service Engineer',
       invoiceDate: formattedDate,
       dueDate: invPayload.dueDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
       paymentTerms: invPayload.paymentTerms || 'Net 30 Days',
@@ -886,7 +1049,7 @@ export function ScheduleProvider({ children }) {
         ...prev,
         sparePartRequests: updatedRequests,
         spareParts: updatedParts,
-        stockMovements: [movement, ...(prev.stockMovements || DEMO_STOCK_MOVEMENTS)]
+        stockMovements: [movement, ...(prev.stockMovements || [])]
       };
     });
   };
@@ -948,7 +1111,7 @@ export function ScheduleProvider({ children }) {
         ...prev,
         sparePartRequests: updatedRequests,
         spareParts: updatedParts,
-        stockMovements: [movement, ...(prev.stockMovements || DEMO_STOCK_MOVEMENTS)]
+        stockMovements: [movement, ...(prev.stockMovements || [])]
       };
     });
   };
@@ -1013,7 +1176,7 @@ export function ScheduleProvider({ children }) {
         ...prev,
         sparePartRequests: updatedRequests,
         spareParts: updatedParts,
-        stockMovements: [movement, ...(prev.stockMovements || DEMO_STOCK_MOVEMENTS)]
+        stockMovements: [movement, ...(prev.stockMovements || [])]
       };
     });
   };
@@ -1098,7 +1261,7 @@ export function ScheduleProvider({ children }) {
       return {
         ...prev,
         spareParts: updatedParts,
-        stockMovements: [movement, ...(prev.stockMovements || DEMO_STOCK_MOVEMENTS)]
+        stockMovements: [movement, ...(prev.stockMovements || [])]
       };
     });
   };
@@ -1282,7 +1445,9 @@ export function ScheduleProvider({ children }) {
         }
       }
 
-      const customer = DEMO_CUSTOMERS.find((c) => c.id === customerId) || DEMO_CUSTOMERS[0];
+      const customer =
+        liveCustomers.find((c) => c.id === customerId) ||
+        liveCustomers[0] || { address: '', city: '', contactPerson: '', phone: '' };
 
       const newSchedule = {
         id: newSchId,
@@ -1291,8 +1456,8 @@ export function ScheduleProvider({ children }) {
         customerName,
         customerLocation: customer.address || customer.city,
         customerContact: `${customer.contactPerson} • ${customer.phone}`,
-        assignedEngineerId: engineerId || 'ENG-01',
-        assignedEngineerName: engineerName || 'David Chen',
+        assignedEngineerId: engineerId || '',
+        assignedEngineerName: engineerName || 'Unassigned',
         supportingEmployeeId: null,
         supportingEmployeeName: null,
         serviceCategory: 'Preventive Maintenance',
@@ -1381,7 +1546,7 @@ export function ScheduleProvider({ children }) {
 
     setData((prev) => ({
       ...prev,
-      warrantyRecords: [newRecord, ...(prev.warrantyRecords || DEMO_WARRANTY_RECORDS)]
+      warrantyRecords: [newRecord, ...(prev.warrantyRecords || [])]
     }));
     return newRecord;
   };
@@ -1398,7 +1563,7 @@ export function ScheduleProvider({ children }) {
       id: newId,
       customerId: contractPayload.customerId,
       customerName: contractPayload.customerName,
-      productId: contractPayload.productId || 'PRD-M-101',
+      productId: contractPayload.productId || '',
       productName: contractPayload.productName,
       contractNumber: contractPayload.contractNumber || `AMC-2026-REG${randCode}`,
       contractStartDate: contractPayload.contractStartDate,
@@ -1416,7 +1581,7 @@ export function ScheduleProvider({ children }) {
 
     setData((prev) => ({
       ...prev,
-      amcRecords: [newContract, ...(prev.amcRecords || DEMO_AMC_RECORDS)]
+      amcRecords: [newContract, ...(prev.amcRecords || [])]
     }));
     return newContract;
   };
@@ -1427,7 +1592,7 @@ export function ScheduleProvider({ children }) {
   const renewAmcContract = (contractId, { extensionMonths = 12, newAmcType, additionalVisits = 4 }) => {
     setData((prev) => ({
       ...prev,
-      amcRecords: (prev.amcRecords || DEMO_AMC_RECORDS).map((rec) => {
+      amcRecords: (prev.amcRecords || []).map((rec) => {
         if (rec.id === contractId) {
           const currentEnd = rec.contractEndDate ? new Date(rec.contractEndDate) : new Date();
           const newEnd = new Date(currentEnd);
@@ -1451,26 +1616,41 @@ export function ScheduleProvider({ children }) {
   /**
    * 20. Reset Demo Data
    */
+  /**
+   * 20. Request Service Ticket Refund
+   */
+  const requestServiceTicketRefund = async (ticketId, { customerId, refundAmount, reason }) => {
+    const token = getAuthToken() || '';
+    try {
+      const res = await fetch(`/api/service/tickets/${ticketId}/refund-request`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          customerId: customerId || '',
+          refundAmount: Number(refundAmount),
+          reason: reason || 'Customer service claim refund',
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return json.data;
+      }
+    } catch {
+      // fallback
+    }
+    return { refundNumber: '', refundAmount, status: 'pending_approval' };
+  };
+
   const resetDemoData = () => {
     try {
       localStorage.removeItem(SERVICE_STORAGE_KEY);
     } catch {
       // Ignore
     }
-    setData({
-      serviceRequests: INITIAL_SERVICE_REQUESTS,
-      assignments: INITIAL_WORK_ASSIGNMENTS,
-      schedules: INITIAL_SCHEDULES,
-      spareParts: DEMO_SPARE_PARTS,
-      sparePartRequests: DEMO_SPARE_PART_REQUESTS,
-      inventoryProposals: DEMO_INVENTORY_PROPOSALS,
-      stockMovements: DEMO_STOCK_MOVEMENTS,
-      warrantyRecords: DEMO_WARRANTY_RECORDS,
-      amcRecords: DEMO_AMC_RECORDS,
-      warrantyAmcRecords: DEMO_WARRANTY_AMC,
-      serviceBilling: DEMO_SERVICE_BILLING,
-      serviceHistory: DEMO_SERVICE_HISTORY
-    });
+    setData({ ...EMPTY_SERVICE_DATA });
   };
 
   const value = {
@@ -1489,11 +1669,11 @@ export function ScheduleProvider({ children }) {
     warrantyAmcRecords,
     serviceBilling,
     serviceHistory,
-    customers: DEMO_CUSTOMERS,
-    products: DEMO_PRODUCTS,
-    salesInvoices: DEMO_SALES_INVOICES,
-    engineers: DEMO_ENGINEERS,
-    employees: DEMO_EMPLOYEES,
+    customers: liveCustomers,
+    products: liveProducts,
+    salesInvoices: storeInvoices || [],
+    engineers: liveEngineers,
+    employees: liveEmployees,
     addServiceRequest,
     acceptServiceRequest,
     rejectServiceRequest,
@@ -1535,6 +1715,7 @@ export function ScheduleProvider({ children }) {
     addWarrantyRecord,
     registerAmcContract,
     renewAmcContract,
+    requestServiceTicketRefund,
     resetDemoData
   };
 

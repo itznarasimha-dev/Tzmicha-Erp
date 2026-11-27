@@ -1,6 +1,6 @@
 // Comprehensive Domain Type Definitions for ApexFlow Manufacturing & Regional ERP
 
-export type UserRole = 'admin' | 'manager' | 'sales' | 'marketing' | 'store_manager' | 'finance' | 'service' | 'hr';
+export type UserRole = 'admin' | 'manager' | 'sales' | 'marketing' | 'store_manager' | 'finance' | 'accountant' | 'service' | 'hr';
 
 export type SubscriptionPlan = 'Standard' | 'Professional' | 'Enterprise';
 
@@ -92,6 +92,7 @@ export interface User {
   salesSubRole?: 'sales_manager' | 'sales_coordinator' | 'sales_rep' | 'junior_sales';
   marketingSubRole?: 'marketing_manager' | 'marketing_senior' | 'marketing_junior';
   serviceSubRole?: 'manager' | 'coordinator' | 'engineer' | 'employee';
+  financeSubRole?: 'finance_manager' | 'accountant';
   avatar: string;
   phone: string;
   employeeId?: string;
@@ -144,11 +145,72 @@ export interface StorageLocation {
   zone: string;
 }
 
+export type ProductCategoryFamily =
+  | 'food_agro'
+  | 'electronics_machinery'
+  | 'industrial_chemicals'
+  | 'packaging_raw'
+  | 'safety_hardware'
+  | 'chemicals_resins'
+  | 'packaging_safety';
+
 export interface ProductCategory {
   id: string;
   name: string;
   code: string;
+  family?: ProductCategoryFamily;
+  trackExpiry?: boolean;
+  requiresWarranty?: boolean;
+  requiresSerial?: boolean;
 }
+
+export const DEFAULT_PRODUCT_CATEGORIES: ProductCategory[] = [
+  {
+    id: 'cat-food-01',
+    name: 'Food & Agro-Consumables',
+    code: 'FOOD-AGRO',
+    family: 'food_agro',
+    trackExpiry: true,
+    requiresWarranty: false,
+    requiresSerial: false,
+  },
+  {
+    id: 'cat-elec-02',
+    name: 'Electronics, Machinery & Hardware',
+    code: 'ELEC-MACH',
+    family: 'electronics_machinery',
+    trackExpiry: false,
+    requiresWarranty: true,
+    requiresSerial: true,
+  },
+  {
+    id: 'cat-chem-03',
+    name: 'Industrial Resins & Chemicals',
+    code: 'IND-CHEM',
+    family: 'industrial_chemicals',
+    trackExpiry: true,
+    requiresWarranty: false,
+    requiresSerial: false,
+  },
+  {
+    id: 'cat-pack-04',
+    name: 'Packaging & Raw Materials',
+    code: 'PACK-RAW',
+    family: 'packaging_raw',
+    trackExpiry: false,
+    requiresWarranty: false,
+    requiresSerial: false,
+  },
+  {
+    id: 'cat-safe-05',
+    name: 'Safety Equipment & PPE Tools',
+    code: 'SAFE-PPE',
+    family: 'safety_hardware',
+    trackExpiry: false,
+    requiresWarranty: true,
+    requiresSerial: false,
+  },
+];
 
 export interface Supplier {
   id: string;
@@ -366,8 +428,26 @@ export interface TransitDamageIncident {
   evidenceAttachments?: string[];
   responsibilityStatus: TransitResponsibility;
   responsibilityNotes?: string;
-  resolutionStatus: 'unresolved' | 'transporter_claim_filed' | 'supplier_credit_requested' | 'insurance_claim_filed' | 'absorbed_by_company';
+  resolutionStatus: 'unresolved' | 'transporter_claim_filed' | 'supplier_credit_requested' | 'insurance_claim_filed' | 'absorbed_by_company' | 'replacement_dispatched' | 'refund_processed' | 'repaired';
   resolutionNotes?: string;
+
+  // Outward Customer Transportation Damage & Finance/Admin Decision Fields
+  direction?: 'inward_supplier' | 'outward_customer';
+  customerName?: string;
+  salesOrderId?: string;
+  salesOrderNumber?: string;
+  deliveryAddress?: string;
+  lossType?: 'complete_loss' | 'repairable' | 'undetermined';
+  lossAmount?: number;
+  repairAmount?: number;
+  financeAssessedBy?: string;
+  financeAssessedAt?: string;
+  adminDecision?: 'send_replacement' | 'refund_customer' | 'repair_and_redeliver' | 'hold_for_inspection';
+  adminDecisionNotes?: string;
+  adminDecidedBy?: string;
+  adminDecidedAt?: string;
+  replacementTaskId?: string;
+  replacementDispatched?: boolean;
 }
 
 export interface Product {
@@ -413,6 +493,17 @@ export interface Product {
   hsnCode: string;
   taxRatePercent: number; // e.g. 18% GST
   image?: string;
+  track_expiry?: boolean;
+  shelfLifeDays?: number;
+  warrantyPeriodMonths?: number;
+  isSerialized?: boolean;
+  hazardClass?: string;
+  categoryFamily?: ProductCategoryFamily;
+  attachments?: string[];
+  pricingStatus?: 'pending_pricing' | 'priced';
+  pricedByUserId?: string;
+  pricedByUserName?: string;
+  pricedAt?: string;
 }
 
 export interface SupplierCostBreakdown {
@@ -509,6 +600,13 @@ export interface InwardReceipt {
   supplierId?: string;
   supplierName: string;
   supplierInvoiceNumber: string;
+  supplierInvoiceDate?: string;
+  deliveryChallanNumber?: string;
+  deliveryChallanDate?: string;
+  unitCostPo?: number;
+  freightCharges?: number;
+  unloadingCharges?: number;
+  landingCostPerUnit?: number;
   regionId: string;
   warehouseId: string;
   storageLocationId: string;
@@ -560,8 +658,11 @@ export interface InwardReceipt {
   returnGatePassNumber?: string;
   stockPostedAt?: string;
   stockPostedByUserId?: string;
-  receivedByUserId: string;
-  receivedByUserName: string;
+  receivedByUserId?: string;
+  receivedByUserName?: string;
+  inspectedByUserId?: string;
+  inspectedByUserName?: string;
+  paymentTerms?: string;
   attachmentFileName?: string;
   notes?: string;
 }
@@ -601,8 +702,8 @@ export interface CustomerDispatch {
 export interface CustomerReturnRecord {
   id: string;
   returnNumber: string; // e.g. 'RET-2026-001'
-  salesOrderId: string;
-  salesOrderNumber: string;
+  salesOrderId?: string;
+  salesOrderNumber?: string;
   invoiceNumber?: string;
   customerId: string;
   customerName: string;
@@ -615,15 +716,38 @@ export interface CustomerReturnRecord {
   refundOrCreditAmount: number;
   returnReason: string;
   status:
-    | 'pending_service_inspection'
-    | 'inspected_approved'
+    | 'pending_admin_approval'
+    | 'admin_approved_awaiting_store'
     | 'restocked_to_inventory'
     | 'credit_note_issued'
-    | 'rejected_by_service';
+    | 'rejected_by_admin'
+    | 'scrapped_by_store';
+  raisedByRole?: 'service' | 'sales' | 'customer';
+  serviceTicketId?: string;
+  evidencePhotos?: string[];
+  adminApprovalNotes?: string;
+  adminApprovedAt?: string;
+  restockedRegionId?: string;
+  restockedRegionName?: string;
+  restockedAt?: string;
   serviceInspectionNotes?: string;
   inspectedByUserName?: string;
   creditNoteNumber?: string;
   creditNoteDate?: string;
+}
+
+export interface StoredDocumentAttachment {
+  id: string;
+  entityType: 'quotation' | 'invoice' | 'grn' | 'damage_claim' | 'customer_return' | 'profile_picture' | 'other';
+  entityId: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  fileDataUrl: string; // base64 data URL or external URL
+  uploadedByUserId: string;
+  uploadedByUserName: string;
+  uploadedAt: string;
+  notes?: string;
 }
 
 export interface Customer {
@@ -1246,14 +1370,34 @@ export interface MarketingBudgetRequest {
   requestedAmount: number;
   approvedAmount?: number;
   spentAmount: number;
-  status: 'pending' | 'approved' | 'partially_approved' | 'rejected';
+  status: 'pending' | 'approved' | 'partially_approved' | 'rejected' | 'changes_requested';
   proposedExpensesBreakdown: { item: string; amount: number }[];
   expectedOutcomes: string;
+  /** Campaign window and audience submitted with the request. */
+  campaignStartDate?: string;
+  campaignEndDate?: string;
+  campaignDuration?: string;
+  targetAudience?: string;
+  /** Catalogue products the campaign will promote. */
+  products?: string[];
+  expectedSales?: number;
+  expectedReturn?: number;
+  submittedAt?: string;
   supportingDocuments?: string[];
   reviewNotes?: string;
   reviewedByUserId?: string;
   reviewedByUserName?: string;
   reviewedAt?: string;
+  marketingPlanId?: string | null;
+  /** Department approval-request this budget request tracks (if any). */
+  approvalRequestId?: string | null;
+  /** Immutable audit trail of every finance decision and resubmission. */
+  history?: Array<{
+    at: string;
+    action: string;
+    by?: string | null;
+    note?: string;
+  }>;
   createdAt: string;
 }
 
@@ -1408,23 +1552,26 @@ export interface JournalEntry {
 
 export interface CompanyBankAccount {
   id: string;
-  companyProfileId: string;
+  companyProfileId?: string;
   bankName: string;
   accountName: string;
   accountNumber: string;
-  ifsc: string;
+  ifsc?: string;
+  ifscCode?: string;
   branch?: string;
+  accountType?: string;
   currentBalance?: number;
   upiId?: string;
   qrCodeUrl?: string;
-  isDefaultForInvoices: boolean;
-  isDefaultForQuotations: boolean;
-  isActive: boolean;
+  isDefaultForInvoices?: boolean;
+  isDefaultForQuotations?: boolean;
+  isDefault?: boolean;
+  isActive?: boolean;
 }
 
 export interface CompanyProfile {
   id: string;
-  orgId: string;
+  orgId?: string;
   legalName: string;
   tradeName?: string;
   gstin: string;
@@ -1442,12 +1589,13 @@ export interface CompanyProfile {
   logoUrl?: string;
   signatureUrl?: string;
   defaultCurrency: string;
-  fiscalYearStartMonth: number;
+  fiscalYearStartMonth?: number;
   bankAccounts: CompanyBankAccount[];
+  gstAccounts?: any[];
   isDefault: boolean;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface DocumentNumberingSeries {
@@ -1619,6 +1767,13 @@ export interface CustomerRefundRequest {
   raisedByUserId: string;
   raisedByUserName: string;
   requiresAdminApproval: boolean;
+  serviceTicketId?: string;
+  storeReceivedAt?: string;
+  storeReceivedByUserId?: string;
+  storeReceivedByUserName?: string;
+  disposition?: 'restocked' | 'scrapped';
+  adminApprovalNotes?: string;
+  adminApprovedAt?: string;
   status: 'pending_finance_review' | 'escalated_to_admin' | 'approved' | 'disbursed' | 'rejected';
   reviewedByUserId?: string;
   reviewedByUserName?: string;
@@ -1655,6 +1810,65 @@ export interface BankStatementLine {
   reconciliationStatus: 'matched' | 'unmatched' | 'manual_override';
   notes?: string;
 }
+
+// -----------------------------------------------------------------------------
+// STORE KEEPER TASKS & REGIONAL OPERATIONS
+// -----------------------------------------------------------------------------
+
+export type StoreTaskType =
+  | 'quarantine_movement'
+  | 'return_to_vendor_gate_pass'
+  | 'scrap_record'
+  | 'restock_after_inspection'
+  | 'cycle_count'
+  | 'dispatch_prep'
+  | 'customer_replacement_dispatch';
+
+export type StoreTaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
+export type StoreTaskPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export interface StoreKeeperTask {
+  id: string;
+  taskNumber: string;
+  taskType: StoreTaskType;
+  title: string;
+  description?: string;
+  status: StoreTaskStatus;
+  priority: StoreTaskPriority;
+  regionId: string;
+  sourceEntityType?: string;
+  sourceEntityId?: string;
+  productId?: string;
+  productName?: string;
+  productSku?: string;
+  batchId?: string;
+  batchNumber?: string;
+  quantity: number;
+  unit?: string;
+  sourceLocation?: string;
+  targetLocation?: string;
+  dispositionInstructions?: string;
+  assignedToUserId?: string;
+  completedAt?: string;
+  completedByUserId?: string;
+  completionNotes?: string;
+  metadata?: Record<string, any>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoreKeeperExpenseItem {
+  id: string;
+  expenseNumber: string;
+  regionId: string;
+  category: ExpenseCategory;
+  amount: number;
+  description: string;
+  status: 'draft' | 'submitted' | 'approved' | 'rejected' | 'paid';
+  paidAt?: string;
+  createdAt: string;
+}
+
 
 
 

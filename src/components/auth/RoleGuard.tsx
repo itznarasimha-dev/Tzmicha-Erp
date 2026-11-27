@@ -9,11 +9,11 @@ interface RoleGuardProps {
 }
 
 export const RoleGuard: React.FC<RoleGuardProps> = ({ allowedRoles, children }) => {
-  const { currentUser, currentRole } = useErpStore();
+  const { isAuthenticated, currentUser, currentRole } = useErpStore();
   const location = useLocation();
 
-  // If no user is logged in, redirect to login
-  if (!currentUser) {
+  // If no authenticated user session exists, redirect to login
+  if (!isAuthenticated || !currentUser?.id) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

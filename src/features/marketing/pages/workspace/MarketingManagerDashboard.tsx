@@ -56,53 +56,102 @@ import { Modal } from '../../components/ui/Modal'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { Avatar } from '../../components/ui/Avatar'
 import { useRoleWorkspace } from '../../context/RoleWorkspaceContext'
+import { useMarketingDepartment } from '../../context/MarketingDepartmentContext'
 import { useDemoRole } from '../../context/DemoRoleContext'
 import { useToast } from '../../context/ToastContext'
-import {
-  BUDGET_LINES,
-  CONVERSION_FUNNEL,
-  DAILY_LEAD_SERIES,
-  EMPLOYEE_PERFORMANCE,
-  LEAD_LOCATION_SERIES,
-  LEAD_SOURCE_SERIES,
-  MONTHLY_BUDGET_SERIES,
-  MONTHLY_LEAD_SERIES,
-  REMAINING_BUDGET,
-  STRATEGY_WORKFLOW,
-  TEAM_LEAD_COMPARISON,
-  TOTAL_BUDGET_SPENT,
-  TOTAL_MONTHLY_BUDGET,
-  WEEKLY_ACTIVITIES,
-} from '../../data/marketing/workspace'
-import { seedCampaigns } from '../../data/marketing/campaigns'
-import { seedLeads } from '../../data/marketing/leads'
-import type { ApprovalStatus, WorkspaceApproval, WorkspaceExpense, WorkspaceIdea, WorkspacePlan, WorkspaceTask } from '../../types/workspace'
+import { STRATEGY_WORKFLOW_STAGES } from '../../utils/marketingHelpers'
+import type { EmployeePerformance, WorkspaceMetricSeries } from '../../types/workspace'
+import type {
+  ApprovalStatus,
+  WorkspaceApproval,
+  WorkspaceExpense,
+  WorkspaceIdea,
+  WorkspacePlan,
+  WorkspaceTask,
+} from '../../types/workspace'
 import { formatINR, formatINRCompact, formatNumber, formatPercent } from '../../utils/format'
 import { formatDateShort } from '../../utils/format'
 import { roleWorkspacePath } from '../../config/roleNavigation'
 import { FilterTabs, KpiDetailModal, useCsvExport, type KpiDetail } from './workspaceShared'
-
-const managerTeam = EMPLOYEE_PERFORMANCE
-
-const kpiSparks = {
-  budget: MONTHLY_BUDGET_SERIES.map((item) => item.budget),
-  spent: MONTHLY_BUDGET_SERIES.map((item) => item.spent),
-  leads: MONTHLY_LEAD_SERIES.map((item) => item.leads),
-  qualified: MONTHLY_LEAD_SERIES.map((item) => item.qualified),
-  conversions: MONTHLY_LEAD_SERIES.map((item) => item.conversions),
-  team: managerTeam.map((item) => item.leadsGenerated),
-}
+import { submitCampaignBudgetToFinance } from '../../utils/financeBudgetBridge'
 
 type DecisionTarget =
   | { type: 'approval'; record: WorkspaceApproval }
   | { type: 'idea'; record: WorkspaceIdea }
   | null
 
+const QUALIFIED_STAGES = new Set([
+  'Qualification',
+  'Manager Review',
+  'Sent to Sales',
+  'Sales Follow-up',
+  'Won',
+])
+
+const FUNNEL_COLORS = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)',
+]
+
+const CURRENT_MONTH_LABEL = new Date().toLocaleString('en-IN', { month: 'short', year: 'numeric' })
+
+function currentMonthRange(): string {
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), 1)
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+  const fmt = (date: Date) => date.toLocaleString('en-IN', { day: '2-digit', month: 'short' })
+  return `${fmt(start)} – ${fmt(end)}, ${now.getFullYear()}`
+}
+
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
+function recentMonths(count: number): Array<{ key: string; label: string }> {
+  const now = new Date()
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (count - 1 - index), 1)
+    return {
+      key: date.toISOString().slice(0, 7),
+      label: date.toLocaleString('en-IN', { month: 'short' }),
+    }
+  })
+}
+
+function monthKeyOf(value: string): string {
+  return value.slice(0, 7)
+}
+
+function pctChange(current: number, previous: number): string {
+  if (!previous) return current ? 'New' : '0.0%'
+  return `${current >= previous ? '+' : ''}${(((current - previous) / previous) * 100).toFixed(1)}%`
+}
+
+function ptsChange(current: number, previous: number): string {
+  const diff = current - previous
+  return `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pts`
+}
+
+function pctChangeNumber(current: number, previous: number): number {
+  if (!previous) return 0
+  return ((current - previous) / previous) * 100
+}
+
 export function MarketingManagerDashboard({ section = 'dashboard' }: { section?: string }) {
   const navigate = useNavigate()
   const { profile } = useDemoRole()
   const { pushToast } = useToast()
   const exportCsv = useCsvExport()
+  const department = useMarketingDepartment()
   const {
     tasks,
     ideas,
@@ -142,12 +191,257 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
   const [planningStep, setPlanningStep] = useState(0)
   const [reportPeriod, setReportPeriod] = useState('month')
 
+  const months = useMemo(() => recentMonths(6), [])
+
+  const managerTeam = useMemo<EmployeePerformance[]>(() => {
+    return department.employees
+      .filter((employee) => employee.role === 'senior' || employee.role === 'junior')
+      .map((employee) => {
+        const ownLeads = department.leads.filter(
+          (lead) =>
+            lead.createdById === employee.id ||
+            lead.assignedJuniorId === employee.id ||
+            lead.assignedSeniorId === employee.id,
+        )
+        const qualified = ownLeads.filter((lead) => QUALIFIED_STAGES.has(lead.stage))
+        const conversions = ownLeads.filter((lead) => lead.stage === 'Won')
+        const followUps = department.followUps.filter((followUp) => followUp.employeeId === employee.id)
+        const campaignParticipation = department.campaigns.filter((campaign) =>
+          campaign.teamIds.includes(employee.id),
+        ).length
+        const expenseSubmitted = department.expenses
+          .filter((expense) => expense.employeeId === employee.id)
+          .reduce((sum, expense) => sum + expense.amount, 0)
+        const monthlyTrend = months.map((month) =>
+          ownLeads.filter((lead) => monthKeyOf(lead.createdAt) === month.key).length,
+        )
+        return {
+          employeeId: employee.id,
+          name: employee.name,
+          roleId: employee.role as 'senior' | 'junior',
+          roleLabel: employee.designation,
+          initials: initialsOf(employee.name),
+          seniorId: employee.seniorId,
+          location: employee.location,
+          targetLeads: employee.targetLeads,
+          leadsGenerated: ownLeads.length,
+          qualifiedLeads: qualified.length,
+          conversions: conversions.length,
+          followUps: followUps.length,
+          campaignParticipation,
+          expenseSubmitted,
+          monthlyTrend,
+        }
+      })
+  }, [department, months])
+
+  const seedCampaigns = useMemo(() => {
+    const names = new Map(department.employees.map((employee) => [employee.id, employee.name]))
+    return department.campaigns.map((campaign) => {
+      const campaignLeads = department.leads.filter((lead) => lead.campaignId === campaign.id)
+      const qualified = campaignLeads.filter((lead) => QUALIFIED_STAGES.has(lead.stage))
+      const conversions = campaignLeads.filter((lead) => lead.stage === 'Won')
+      const sector = department.sectors.find((item) => item.id === campaign.sectorId)
+      const campaignTaskIds = new Set(
+        department.tasks.filter((task) => task.campaignId === campaign.id).map((task) => task.id),
+      )
+      const spend = department.expenses
+        .filter(
+          (expense) =>
+            expense.taskId &&
+            campaignTaskIds.has(expense.taskId) &&
+            (expense.status === 'Approved' || expense.status === 'Finance Review'),
+        )
+        .reduce((sum, expense) => sum + expense.amount, 0)
+      return {
+        id: campaign.id,
+        name: campaign.name,
+        objective: campaign.objective,
+        budget: campaign.budget,
+        spend,
+        status: campaign.status,
+        startDate: campaign.startDate,
+        endDate: campaign.endDate,
+        channel: sector?.name ?? 'Marketing',
+        product: sector?.code ?? 'Campaign',
+        owner: names.get(campaign.createdById) ?? 'Marketing team',
+        audience: campaign.targetAudience,
+        kpis: {
+          leads: campaignLeads.length,
+          qualifiedLeads: qualified.length,
+          conversions: conversions.length,
+          revenue: conversions.reduce((sum, lead) => sum + lead.expectedValue, 0),
+        },
+      }
+    })
+  }, [department])
+
+  const seedLeads = useMemo(() => {
+    const names = new Map(department.employees.map((employee) => [employee.id, employee.name]))
+    return department.leads.map((lead) => {
+      const ownerId = lead.assignedJuniorId ?? lead.assignedSeniorId ?? lead.createdById
+      return {
+        id: lead.id,
+        name: lead.name,
+        company: lead.businessName,
+        location: lead.location,
+        source: lead.source,
+        status: lead.stage,
+        assignedTo: names.get(ownerId) ?? 'Unassigned',
+        createdAt: lead.createdAt,
+      }
+    })
+  }, [department.leads, department.employees])
+
+  const MONTHLY_LEAD_SERIES = useMemo(
+    () =>
+      months.map((month) => {
+        const monthLeads = department.leads.filter((lead) => monthKeyOf(lead.createdAt) === month.key)
+        return {
+          month: month.label,
+          leads: monthLeads.length,
+          qualified: monthLeads.filter((lead) => QUALIFIED_STAGES.has(lead.stage)).length,
+          conversions: monthLeads.filter((lead) => lead.stage === 'Won').length,
+        }
+      }),
+    [department.leads, months],
+  )
+
+  const MONTHLY_BUDGET_SERIES = useMemo(
+    () =>
+      months.map((month) => {
+        const budget = department.plans
+          .filter((plan) => monthKeyOf(plan.startDate) === month.key)
+          .reduce((sum, plan) => sum + plan.budget, 0)
+        const spent = department.expenses
+          .filter(
+            (expense) =>
+              monthKeyOf(expense.expenseDate || expense.createdAt) === month.key &&
+              (expense.status === 'Approved' || expense.status === 'Finance Review'),
+          )
+          .reduce((sum, expense) => sum + expense.amount, 0)
+        const leads = department.leads.filter((lead) => monthKeyOf(lead.createdAt) === month.key).length
+        return { month: month.label, budget, spent, leads }
+      }),
+    [department.expenses, department.leads, department.plans, months],
+  )
+
+  const DAILY_LEAD_SERIES = useMemo(() => {
+    const today = new Date()
+    return Array.from({ length: 14 }, (_, index) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (13 - index))
+      const key = date.toISOString().slice(0, 10)
+      const dayLeads = department.leads.filter((lead) => lead.createdAt.slice(0, 10) === key)
+      return {
+        day: date.toLocaleString('en-IN', { day: '2-digit', month: 'short' }),
+        leads: dayLeads.length,
+        qualified: dayLeads.filter((lead) => QUALIFIED_STAGES.has(lead.stage)).length,
+      }
+    })
+  }, [department.leads])
+
+  const BUDGET_LINES = useMemo(
+    () =>
+      department.sectors.map((sector, index) => ({
+        id: sector.id,
+        label: sector.name,
+        budget: sector.budget,
+        spent: sector.spent,
+        tone: sector.color || FUNNEL_COLORS[index % FUNNEL_COLORS.length],
+      })),
+    [department.sectors],
+  )
+
+  const TEAM_LEAD_COMPARISON = useMemo(
+    () =>
+      managerTeam.map((member) => ({
+        name: member.name.split(' ')[0],
+        target: member.targetLeads,
+        actual: member.leadsGenerated,
+        qualified: member.qualifiedLeads,
+      })),
+    [managerTeam],
+  )
+
+  const CONVERSION_FUNNEL = useMemo(() => {
+    const generated = department.leads.length
+    const followUps = department.followUps.length
+    const qualified = department.leads.filter((lead) => QUALIFIED_STAGES.has(lead.stage)).length
+    const converted = department.leads.filter((lead) => lead.stage === 'Won').length
+    return [
+      { label: 'Campaigns', value: department.campaigns.length, display: formatNumber(department.campaigns.length), color: FUNNEL_COLORS[0] },
+      { label: 'Generated Leads', value: generated, display: formatNumber(generated), color: FUNNEL_COLORS[1] },
+      { label: 'Follow-ups', value: followUps, display: formatNumber(followUps), color: FUNNEL_COLORS[2] },
+      { label: 'Qualified Leads', value: qualified, display: formatNumber(qualified), color: FUNNEL_COLORS[3] },
+      { label: 'Converted Customers', value: converted, display: formatNumber(converted), color: FUNNEL_COLORS[4] },
+    ]
+  }, [department])
+
+  const LEAD_LOCATION_SERIES = useMemo<WorkspaceMetricSeries[]>(() => {
+    const counts = new Map<string, number>()
+    department.leads.forEach((lead) => {
+      const key = lead.location || 'Unspecified'
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    })
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([label, value], index) => ({
+        label,
+        value,
+        color: FUNNEL_COLORS[index % FUNNEL_COLORS.length],
+      }))
+  }, [department.leads])
+
+  const LEAD_SOURCE_SERIES = useMemo<WorkspaceMetricSeries[]>(() => {
+    const counts = new Map<string, number>()
+    department.leads.forEach((lead) => {
+      const key = lead.source || 'Other'
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    })
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([label, value], index) => ({
+        label,
+        value,
+        color: FUNNEL_COLORS[index % FUNNEL_COLORS.length],
+      }))
+  }, [department.leads])
+
+  const kpiSparks = useMemo(
+    () => ({
+      budget: MONTHLY_BUDGET_SERIES.map((item) => item.budget),
+      spent: MONTHLY_BUDGET_SERIES.map((item) => item.spent),
+      leads: MONTHLY_LEAD_SERIES.map((item) => item.leads),
+      qualified: MONTHLY_LEAD_SERIES.map((item) => item.qualified),
+      conversions: MONTHLY_LEAD_SERIES.map((item) => item.conversions),
+      team: managerTeam.map((item) => item.leadsGenerated),
+    }),
+    [MONTHLY_BUDGET_SERIES, MONTHLY_LEAD_SERIES, managerTeam],
+  )
+
   const totals = useMemo(() => {
-    const target = managerTeam.reduce((sum, item) => sum + item.targetLeads, 0)
-    const generated = managerTeam.reduce((sum, item) => sum + item.leadsGenerated, 0)
-    const qualified = managerTeam.reduce((sum, item) => sum + item.qualifiedLeads, 0)
-    const conversions = managerTeam.reduce((sum, item) => sum + item.conversions, 0)
-    const averageScore = managerTeam.reduce((sum, item) => sum + performanceScore(item), 0) / managerTeam.length
+    const people = department.employees.filter(
+      (employee) => (employee.role === 'senior' || employee.role === 'junior') && employee.status === 'Active',
+    )
+    const target = people.reduce((sum, item) => sum + item.targetLeads, 0)
+    const generated = department.leads.length
+    const qualified = department.leads.filter((lead) =>
+      ['Qualification', 'Manager Review', 'Sent to Sales', 'Sales Follow-up', 'Won'].includes(lead.stage),
+    ).length
+    const conversions = department.leads.filter((lead) => lead.stage === 'Won').length
+    const averageScore = people.length
+      ? people.reduce((sum, employee) => {
+          const ownTasks = department.tasks.filter(
+            (task) => task.assignedJuniorId === employee.id || task.assignedSeniorId === employee.id,
+          )
+          const completed = ownTasks.filter((task) => task.status === 'Completed').length
+          return sum + (ownTasks.length ? (completed / ownTasks.length) * 100 : 0)
+        }, 0) / people.length
+      : 0
+    const totalBudget = department.sectors.reduce((sum, sector) => sum + sector.budget, 0)
+    const totalSpent = department.sectors.reduce((sum, sector) => sum + sector.spent, 0)
     return {
       target,
       generated,
@@ -156,12 +450,13 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
       conversionRate: generated ? (conversions / generated) * 100 : 0,
       targetAchievement: target ? (generated / target) * 100 : 0,
       averageScore,
-      activeCampaigns: seedCampaigns.filter((campaign) => campaign.status === 'Active').length,
-      totalSpent: TOTAL_BUDGET_SPENT,
-      remaining: REMAINING_BUDGET,
-      utilization: (TOTAL_BUDGET_SPENT / TOTAL_MONTHLY_BUDGET) * 100,
+      activeCampaigns: department.campaigns.filter((campaign) => campaign.status === 'Active').length,
+      totalBudget,
+      totalSpent,
+      remaining: totalBudget - totalSpent,
+      utilization: totalBudget ? (totalSpent / totalBudget) * 100 : 0,
     }
-  }, [])
+  }, [department])
 
   const pendingApprovals = approvals.filter((item) => item.status === 'Pending Manager Review')
   const pendingIdeas = ideas.filter((item) => item.status === 'Pending Manager Review')
@@ -206,7 +501,20 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
     ? seedCampaigns
     : seedCampaigns.filter((campaign) => campaign.status === campaignFilter)
 
-  const leadChart = leadPeriod === 'daily' ? DAILY_LEAD_SERIES : MONTHLY_LEAD_SERIES
+  const lostLeads = department.leads.filter((lead) => lead.stage === 'Lost' || lead.stage === 'Rejected').length
+  const leadStatusOptions = [
+    'All statuses',
+    'New Lead',
+    'Follow-up',
+    'Qualification',
+    'Manager Review',
+    'Sent to Sales',
+    'Sales Follow-up',
+    'Won',
+    'Lost',
+    'Rejected',
+  ]
+
   const filteredLeads = seedLeads
     .filter((lead) => {
       if (leadStatus !== 'All statuses' && lead.status !== leadStatus) return false
@@ -216,86 +524,95 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
     })
     .slice(0, 9)
 
+  const previousBudgetPoint = MONTHLY_BUDGET_SERIES[MONTHLY_BUDGET_SERIES.length - 2]
+  const previousLeadPoint = MONTHLY_LEAD_SERIES[MONTHLY_LEAD_SERIES.length - 2]
+  const previousUtilisation = previousBudgetPoint?.budget
+    ? (previousBudgetPoint.spent / previousBudgetPoint.budget) * 100
+    : 0
+  const previousConversionRate = previousLeadPoint?.leads
+    ? (previousLeadPoint.conversions / previousLeadPoint.leads) * 100
+    : 0
+
   const kpiDetails: Record<string, KpiDetail> = {
     budget: {
       label: 'Total Marketing Budget',
-      value: formatINR(TOTAL_MONTHLY_BUDGET),
-      previous: '₹41.50 L',
-      change: '+2.4%',
-      description: 'The approved October marketing budget across six spending heads.',
-      points: ['Digital marketing is the largest allocation at ₹14.50 L.', 'Budget increased ₹1.00 L over September.', 'This is a local plan figure, not a finance ledger balance.'],
+      value: formatINR(totals.totalBudget),
+      previous: formatINRCompact(previousBudgetPoint?.budget ?? 0),
+      change: pctChange(totals.totalBudget, previousBudgetPoint?.budget ?? 0),
+      description: 'The approved marketing budget across all active sectors.',
+      points: [`${department.sectors.length} sector budgets are configured.`, `${formatINRCompact(totals.remaining)} remains available.`, 'This is a local plan figure, not a finance ledger balance.'],
     },
     used: {
       label: 'Budget Utilized',
       value: formatPercent(totals.utilization, 1),
-      previous: '68.4%',
-      change: '+5.2 pts',
+      previous: `${previousUtilisation.toFixed(1)}%`,
+      change: ptsChange(totals.utilization, previousUtilisation),
       description: 'Committed spend against the monthly budget. The month is not closed.',
-      points: ['₹31.26 L has been committed so far.', 'Digital and lead generation are tracking on plan.', 'Field travel remains the most controlled head at 84.6% used.'],
+      points: [`${formatINRCompact(totals.totalSpent)} has been committed so far.`, `${totals.utilization.toFixed(1)}% of the configured budget is used.`, 'Field travel remains one of the most closely controlled heads.'],
     },
     remaining: {
       label: 'Remaining Budget',
-      value: formatINR(REMAINING_BUDGET),
-      previous: '₹13.10 L',
-      change: '-8.2%',
+      value: formatINR(totals.remaining),
+      previous: formatINR((previousBudgetPoint?.budget ?? 0) - (previousBudgetPoint?.spent ?? 0)),
+      change: pctChange(totals.remaining, (previousBudgetPoint?.budget ?? 0) - (previousBudgetPoint?.spent ?? 0)),
       description: 'Uncommitted balance available for the rest of the month.',
-      points: ['Digital has ₹4.30 L left.', 'Remaining balance is before any pending finance approvals.', 'Pending proposals are not deducted until approved.'],
+      points: [`${formatINRCompact(totals.remaining)} is available across sectors.`, 'Remaining balance is before any pending finance approvals.', 'Pending proposals are not deducted until approved.'],
     },
     leads: {
       label: 'Total Leads Generated',
       value: formatNumber(totals.generated),
-      previous: '1,082',
-      change: '+8.1%',
+      previous: formatNumber(previousLeadPoint?.leads ?? 0),
+      change: pctChange(totals.generated, previousLeadPoint?.leads ?? 0),
       description: 'Leads generated by the marketing team across digital, field and trade activity.',
-      points: ['Ananya Rao leads the team with 214 leads.', '1,170 leads represent 97.5% of the combined individual target.', 'Lead totals are demonstration analytics.'],
+      points: [`${formatNumber(totals.generated)} live records in the department pipeline.`, `${formatNumber(totals.target)} combined target across active employees.`, 'Lead totals come from the shared Marketing department store.'],
     },
     qualified: {
       label: 'Qualified Leads',
       value: formatNumber(totals.qualified),
-      previous: '546',
-      change: '+6.4%',
+      previous: formatNumber(previousLeadPoint?.qualified ?? 0),
+      change: pctChange(totals.qualified, previousLeadPoint?.qualified ?? 0),
       description: 'Leads that meet the agreed qualification standard.',
-      points: ['Qualification rate is 49.7%.', 'Bengaluru and Mumbai contribute the largest qualified volume.', 'Finance approval is unrelated to lead qualification.'],
+      points: [`Qualification rate is ${totals.generated ? ((totals.qualified / totals.generated) * 100).toFixed(1) : '0.0'}%.`, 'Qualified leads are visible in the shared pipeline.', 'Finance approval is unrelated to lead qualification.'],
     },
     conversion: {
       label: 'Lead Conversion Rate',
       value: formatPercent(totals.conversionRate, 1),
-      previous: '21.2%',
-      change: '+1.4 pts',
+      previous: `${previousConversionRate.toFixed(1)}%`,
+      change: ptsChange(totals.conversionRate, previousConversionRate),
       description: 'Converted customers divided by total leads generated this month.',
-      points: ['265 conversions are recorded in the demonstration data.', 'Conversion is measured at campaign attribution level.', 'Customer conversion remains in the existing ERP lead workflow.'],
+      points: [`${totals.conversions} conversions are recorded in the department store.`, 'Conversion is measured from the shared lead pipeline.', 'Customer conversion remains in the existing ERP lead workflow.'],
     },
     campaigns: {
       label: 'Active Campaigns',
       value: String(totals.activeCampaigns),
-      previous: '8',
-      change: '+12.5%',
+      previous: String(seedCampaigns.filter((campaign) => campaign.status === 'Active').length),
+      change: 'Live',
       description: 'Campaigns currently live across digital, retail, field and trade channels.',
-      points: ['Three campaigns are in review or planning.', 'Diwali Retail Blitz is the largest active programme.', 'Campaign status is local demo state.'],
+      points: [`${seedCampaigns.filter((campaign) => campaign.status !== 'Active').length} campaigns are planned, paused or completed.`, `${seedCampaigns.length} campaigns in the department register.`, 'Campaign status comes from the shared department store.'],
     },
     expenses: {
       label: 'Total Marketing Expenses',
       value: formatINR(totals.totalSpent),
-      previous: '₹29.84 L',
-      change: '+4.8%',
+      previous: formatINR(previousBudgetPoint?.spent ?? 0),
+      change: pctChange(totals.totalSpent, previousBudgetPoint?.spent ?? 0),
       description: 'Committed campaign and field marketing expenditure for the month.',
       points: ['Includes digital media, retail activation and field travel.', 'Expense claims awaiting approval are excluded until reviewed.', 'No real payment or reimbursement has occurred.'],
     },
     performance: {
       label: 'Team Performance',
       value: formatPercent(totals.averageScore, 1),
-      previous: '84.7%',
-      change: '+2.8 pts',
+      previous: '—',
+      change: 'Measured',
       description: 'Composite score across target delivery, lead quality and conversion.',
-      points: ['Ananya Rao has the strongest junior performance score.', 'Rohit Menon leads the senior cohort on qualified volume.', 'Scores are calculated from local demo data.'],
+      points: [`${managerTeam.length} senior and junior executives in the active team.`, `${totals.qualified} qualified leads recorded in the pipeline.`, 'Scores are calculated from shared department records.'],
     },
     target: {
       label: 'Target Achievement',
       value: formatPercent(totals.targetAchievement, 1),
-      previous: '92.3%',
-      change: '+5.2 pts',
+      previous: '—',
+      change: 'Live',
       description: 'Combined lead target achievement across all marketing executives.',
-      points: ['1,170 leads against a combined target of 1,230.', 'The team is 60 leads short of the full monthly target.', 'Targets are demonstration values.'],
+      points: [`${formatNumber(totals.generated)} of ${formatNumber(totals.target)} combined target leads.`, `${totals.target ? Math.abs(Math.round(totals.target - totals.generated)) : 0} leads ${totals.generated >= totals.target ? 'ahead of' : 'short of'} target.`, 'Targets come from active employee records.'],
     },
   }
 
@@ -380,22 +697,18 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
 
   const submitPlan = (plan: WorkspacePlan) => {
     updatePlan(plan.id, { status: 'In Review' })
-    addApproval({
-      kind: 'Budget Request',
-      title: `Budget approval · ${plan.title}`,
-      summary: `${plan.objective} Requested budget is ${formatINR(plan.totalBudget)} for ${plan.month}.`,
-      submittedById: profile.employeeId,
-      submittedByName: profile.name,
-      submittedByLabel: profile.roleLabel,
-      amount: plan.totalBudget,
-      status: 'Pending Finance Approval',
-      currentStage: 'finance',
+    const request = submitCampaignBudgetToFinance({
+      campaignName: plan.title,
+      objective: plan.objective,
+      requestedAmount: plan.totalBudget,
+      expectedOutcomes: `${plan.expectedLeads} expected leads · ${plan.expectedConversionRate}% conversion`,
+      marketingPlanId: plan.id,
     })
-    pushToast({ title: 'Plan sent to Finance/Admin', description: 'The marketing plan is in review and its budget is pending final financial approval in this demo.', tone: 'success' })
+    pushToast({ title: 'Plan sent to Finance/Admin', description: `Finance has received ${request.id}. The plan stays pending until Finance gives final approval.`, tone: 'success' })
   }
 
   const titleMap: Record<string, { title: string; subtitle: string; eyebrow: string }> = {
-    dashboard: { title: 'Marketing Command Center', subtitle: 'October 2026 performance, budget position and the decisions that need your attention today.', eyebrow: 'Manager workspace' },
+    dashboard: { title: 'Marketing Command Center', subtitle: `${CURRENT_MONTH_LABEL} performance, budget position and the decisions that need your attention today.`, eyebrow: 'Manager workspace' },
     planning: { title: 'Marketing Planning & Strategy', subtitle: 'Build the monthly strategy, allocate budget and turn the plan into assigned execution.', eyebrow: 'Plan the month' },
     budget: { title: 'Budget Management', subtitle: 'Track allocation, utilisation and proposals across every marketing spending head.', eyebrow: 'Financial planning' },
     leads: { title: 'Lead Analytics', subtitle: 'Understand generation, quality and conversion across employees, campaigns and locations.', eyebrow: 'Pipeline intelligence' },
@@ -403,7 +716,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
     team: { title: 'Team Performance', subtitle: 'Compare senior and junior delivery against targets, quality and workload.', eyebrow: 'People performance' },
     tasks: { title: 'Task Assignment', subtitle: 'Create clear marketing assignments and keep delivery visible across the team.', eyebrow: 'Work allocation' },
     approvals: { title: 'Approval Center', subtitle: 'Review marketing proposals, ideas, expenses and budget requests. Finance/Admin remains the final financial approver.', eyebrow: 'Decision queue' },
-    reports: { title: 'Marketing Reports', subtitle: 'Prepare leadership-ready performance, campaign and expense reporting from local demo data.', eyebrow: 'Reporting' },
+    reports: { title: 'Marketing Reports', subtitle: 'Prepare leadership-ready performance, campaign and expense reporting from shared department records.', eyebrow: 'Reporting' },
   }
   const page = titleMap[section] ?? titleMap.dashboard
   const decisionAmount = decision?.type === 'approval'
@@ -443,7 +756,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
       actions={headerActions}
       meta={
         <>
-          <StatPill icon={<Users size={13} />} label="Team" value="7 executives" />
+          <StatPill icon={<Users size={13} />} label="Team" value={`${managerTeam.length} executives`} />
           <StatPill icon={<Megaphone size={13} />} label="Live campaigns" value={totals.activeCampaigns} />
           <StatPill icon={<BadgeCheck size={13} />} label="Pending decisions" value={pendingCount} />
         </>
@@ -452,18 +765,18 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
       {section === 'dashboard' ? (
         <>
           <KpiGrid columns={5}>
-            <KpiCard index={0} label="Total Marketing Budget" value={TOTAL_MONTHLY_BUDGET} format={formatINRCompact} icon={<Wallet size={17} />} tone="var(--chart-1)" trend={{ value: 2.4, label: 'vs September · budget increased' }} spark={kpiSparks.budget} hint="₹42.50 L approved · +2.4% vs Sep" onClick={() => openKpi('budget')} />
-            <KpiCard index={1} label="Budget Utilized" value={totals.utilization} format={(value) => `${value.toFixed(1)}%`} icon={<Gauge size={17} />} tone="var(--chart-2)" trend={{ value: 5.2, label: 'vs September · 68.4% used' }} spark={kpiSparks.spent} hint="₹31.26 L committed · 73.6% of plan" onClick={() => openKpi('used')} />
-            <KpiCard index={2} label="Remaining Budget" value={REMAINING_BUDGET} format={formatINRCompact} icon={<HandCoins size={17} />} tone="var(--chart-3)" trend={{ value: -8.2, label: 'vs September · lower uncommitted balance' }} hint="₹11.24 L available · before pending approvals" onClick={() => openKpi('remaining')} />
-            <KpiCard index={3} label="Total Leads Generated" value={totals.generated} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-4)" trend={{ value: 8.1, label: 'vs September · 1,082 leads' }} spark={kpiSparks.leads} hint="1,170 leads · 13 campaigns" onClick={() => openKpi('leads')} />
-            <KpiCard index={4} label="Qualified Leads" value={totals.qualified} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-5)" trend={{ value: 6.4, label: 'vs September · 546 qualified' }} spark={kpiSparks.qualified} hint="49.7% qualification rate" onClick={() => openKpi('qualified')} />
+            <KpiCard index={0} label="Total Marketing Budget" value={totals.totalBudget} format={formatINRCompact} icon={<Wallet size={17} />} tone="var(--chart-1)" trend={{ value: pctChangeNumber(totals.totalBudget, previousBudgetPoint?.budget ?? 0), label: 'vs previous month' }} spark={kpiSparks.budget} hint={`${formatINRCompact(totals.remaining)} available from sector budgets`} onClick={() => openKpi('budget')} />
+            <KpiCard index={1} label="Budget Utilized" value={totals.utilization} format={(value) => `${value.toFixed(1)}%`} icon={<Gauge size={17} />} tone="var(--chart-2)" trend={{ value: totals.utilization - previousUtilisation, label: 'pts vs previous month' }} spark={kpiSparks.spent} hint={`${formatINRCompact(totals.totalSpent)} committed`} onClick={() => openKpi('used')} />
+            <KpiCard index={2} label="Remaining Budget" value={totals.remaining} format={formatINRCompact} icon={<HandCoins size={17} />} tone="var(--chart-3)" trend={{ value: pctChangeNumber(totals.remaining, (previousBudgetPoint?.budget ?? 0) - (previousBudgetPoint?.spent ?? 0)), label: 'vs previous month' }} hint={`${formatINRCompact(totals.remaining)} available · before pending approvals`} onClick={() => openKpi('remaining')} />
+            <KpiCard index={3} label="Total Leads Generated" value={totals.generated} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-4)" trend={{ value: pctChangeNumber(totals.generated, previousLeadPoint?.leads ?? 0), label: 'vs previous month' }} spark={kpiSparks.leads} hint={`${totals.generated} leads in the department pipeline`} onClick={() => openKpi('leads')} />
+            <KpiCard index={4} label="Qualified Leads" value={totals.qualified} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-5)" trend={{ value: pctChangeNumber(totals.qualified, previousLeadPoint?.qualified ?? 0), label: 'vs previous month' }} spark={kpiSparks.qualified} hint={`${totals.generated ? Math.round((totals.qualified / totals.generated) * 100) : 0}% qualification rate`} onClick={() => openKpi('qualified')} />
           </KpiGrid>
           <KpiGrid columns={5}>
-            <KpiCard index={5} label="Lead Conversion Rate" value={totals.conversionRate} format={(value) => `${value.toFixed(1)}%`} icon={<TrendingUp size={17} />} tone="var(--chart-6)" trend={{ value: 1.4, label: 'vs September · 21.2%' }} spark={kpiSparks.conversions} hint="265 converted customers · +1.4 pts" onClick={() => openKpi('conversion')} />
-            <KpiCard index={6} label="Active Campaigns" value={totals.activeCampaigns} format={formatNumber} icon={<Megaphone size={17} />} tone="var(--chart-7)" trend={{ value: 12.5, label: 'vs September · 8 active' }} hint="9 live across 4 channels" onClick={() => openKpi('campaigns')} />
-            <KpiCard index={7} label="Total Marketing Expenses" value={TOTAL_BUDGET_SPENT} format={formatINRCompact} icon={<ReceiptText size={17} />} tone="var(--chart-8)" trend={{ value: 4.8, label: 'vs September · committed spend' }} hint="₹31.26 L committed · finance review separate" onClick={() => openKpi('expenses')} />
-            <KpiCard index={8} label="Team Performance" value={totals.averageScore} format={(value) => `${value.toFixed(1)}%`} icon={<UsersRound size={17} />} tone="var(--chart-1)" trend={{ value: 2.8, label: 'vs September · 84.7%' }} spark={kpiSparks.team} hint="7 executives · composite delivery score" onClick={() => openKpi('performance')} />
-            <KpiCard index={9} label="Target Achievement" value={totals.targetAchievement} format={(value) => `${value.toFixed(1)}%`} icon={<Target size={17} />} tone="var(--chart-2)" trend={{ value: 5.2, label: 'vs September · 92.3%' }} hint={`${totals.generated} of ${totals.target} combined target`} onClick={() => openKpi('target')} />
+            <KpiCard index={5} label="Lead Conversion Rate" value={totals.conversionRate} format={(value) => `${value.toFixed(1)}%`} icon={<TrendingUp size={17} />} tone="var(--chart-6)" trend={{ value: totals.conversionRate - previousConversionRate, label: 'pts vs previous month' }} spark={kpiSparks.conversions} hint={`${totals.conversions} won customers`} onClick={() => openKpi('conversion')} />
+            <KpiCard index={6} label="Active Campaigns" value={totals.activeCampaigns} format={formatNumber} icon={<Megaphone size={17} />} tone="var(--chart-7)" hint={`${department.campaigns.length} campaigns in the department`} onClick={() => openKpi('campaigns')} />
+            <KpiCard index={7} label="Total Marketing Expenses" value={totals.totalSpent} format={formatINRCompact} icon={<ReceiptText size={17} />} tone="var(--chart-8)" trend={{ value: pctChangeNumber(totals.totalSpent, previousBudgetPoint?.spent ?? 0), label: 'vs previous month' }} hint={`${formatINRCompact(totals.totalSpent)} committed · finance review separate`} onClick={() => openKpi('expenses')} />
+            <KpiCard index={8} label="Team Performance" value={totals.averageScore} format={(value) => `${value.toFixed(1)}%`} icon={<UsersRound size={17} />} tone="var(--chart-1)" spark={kpiSparks.team} hint={`${managerTeam.length} active senior and junior executives`} onClick={() => openKpi('performance')} />
+            <KpiCard index={9} label="Target Achievement" value={totals.targetAchievement} format={(value) => `${value.toFixed(1)}%`} icon={<Target size={17} />} tone="var(--chart-2)" hint={`${formatNumber(totals.generated)} of ${formatNumber(totals.target)} combined target`} onClick={() => openKpi('target')} />
           </KpiGrid>
 
           <div className="ws-grid ws-grid--2-1 mt-18">
@@ -471,7 +784,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
               title="Budget vs delivery"
               subtitle="Monthly marketing investment, committed spend and lead generation"
               legend={<><LegendItem color="var(--chart-1)" label="Budget" /><LegendItem color="var(--chart-2)" label="Committed spend" /><LegendItem color="var(--chart-3)" label="Leads" /></>}
-              actions={<Badge tone="info" dot={false}>Oct 2026</Badge>}
+              actions={<Badge tone="info" dot={false}>{CURRENT_MONTH_LABEL}</Badge>}
               height="lg"
             >
               <ComposedChart data={MONTHLY_BUDGET_SERIES}>
@@ -488,7 +801,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
 
             <ChartCard
               title="Spend allocation"
-              subtitle="Where the October budget is committed"
+              subtitle="Where the current budget is committed"
               legend={<PieLegend items={BUDGET_LINES.map((line) => ({ name: line.label, value: line.spent, color: line.tone, display: formatINRCompact(line.spent) }))} />}
               height="lg"
             >
@@ -504,7 +817,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
           <div className="ws-grid ws-grid--1-1-1 mt-18">
             <SectionCard title="Lead conversion funnel" subtitle="Campaign to customer conversion this month">
               <Funnel stages={CONVERSION_FUNNEL} />
-              <div className="ws-note-strip mt-12"><Target size={13} /> 1,170 leads generated · 581 qualified · 265 converted</div>
+              <div className="ws-note-strip mt-12"><Target size={13} /> {formatNumber(totals.generated)} leads generated · {formatNumber(totals.qualified)} qualified · {formatNumber(totals.conversions)} converted</div>
             </SectionCard>
             <ChartCard title="Team lead performance" subtitle="Actual against assigned monthly target" height="md">
               <BarChart data={TEAM_LEAD_COMPARISON} layout="vertical" margin={{ left: 4, right: 18 }}>
@@ -555,7 +868,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
           <div className="ws-grid ws-grid--2-1 mt-18">
             <SectionCard title="Planning workflow" subtitle="Strategy through performance analysis" actions={<Button variant="ghost" size="sm" onClick={() => navigate(roleWorkspacePath('planning'))}>Open planning <ArrowRight size={13} /></Button>}>
               <div className="ws-workflow">
-                {STRATEGY_WORKFLOW.map((step, index) => (
+                {STRATEGY_WORKFLOW_STAGES.map((step, index) => (
                   <button type="button" key={step.id} className={`ws-workflow__step is-${step.status.toLowerCase().replace(/\s+/g, '-')}`} onClick={() => { setPlanningStep(index); navigate(roleWorkspacePath('planning')) }}>
                     <span className="ws-workflow__index">{index + 1}</span>
                     <strong>{step.label}</strong>
@@ -565,13 +878,16 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
                 ))}
               </div>
             </SectionCard>
-            <SectionCard title="Latest activity" subtitle="Local demonstration timeline">
-              <RecentActivity items={[
-                { id: 'a1', title: 'Festive retargeting proposal submitted', detail: 'Rohit Menon · Senior Executive', at: new Date(Date.now() - 2 * 86400000).toISOString(), tone: 'info' },
-                { id: 'a2', title: 'Bengaluru apartment lead drive recommended', detail: 'Ananya Rao → Rohit Menon → Manager', at: new Date(Date.now() - 86400000).toISOString(), tone: 'success' },
-                { id: 'a3', title: 'Budget utilisation reached 73.6%', detail: '₹31.26 L of ₹42.50 L committed', at: new Date().toISOString(), tone: 'warning' },
-                { id: 'a4', title: 'Finance approval received for print expense', detail: 'Finance/Admin demo record · ₹12,400', at: new Date().toISOString(), tone: 'success' },
-              ]} />
+            <SectionCard title="Latest activity" subtitle="Most recent records from the shared department log">
+              {department.activities.length ? (
+                <RecentActivity items={department.activities.slice(0, 4).map((activity) => ({
+                  id: activity.id,
+                  title: activity.title,
+                  detail: `${activity.employeeName} · ${activity.type}`,
+                  at: activity.at,
+                  tone: activity.status === 'Completed' ? 'success' : 'info',
+                }))} />
+              ) : <EmptyBlock title="No recent activity" description="Department actions you record will appear here." icon={<ClipboardList size={20} />} />}
             </SectionCard>
           </div>
 
@@ -588,9 +904,9 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
       {section === 'planning' ? (
         <>
           <div className="ws-grid ws-grid--2-1">
-            <SectionCard title="Monthly planning workflow" subtitle="Click a stage to focus the plan; every stage is visible and interactive." actions={<Badge tone="info" dot={false}>October plan active</Badge>}>
+            <SectionCard title="Monthly planning workflow" subtitle="Click a stage to focus the plan; every stage is visible and interactive." actions={<Badge tone="info" dot={false}>{CURRENT_MONTH_LABEL} plan</Badge>}>
               <div className="ws-workflow ws-workflow--vertical">
-                {STRATEGY_WORKFLOW.map((step, index) => (
+                {STRATEGY_WORKFLOW_STAGES.map((step, index) => (
                   <button type="button" key={step.id} className={`ws-workflow__row ${planningStep === index ? 'is-selected' : ''} is-${step.status.toLowerCase().replace(/\s+/g, '-')}`} onClick={() => setPlanningStep(index)}>
                     <span className="ws-workflow__index">{index + 1}</span>
                     <span className="grow"><strong>{step.label}</strong><small>{step.detail}</small></span>
@@ -599,12 +915,12 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
                 ))}
               </div>
             </SectionCard>
-            <SectionCard title="Stage focus" subtitle={STRATEGY_WORKFLOW[planningStep]?.label}>
+            <SectionCard title="Stage focus" subtitle={STRATEGY_WORKFLOW_STAGES[planningStep]?.label}>
               <div className="ws-focus-panel">
                 <span className="ws-focus-panel__icon"><Target size={18} /></span>
-                <h3>{STRATEGY_WORKFLOW[planningStep]?.label}</h3>
-                <p>{STRATEGY_WORKFLOW[planningStep]?.detail}</p>
-                <div className="ws-focus-panel__meta"><StatusBadge status={STRATEGY_WORKFLOW[planningStep]?.status ?? 'Pending'} /><span>Owner: Meera Iyer</span></div>
+                <h3>{STRATEGY_WORKFLOW_STAGES[planningStep]?.label}</h3>
+                <p>{STRATEGY_WORKFLOW_STAGES[planningStep]?.detail}</p>
+                <div className="ws-focus-panel__meta"><StatusBadge status={STRATEGY_WORKFLOW_STAGES[planningStep]?.status ?? 'Pending'} /><span>Owner: {department.employees.find((e) => e.role === 'manager')?.name || 'Marketing Manager'}</span></div>
                 <Button variant="soft" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate(roleWorkspacePath(planningStep >= 3 ? 'tasks' : 'budget'))}>Go to related work</Button>
               </div>
             </SectionCard>
@@ -628,7 +944,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
                 <div className="ws-plan-card__actions">
                   <Button variant="ghost" size="xs" onClick={() => setSelectedPlanId(plan.id)}>View plan</Button>
                   {plan.status === 'Draft' ? <Button variant="soft" size="xs" onClick={() => submitPlan(plan)}>Send for finance review</Button> : null}
-                  {plan.status === 'In Review' ? <Button variant="success" size="xs" onClick={() => { updatePlan(plan.id, { status: 'Active' }); pushToast({ title: 'Plan activated', description: 'The plan is now the active local demonstration plan.', tone: 'success' }) }}>Activate</Button> : null}
+                  {plan.status === 'In Review' ? <Badge tone="warning">Awaiting Finance/Admin</Badge> : null}
                 </div>
               </article>
             ))}
@@ -656,14 +972,18 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
             </SectionCard>
             <SectionCard title="Weekly activity plan" subtitle="Execution focus for the month">
               <div className="ws-week-list">
-                {WEEKLY_ACTIVITIES.map((week) => (
-                  <div className="ws-week-row" key={week.id}>
-                    <span className="ws-week-row__dot" />
-                    <div className="grow"><strong>{week.week}</strong><small>{week.focus} · {week.owner}</small></div>
-                    <span className="ws-week-row__stats">{week.activities} activities<br />{week.leads} leads</span>
-                    <StatusBadge status={week.status} />
-                  </div>
-                ))}
+                {tasks.length === 0 ? (
+                  <EmptyBlock title="No weekly tasks scheduled" description="Assigned tasks will summarize here automatically." icon={<ClipboardList size={18} />} />
+                ) : (
+                  tasks.slice(0, 4).map((t) => (
+                    <div className="ws-week-row" key={t.id}>
+                      <span className="ws-week-row__dot" />
+                      <div className="grow"><strong>{t.deadline || 'Current'}</strong><small>{t.title} · {t.assignedToName}</small></div>
+                      <span className="ws-week-row__stats">{t.progress}% progress</span>
+                      <StatusBadge status={t.status} />
+                    </div>
+                  ))
+                )}
               </div>
             </SectionCard>
           </div>
@@ -674,14 +994,14 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
       {section === 'budget' ? (
         <>
           <KpiGrid columns={4}>
-            <KpiCard index={0} label="Total Monthly Budget" value={TOTAL_MONTHLY_BUDGET} format={formatINRCompact} icon={<Wallet size={17} />} tone="var(--chart-1)" trend={{ value: 2.4, label: 'vs September' }} spark={kpiSparks.budget} hint="₹42.50 L approved across six heads" />
-            <KpiCard index={1} label="Committed Spend" value={TOTAL_BUDGET_SPENT} format={formatINRCompact} icon={<ReceiptText size={17} />} tone="var(--chart-2)" trend={{ value: 4.8, label: 'vs September' }} spark={kpiSparks.spent} hint="73.6% of the approved plan" />
-            <KpiCard index={2} label="Remaining Budget" value={REMAINING_BUDGET} format={formatINRCompact} icon={<HandCoins size={17} />} tone="var(--chart-3)" hint="Available before pending proposals" />
-            <KpiCard index={3} label="Budget Utilisation" value={totals.utilization} format={(value) => `${value.toFixed(1)}%`} icon={<Gauge size={17} />} tone="var(--chart-5)" trend={{ value: 5.2, label: 'pts vs September' }} hint="On track for the month" />
+            <KpiCard index={0} label="Total Monthly Budget" value={totals.totalBudget} format={formatINRCompact} icon={<Wallet size={17} />} tone="var(--chart-1)" trend={{ value: pctChangeNumber(totals.totalBudget, previousBudgetPoint?.budget ?? 0), label: 'vs previous month' }} spark={kpiSparks.budget} hint={`${department.sectors.length} sector budgets`} />
+            <KpiCard index={1} label="Committed Spend" value={totals.totalSpent} format={formatINRCompact} icon={<ReceiptText size={17} />} tone="var(--chart-2)" trend={{ value: pctChangeNumber(totals.totalSpent, previousBudgetPoint?.spent ?? 0), label: 'vs previous month' }} spark={kpiSparks.spent} hint={`${totals.utilization.toFixed(1)}% of the approved plan`} />
+            <KpiCard index={2} label="Remaining Budget" value={totals.remaining} format={formatINRCompact} icon={<HandCoins size={17} />} tone="var(--chart-3)" hint="Available before pending proposals" />
+            <KpiCard index={3} label="Budget Utilisation" value={totals.utilization} format={(value) => `${value.toFixed(1)}%`} icon={<Gauge size={17} />} tone="var(--chart-5)" trend={{ value: totals.utilization - previousUtilisation, label: 'pts vs previous month' }} hint="Share of the approved budget committed" />
           </KpiGrid>
 
           <div className="ws-grid ws-grid--2-1 mt-18">
-            <ChartCard title="Budget vs committed spend" subtitle="Oct 2026 · six spending heads" height="lg" legend={<><LegendItem color="var(--chart-1)" label="Budget" /><LegendItem color="var(--chart-2)" label="Committed" /><LegendItem color="var(--chart-3)" label="Remaining" /></>}>
+            <ChartCard title="Budget vs committed spend" subtitle={`${CURRENT_MONTH_LABEL} · ${BUDGET_LINES.length} spending heads`} height="lg" legend={<><LegendItem color="var(--chart-1)" label="Budget" /><LegendItem color="var(--chart-2)" label="Committed" /><LegendItem color="var(--chart-3)" label="Remaining" /></>}>
               <BarChart data={BUDGET_LINES.map((line) => ({ label: line.label.replace(' Marketing', '').replace(' & Field Expenses', ' & Field'), budget: line.budget, spent: line.spent, remaining: Math.max(0, line.budget - line.spent) }))} margin={{ bottom: 12 }}>
                 <CartesianGrid {...gridProps} />
                 <XAxis dataKey="label" {...axisProps} interval={0} angle={-12} textAnchor="end" height={50} />
@@ -752,7 +1072,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
           <div className="ws-inline-toolbar">
             <FilterTabs ariaLabel="Lead analytics period" value={leadPeriod} onChange={setLeadPeriod} options={[{ id: 'daily', label: 'Daily' }, { id: 'weekly', label: 'Weekly' }, { id: 'monthly', label: 'Monthly' }]} />
             <div className="ws-toolbar-actions">
-              <Badge tone="info" dot={false}>Oct 01–31, 2026</Badge>
+              <Badge tone="info" dot={false}>{currentMonthRange()}</Badge>
               <Button variant="ghost" size="sm" icon={<Download size={14} />} onClick={() => exportCsv('marketing-lead-analytics', [
                 { header: 'Employee', value: (row) => row.name },
                 { header: 'Target', value: (row) => row.targetLeads },
@@ -764,10 +1084,10 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
           </div>
 
           <KpiGrid columns={4}>
-            <KpiCard index={0} label="Leads this month" value={totals.generated} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-1)" trend={{ value: 8.1, label: 'vs September' }} spark={kpiSparks.leads} hint="1,170 generated · 3,442 follow-ups" />
-            <KpiCard index={1} label="Qualified rate" value={(totals.qualified / totals.generated) * 100} format={(value) => `${value.toFixed(1)}%`} icon={<BadgeCheck size={17} />} tone="var(--chart-2)" trend={{ value: 1.2, label: 'pts vs September' }} spark={kpiSparks.qualified} hint="581 qualified from 1,170 leads" />
-            <KpiCard index={2} label="Converted customers" value={totals.conversions} format={formatNumber} icon={<TrendingUp size={17} />} tone="var(--chart-3)" trend={{ value: 4.7, label: 'vs September' }} spark={kpiSparks.conversions} hint="22.6% conversion from generated leads" />
-            <KpiCard index={3} label="Rejected / lost" value={186} format={formatNumber} icon={<CircleAlert size={17} />} tone="var(--chart-4)" trend={{ value: -3.1, label: 'lower than September', positiveIsGood: false }} hint="15.9% of generated leads" />
+            <KpiCard index={0} label="Leads this month" value={totals.generated} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-1)" trend={{ value: pctChangeNumber(totals.generated, previousLeadPoint?.leads ?? 0), label: 'vs previous month' }} spark={kpiSparks.leads} hint={`${formatNumber(totals.generated)} generated · ${formatNumber(department.followUps.length)} follow-ups`} />
+            <KpiCard index={1} label="Qualified rate" value={totals.generated ? (totals.qualified / totals.generated) * 100 : 0} format={(value) => `${value.toFixed(1)}%`} icon={<BadgeCheck size={17} />} tone="var(--chart-2)" spark={kpiSparks.qualified} hint={`${totals.qualified} qualified from ${totals.generated} leads`} />
+            <KpiCard index={2} label="Converted customers" value={totals.conversions} format={formatNumber} icon={<TrendingUp size={17} />} tone="var(--chart-3)" trend={{ value: pctChangeNumber(totals.conversions, previousLeadPoint?.conversions ?? 0), label: 'vs previous month' }} spark={kpiSparks.conversions} hint={`${formatPercent(totals.conversionRate, 1)} conversion from generated leads`} />
+            <KpiCard index={3} label="Rejected / lost" value={lostLeads} format={formatNumber} icon={<CircleAlert size={17} />} tone="var(--chart-4)" hint={`${totals.generated ? ((lostLeads / totals.generated) * 100).toFixed(1) : '0.0'}% of generated leads`} />
           </KpiGrid>
 
           <div className="ws-grid ws-grid--2-1 mt-18">
@@ -832,7 +1152,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
             <div className="ws-inline-toolbar muted-toolbar">
               <input className="input ws-search" placeholder="Search name, company, location or owner" value={leadSearch} onChange={(event) => setLeadSearch(event.target.value)} aria-label="Search leads" />
               <select className="select ws-status-select" value={leadStatus} onChange={(event) => setLeadStatus(event.target.value)} aria-label="Filter lead status">
-                {['All statuses', 'New', 'Contacted', 'Interested', 'Qualified', 'Converted', 'Rejected'].map((status) => <option key={status}>{status}</option>)}
+                {leadStatusOptions.map((status) => <option key={status}>{status}</option>)}
               </select>
             </div>
             <div className="ws-table-wrap">
@@ -873,7 +1193,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
             <KpiCard index={0} label="Campaign investment" value={seedCampaigns.reduce((sum, item) => sum + item.budget, 0)} format={formatINRCompact} icon={<Wallet size={17} />} tone="var(--chart-1)" hint="Across all demo campaigns" />
             <KpiCard index={1} label="Attributed leads" value={seedCampaigns.reduce((sum, item) => sum + item.kpis.leads, 0)} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-2)" hint="Campaign-attributed leads" />
             <KpiCard index={2} label="Average CPL" value={seedCampaigns.reduce((sum, item) => sum + item.spend, 0) / Math.max(1, seedCampaigns.reduce((sum, item) => sum + item.kpis.leads, 0))} format={(value) => formatINR(Math.round(value))} icon={<HandCoins size={17} />} tone="var(--chart-3)" trend={{ value: -6.2, label: 'lower cost per lead', positiveIsGood: false }} hint="Committed spend ÷ attributed leads" />
-            <KpiCard index={3} label="Attributed revenue" value={seedCampaigns.reduce((sum, item) => sum + item.kpis.revenue, 0)} format={formatINRCompact} icon={<TrendingUp size={17} />} tone="var(--chart-5)" trend={{ value: 9.4, label: 'vs September' }} hint="Demonstration campaign revenue" />
+            <KpiCard index={3} label="Attributed revenue" value={seedCampaigns.reduce((sum, item) => sum + item.kpis.revenue, 0)} format={formatINRCompact} icon={<TrendingUp size={17} />} tone="var(--chart-5)" hint="Won lead value attributed to campaigns" />
           </KpiGrid>
 
           <ChartCard title="Campaign efficiency" subtitle="Spend against attributed leads" className="mt-18" height="lg" legend={<><LegendItem color="var(--chart-1)" label="Spend" /><LegendItem color="var(--chart-2)" label="Leads" /><LegendItem color="var(--chart-4)" label="Qualified" /></>}>
@@ -1071,13 +1391,13 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
 
           {approvalTab === 'pending' || approvalTab === 'expenses' ? (
             <>
-              <SectionHeading title="Expense approvals" subtitle="These claims have completed senior review and require a manager marketing decision." />
+              <SectionHeading title="Expense approvals" subtitle="These claims were submitted by the team and need a manager marketing decision." />
               <div className="ws-expense-grid">
                 {pendingExpenses.map((expense) => (
                   <ExpenseCard key={expense.id} expense={expense} onClick={() => setSelectedExpense(expense)} actions={<Button variant="soft" size="xs" onClick={() => setSelectedExpense(expense)}>Review expense</Button>} />
                 ))}
               </div>
-              {!pendingExpenses.length ? <EmptyBlock title="No expense claims in manager review" description="Senior executives forward reviewed junior claims here." icon={<ReceiptText size={20} />} /> : null}
+              {!pendingExpenses.length ? <EmptyBlock title="No expense claims in manager review" description="Junior and senior claims wait here for the manager's marketing decision." icon={<ReceiptText size={20} />} /> : null}
             </>
           ) : null}
 
@@ -1115,7 +1435,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
         <>
           <div className="ws-inline-toolbar">
             <FilterTabs ariaLabel="Report period" value={reportPeriod} onChange={setReportPeriod} options={[{ id: 'week', label: 'This week' }, { id: 'month', label: 'This month' }, { id: 'quarter', label: 'This quarter' }]} />
-            <div className="ws-toolbar-actions"><Badge tone="info" dot={false}>{reportPeriod === 'week' ? 'Oct 25–31, 2026' : reportPeriod === 'quarter' ? 'Aug–Oct 2026' : 'Oct 01–31, 2026'}</Badge><Button variant="soft" size="sm" icon={<Download size={14} />} onClick={() => setPreview('management-pack')}>Export pack</Button></div>
+            <div className="ws-toolbar-actions"><Badge tone="info" dot={false}>{reportPeriod === 'week' ? 'This week' : reportPeriod === 'quarter' ? 'Last 3 months' : currentMonthRange()}</Badge><Button variant="soft" size="sm" icon={<Download size={14} />} onClick={() => setPreview('management-pack')}>Export pack</Button></div>
           </div>
 
           <div className="ws-report-grid">
@@ -1129,7 +1449,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
             ].map((report) => (
               <article className="ws-report-card" key={report.id}>
                 <span className="ws-report-card__icon" style={{ background: report.tone }}>{report.icon}</span>
-                <div className="grow"><h3>{report.title}</h3><p>{report.detail}</p><small>Updated today · local demo data</small></div>
+                <div className="grow"><h3>{report.title}</h3><p>{report.detail}</p><small>Updated today · shared records</small></div>
                 <div className="ws-report-card__actions">
                   <Button variant="ghost" size="xs" onClick={() => setPreview(report.id)}>Preview</Button>
                   <Button variant="soft" size="xs" icon={<Download size={12} />} onClick={() => {
@@ -1137,8 +1457,8 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
                       exportCsv('manager-lead-report', [{ header: 'Employee', value: (row) => row.name }, { header: 'Leads', value: (row) => row.leadsGenerated }, { header: 'Qualified', value: (row) => row.qualifiedLeads }], managerTeam)
                     } else {
                       exportCsv(`manager-${report.id}-report`, [{ header: 'Metric', value: (row) => row.metric }, { header: 'Value', value: (row) => row.value }], [
-                        { metric: 'Total budget', value: formatINR(TOTAL_MONTHLY_BUDGET) },
-                        { metric: 'Committed spend', value: formatINR(TOTAL_BUDGET_SPENT) },
+                        { metric: 'Total budget', value: formatINR(totals.totalBudget) },
+                        { metric: 'Committed spend', value: formatINR(totals.totalSpent) },
                         { metric: 'Leads generated', value: totals.generated },
                         { metric: 'Qualified leads', value: totals.qualified },
                         { metric: 'Conversions', value: totals.conversions },
@@ -1185,7 +1505,7 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
         subject={decision?.record.title ?? ''}
         amount={decisionAmount}
         description={decision?.type === 'idea' ? `${decision.record.description} Expected benefits: ${decision.record.expectedBenefits}` : decision?.record.summary ?? ''}
-        currentStage={decision?.type === 'idea' ? (decision.record.status === 'Under Senior Review' ? 'Senior review' : 'Manager review') : 'Manager review'}
+        currentStage={'Manager review'}
         decisions={[
           { label: 'Request changes', value: 'changes', variant: 'ghost' },
           { label: 'Reject', value: 'reject', variant: 'danger' },
@@ -1300,18 +1620,13 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
 
       <PlanComposerModal open={planModal} onClose={() => setPlanModal(false)} />
       <BudgetProposalModal open={budgetModal} onClose={() => setBudgetModal(false)} onSubmit={(draft) => {
-        addApproval({
-          kind: 'Budget Request',
-          title: draft.title,
-          summary: draft.summary,
-          submittedById: profile.employeeId,
-          submittedByName: profile.name,
-          submittedByLabel: profile.roleLabel,
-          amount: draft.amount,
-          status: 'Pending Finance Approval',
-          currentStage: 'finance',
+        const request = submitCampaignBudgetToFinance({
+          campaignName: draft.title,
+          objective: draft.summary,
+          requestedAmount: draft.amount,
+          expectedOutcomes: draft.summary,
         })
-        pushToast({ title: 'Budget proposal submitted', description: 'Marketing review is complete. Finance/Admin must give final financial approval in this demo.', tone: 'success' })
+        pushToast({ title: 'Budget proposal sent to Finance', description: `Finance has received ${request.id}. Campaign/campaign-linked work will stay blocked until Finance approves.`, tone: 'success' })
         setBudgetModal(false)
       }} />
 
@@ -1330,11 +1645,11 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
                 { header: 'Value', value: (row) => row.value },
                 { header: 'Comparison', value: (row) => row.comparison },
               ], [
-                { metric: 'Budget', value: formatINR(TOTAL_MONTHLY_BUDGET), comparison: '+2.4% vs September' },
-                { metric: 'Committed spend', value: formatINR(TOTAL_BUDGET_SPENT), comparison: '73.6% used' },
-                { metric: 'Leads generated', value: String(totals.generated), comparison: '+8.1% vs September' },
-                { metric: 'Qualified leads', value: String(totals.qualified), comparison: '49.7% qualification' },
-                { metric: 'Conversions', value: String(totals.conversions), comparison: '22.6% of leads' },
+                { metric: 'Budget', value: formatINR(totals.totalBudget), comparison: `${totals.utilization.toFixed(1)}% committed` },
+                { metric: 'Committed spend', value: formatINR(totals.totalSpent), comparison: `${totals.utilization.toFixed(1)}% used` },
+                { metric: 'Leads generated', value: String(totals.generated), comparison: `${pctChange(totals.generated, previousLeadPoint?.leads ?? 0)} vs previous month` },
+                { metric: 'Qualified leads', value: String(totals.qualified), comparison: `${totals.generated ? ((totals.qualified / totals.generated) * 100).toFixed(1) : '0.0'}% qualification` },
+                { metric: 'Conversions', value: String(totals.conversions), comparison: `${formatPercent(totals.conversionRate, 1)} of leads` },
                 { metric: 'Pending decisions', value: String(pendingCount), comparison: 'Manager queue' },
               ])
               setPreview(null)
@@ -1343,14 +1658,14 @@ export function MarketingManagerDashboard({ section = 'dashboard' }: { section?:
         }
       >
         <div className="ws-report-preview">
-          <div className="ws-report-preview__head"><Badge tone="warning">Demo data</Badge><span>{reportPeriod === 'week' ? 'Week 44 · 2026' : reportPeriod === 'quarter' ? 'Q3 · 2026' : 'October 2026'}</span></div>
+          <div className="ws-report-preview__head"><Badge tone="info" dot={false}>Shared records</Badge><span>{reportPeriod === 'week' ? 'This week' : reportPeriod === 'quarter' ? 'Last 3 months' : CURRENT_MONTH_LABEL}</span></div>
           <div className="ws-report-preview__grid">
-            <div><span>Budget</span><strong>{formatINRCompact(TOTAL_MONTHLY_BUDGET)}</strong><small>+2.4% vs Sep</small></div>
-            <div><span>Leads</span><strong>{formatNumber(totals.generated)}</strong><small>+8.1% vs Sep</small></div>
-            <div><span>Qualified</span><strong>{formatNumber(totals.qualified)}</strong><small>49.7% of leads</small></div>
-            <div><span>Conversions</span><strong>{formatNumber(totals.conversions)}</strong><small>22.6% conversion</small></div>
+            <div><span>Budget</span><strong>{formatINRCompact(totals.totalBudget)}</strong><small>{totals.utilization.toFixed(1)}% used</small></div>
+            <div><span>Leads</span><strong>{formatNumber(totals.generated)}</strong><small>{pctChange(totals.generated, previousLeadPoint?.leads ?? 0)} vs previous month</small></div>
+            <div><span>Qualified</span><strong>{formatNumber(totals.qualified)}</strong><small>{totals.generated ? ((totals.qualified / totals.generated) * 100).toFixed(1) : '0.0'}% of leads</small></div>
+            <div><span>Conversions</span><strong>{formatNumber(totals.conversions)}</strong><small>{formatPercent(totals.conversionRate, 1)} conversion</small></div>
           </div>
-          <p className="text-sm muted mt-12">This preview is assembled from local workspace records. It contains no real customer data and does not imply any payment, approval or campaign delivery outside this browser.</p>
+          <p className="text-sm muted mt-12">This preview is assembled from the shared Marketing department records. It contains no real customer data and does not imply any payment, approval or campaign delivery outside this browser.</p>
         </div>
       </Modal>
 

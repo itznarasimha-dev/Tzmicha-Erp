@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { X, Award, Building, Package, Calendar, FileText, CheckCircle2 } from 'lucide-react';
-import { DEMO_CUSTOMERS, DEMO_PRODUCTS } from '../../../data/initialServiceData';
+import { useSchedule } from '../../../context/ScheduleContext';
 import CustomerSelect from '../../../components/common/CustomerSelect';
 
 export default function RegisterAmcModal({ isOpen, onClose, onSave }) {
+  const { customers = [], products = [] } = useSchedule();
   const randNum = Math.floor(100 + Math.random() * 900);
 
-  const [customerId, setCustomerId] = useState(DEMO_CUSTOMERS[0].id);
-  const selectedCustomer = DEMO_CUSTOMERS.find((c) => c.id === customerId) || DEMO_CUSTOMERS[0];
+  const [customerId, setCustomerId] = useState(customers[0]?.id || '');
+  const selectedCustomer = customers.find((c) => c.id === customerId) || customers[0] || { id: '', name: '' };
 
-  const [productId, setProductId] = useState(DEMO_PRODUCTS[0].id);
-  const selectedProduct = DEMO_PRODUCTS.find((p) => p.id === productId) || DEMO_PRODUCTS[0];
+  const [productId, setProductId] = useState(products[0]?.id || '');
+  const selectedProduct = products.find((p) => p.id === productId) || products[0] || { id: '', name: '' };
 
   const [contractNumber, setContractNumber] = useState(`AMC-2026-REG${randNum}`);
   const [contractStartDate, setContractStartDate] = useState(new Date().toISOString().slice(0, 10));
@@ -178,7 +179,7 @@ export default function RegisterAmcModal({ isOpen, onClose, onSave }) {
                     onChange={(e) => setProductId(e.target.value)}
                     required
                   >
-                    {DEMO_PRODUCTS.map((p) => (
+                    {products.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} ({p.id})
                       </option>

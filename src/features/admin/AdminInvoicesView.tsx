@@ -35,6 +35,8 @@ import {
   FileCheck,
 } from 'lucide-react';
 import { Invoice, InvoiceItem, InvoiceStatus, InvoicePaymentStatus, InvoiceSource, UserRole } from '../../types';
+import { DocumentPrintPreviewModal } from '../../components/documents/DocumentPrintPreviewModal';
+import { SendDocumentModal } from '../../components/documents/SendDocumentModal';
 
 export const AdminInvoicesView: React.FC = () => {
   const {
@@ -64,6 +66,8 @@ export const AdminInvoicesView: React.FC = () => {
 
   // Modals state
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [printModalInvoice, setPrintModalInvoice] = useState<Invoice | null>(null);
+  const [sendModalInvoice, setSendModalInvoice] = useState<Invoice | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentTargetInvoice, setPaymentTargetInvoice] = useState<Invoice | null>(null);
@@ -1321,6 +1325,22 @@ export const AdminInvoicesView: React.FC = () => {
               </span>
 
               <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setPrintModalInvoice(selectedInvoice)}
+                  className="font-bold flex items-center gap-1.5"
+                >
+                  <Printer size={14} />
+                  <span>Print Document</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setSendModalInvoice(selectedInvoice)}
+                  className="font-bold flex items-center gap-1.5 text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                >
+                  <Send size={14} />
+                  <span>Send / Share</span>
+                </Button>
                 {selectedInvoice.outstandingBalance > 0 && (
                   <Button
                     variant="primary"
@@ -1340,6 +1360,65 @@ export const AdminInvoicesView: React.FC = () => {
             </div>
           </div>
         </Modal>
+      )}
+
+      {/* ─── MODAL: FORMAL / RECEIPT PRINT ENGINE PREVIEW ─── */}
+      {printModalInvoice && (
+        <DocumentPrintPreviewModal
+          isOpen={Boolean(printModalInvoice)}
+          onClose={() => setPrintModalInvoice(null)}
+          docType="INV"
+          documentNumber={printModalInvoice.invoiceNumber}
+          documentDate={printModalInvoice.invoiceDate}
+          dueDate={printModalInvoice.dueDate}
+          referenceNumber={printModalInvoice.orderNumber}
+          party={{
+            name: printModalInvoice.customerName,
+            gstin: printModalInvoice.customerGstin,
+            address: printModalInvoice.customerAddress,
+            phone: printModalInvoice.customerPhone,
+            email: printModalInvoice.customerEmail,
+          }}
+          items={(printModalInvoice.items || []).map((it) => ({
+            id: it.id,
+            itemCode: it.productSku,
+            description: it.productName,
+            hsnCode: '38140000',
+            batchNumber: it.batchNumber,
+            quantity: it.quantity,
+            unit: it.unit || 'NOS',
+            rate: it.unitPrice,
+            discountPercent: it.discountPercent,
+            discountAmount: it.discountAmount,
+            taxRatePercent: it.taxRatePercent || 18,
+            taxAmount: it.taxAmount,
+            amount: it.netAmount || it.unitPrice * it.quantity,
+          }))}
+          subtotal={printModalInvoice.subtotal || Math.round(printModalInvoice.totalAmount / 1.18)}
+          totalDiscount={printModalInvoice.totalDiscount || 0}
+          cgstAmount={printModalInvoice.cgstAmount || (printModalInvoice.isInterstate ? 0 : printModalInvoice.totalTax / 2)}
+          sgstAmount={printModalInvoice.sgstAmount || (printModalInvoice.isInterstate ? 0 : printModalInvoice.totalTax / 2)}
+          igstAmount={printModalInvoice.isInterstate ? printModalInvoice.totalTax : 0}
+          totalTax={printModalInvoice.totalTax || Math.round(printModalInvoice.totalAmount - printModalInvoice.totalAmount / 1.18)}
+          grandTotal={printModalInvoice.totalAmount}
+          paidAmount={printModalInvoice.paidAmount || 0}
+          balanceDue={printModalInvoice.outstandingBalance}
+        />
+      )}
+
+      {/* ─── MODAL: MULTI-CHANNEL TRANSMISSION (EMAIL, WHATSAPP, PUBLIC LINK, STORE QUEUE) ─── */}
+      {sendModalInvoice && (
+        <SendDocumentModal
+          isOpen={Boolean(sendModalInvoice)}
+          onClose={() => setSendModalInvoice(null)}
+          documentType="INV"
+          documentNumber={sendModalInvoice.invoiceNumber}
+          documentId={sendModalInvoice.id}
+          customerName={sendModalInvoice.customerName}
+          customerEmail={sendModalInvoice.customerEmail}
+          customerPhone={sendModalInvoice.customerPhone}
+          grandTotal={sendModalInvoice.totalAmount}
+        />
       )}
     </div>
   );

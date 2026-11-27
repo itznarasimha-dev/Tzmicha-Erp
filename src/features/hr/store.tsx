@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Activity, Database } from './types'
-import { createDemoDatabase } from './data/demo'
+import { createEmptyHrDatabase } from './data/defaults'
 import { uid } from './lib/utils'
 import { fetchHrDatabase } from './api-sync'
 import {
@@ -11,21 +11,46 @@ import {
   setUnauthorizedHandler,
 } from '@/lib/api/client'
 import { fetchCurrentUser, type ApiMe } from '@/lib/api/auth'
+import { HR_UPDATED_EVENT } from '@/lib/appEvents'
 
 const STORAGE_KEY = 'titan-hr-db-v1'
 const THEME_KEY = 'titan-hr-theme'
+
+/**
+ * One-off, non-destructive correction for the two legacy Marketing demo
+ * employees. Only the known-invalid legacy designation is rewritten; IDs,
+ * reporting lines, payroll, leave and every other record are left untouched.
+ * Once corrected the rule no longer matches, so later manual edits are kept.
+ */
+const LEGACY_DESIGNATION_FIXES: Record<string, { from: string; to: string }> = {
+  'EMP-012': { from: 'Marketing Lead', to: 'Manager' },
+  'EMP-013': { from: 'Content Strategist', to: 'Junior' },
+}
+
+function reconcileEmployeeStructure(db: Database): Database {
+  let changed = false
+  const employees = db.employees.map((employee) => {
+    const fix = LEGACY_DESIGNATION_FIXES[employee.id]
+    if (!fix || employee.department !== 'Marketing' || employee.designation !== fix.from) return employee
+    changed = true
+    return { ...employee, designation: fix.to }
+  })
+  return changed ? { ...db, employees } : db
+}
 
 function loadDb(): Database {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Database
-      if (parsed && Array.isArray(parsed.employees) && parsed.employees.length > 0) return parsed
+      if (parsed && Array.isArray(parsed.employees) && parsed.settings) {
+        return reconcileEmployeeStructure(parsed)
+      }
     }
   } catch {
-    // corrupted store — fall back to demo data
+    // corrupted store — fall back to clean database defaults
   }
-  return createDemoDatabase()
+  return createEmptyHrDatabase()
 }
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning'
@@ -74,9 +99,9 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | null>(null)
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [db, setDb] = useState<Database>(loadDb)
+  const [db, setDb] = useState<Database>(() => createEmptyHrDatabase())
   const [toasts, setToasts] = useState<Toast[]>([])
-  const [dataSource, setDataSource] = useState<HrDataSource>('demo')
+  const [dataSource, setDataSource] = useState<HrDataSource>('api')
   const [syncStatus, setSyncStatus] = useState<HrSyncStatus>('idle')
   const [syncError, setSyncError] = useState<string | null>(null)
   const [identity, setIdentity] = useState<ApiMe | null>(null)
@@ -91,6 +116,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (dataSource !== 'demo') return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db))
+      // Let other modules (Marketing employee selectors) re-read HR people.
+      window.dispatchEvent(new CustomEvent(HR_UPDATED_EVENT))
     } catch {
       // storage may be full; the app remains fully functional in memory
     }
@@ -101,9 +128,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setIdentity(null)
       setIdentityStatus('anonymous')
       setIdentityError(null)
-      setDataSource('demo')
+      setDataSource('api')
+      setDb(createEmptyHrDatabase())
       setSyncStatus('idle')
-      setSyncError(null)
+      setSyncError('Sign in to load live HR data.')
       return
     }
     setSyncStatus('loading')
@@ -119,11 +147,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       setIdentity(null)
       setIdentityStatus('error')
-      setDataSource('demo')
+      setDataSource('api')
+      setDb(createEmptyHrDatabase())
       setSyncStatus('error')
       setSyncError(
         error instanceof ApiError && error.code === 'network_error'
-          ? 'The ERP API is unreachable. Showing demo data.'
+          ? 'The ERP API is unreachable. Live HR data could not be loaded.'
           : error instanceof Error
             ? error.message
             : 'Could not load HR data from the API.',
@@ -183,7 +212,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setIdentity(null)
       setIdentityStatus('anonymous')
       setIdentityError(null)
-      setDataSource('demo')
+      setDataSource('api')
       setSyncStatus('idle')
     })
     if (hydrationStarted.current) return
@@ -225,7 +254,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const resetDemo = useCallback(() => {
-    const fresh = createDemoDatabase()
+    const fresh = createEmptyHrDatabase()
     setDb(fresh)
     setIdentity(null)
     setIdentityStatus('anonymous')
@@ -236,10 +265,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSyncError(null)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh))
+      window.dispatchEvent(new CustomEvent(HR_UPDATED_EVENT))
     } catch {
       // ignore
     }
-    toast('Demo workspace reset', 'success', 'All modules have been restored to their original demo data.')
+    toast('Workspace reset', 'success', 'HR workspace cleared to empty defaults.')
   }, [toast])
 
   const refreshFromApi = useCallback(async () => {

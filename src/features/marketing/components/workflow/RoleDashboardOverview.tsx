@@ -48,11 +48,10 @@ import { SectionCard } from '../ui/SectionCard'
 import { Badge, StatusBadge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { useDemoData } from '../../context/DemoDataContext'
+import { useMarketingDepartment } from '../../context/MarketingDepartmentContext'
 import { useWorkflow } from '../../hooks/useWorkflow'
-import {
-  DEMO_MARKETING_EMPLOYEES,
-  workflowMonthShort,
-} from '../../data/marketing/roleWorkflow'
+import { workflowMonthShort } from '../../utils/marketingHelpers'
+import type { MarketingEmployee as WorkflowEmployee } from '../../types/workflow'
 import { formatINR, formatINRCompact, formatNumber, formatPercent } from '../../utils/format'
 import {
   PLAN_STATUSES,
@@ -92,6 +91,7 @@ const ATTENTION_STATUSES = [
 export function RoleDashboardOverview() {
   const navigate = useNavigate()
   const { data } = useDemoData()
+  const { employees: deptEmployees } = useMarketingDepartment()
   const {
     visiblePlans,
     visibleExpenses,
@@ -137,20 +137,45 @@ export function RoleDashboardOverview() {
     [roleLeads],
   )
 
+  const mappedEmployees = useMemo<WorkflowEmployee[]>(
+    () =>
+      deptEmployees.map((emp) => ({
+        employeeId: emp.id,
+        name: emp.name,
+        email: emp.email,
+        initials:
+          emp.name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() || '')
+            .join('') || 'MM',
+        roleId: emp.role,
+        roleLabel: emp.designation || emp.role,
+        seniorReviewerId: emp.seniorId ?? null,
+        department: 'Marketing',
+        location: emp.location || '',
+        sector: emp.sectorId ?? '',
+        monthlyTarget: emp.targetLeads || 0,
+        monthlyLeadTarget: emp.targetLeads || 0,
+      })),
+    [deptEmployees],
+  )
+
   const teamEmployees = useMemo(() => {
     if (roleId === 'manager') {
-      return DEMO_MARKETING_EMPLOYEES.filter((employee) => employee.roleId !== 'admin')
+      return mappedEmployees.filter((employee) => employee.roleId !== 'admin')
     }
     if (roleId === 'senior') {
-      const own = DEMO_MARKETING_EMPLOYEES.filter(
+      const own = mappedEmployees.filter(
         (employee) => employee.employeeId === profile.employeeId,
       )
-      return [...own, ...assignedJuniorsForSenior(profile.employeeId)]
+      return [...own, ...assignedJuniorsForSenior(profile.employeeId, mappedEmployees)]
     }
-    return DEMO_MARKETING_EMPLOYEES.filter(
+    return mappedEmployees.filter(
       (employee) => employee.employeeId === profile.employeeId,
     )
-  }, [roleId, profile.employeeId])
+  }, [roleId, profile.employeeId, mappedEmployees])
 
   const teamRows = useMemo(
     () =>

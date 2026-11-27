@@ -430,8 +430,21 @@ export const AdminAttendanceLeaveView: React.FC = () => {
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  Today (29 Oct)
+                  Demo Today (29 Oct)
                 </button>
+                {new Date().toISOString().split('T')[0] !== '2026-10-29' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(new Date().toISOString().split('T')[0])}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      selectedDate === new Date().toISOString().split('T')[0]
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    Live Today ({new Date().toISOString().split('T')[0]})
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setSelectedDate('2026-10-28')}

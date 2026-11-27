@@ -24,10 +24,12 @@ import {
 } from 'recharts'
 import { useDemoData } from '../context/DemoDataContext'
 import { useDemoRole } from '../context/DemoRoleContext'
+import { useMarketingDepartment } from '../context/MarketingDepartmentContext'
 import { useToast } from '../context/ToastContext'
 import { useWorkflow } from '../hooks/useWorkflow'
-import { DEMO_MARKETING_EMPLOYEES, workflowMonthShort } from '../data/marketing/roleWorkflow'
+import { workflowMonthShort } from '../utils/marketingHelpers'
 import { assignedJuniorsForSenior, leadBelongsToRole } from '../utils/workflow'
+import type { MarketingEmployee as WorkflowEmployee } from '../types/workflow'
 import type { Campaign, Lead, LeadSource } from '../types/marketing'
 import { Button } from '../components/ui/Button'
 import { Badge, StatusBadge } from '../components/ui/Badge'
@@ -58,7 +60,6 @@ import {
 import { campaignCpa, campaignCpl, campaignCtr, campaignRoi } from '../utils/analytics'
 import { downloadCsv } from '../utils/csv'
 import { formatDate, formatINR, formatINRCompact, formatNumber, formatPercent, formatRatio } from '../utils/format'
-import { performanceSeries } from '../data/marketing/dashboard'
 
 type ReportChannel = {
   channel: string
@@ -237,22 +238,47 @@ export function ReportsAnalyticsPage({ tab }: { tab: string }) {
     () => data.leads.filter((lead) => leadBelongsToRole(lead, roleId, profile)),
     [data.leads, roleId, profile],
   )
+  const { employees: deptEmployees, monthly: deptMonthly } = useMarketingDepartment()
+  const mappedEmployees = useMemo<WorkflowEmployee[]>(
+    () =>
+      deptEmployees.map((emp) => ({
+        employeeId: emp.id,
+        name: emp.name,
+        email: emp.email,
+        initials:
+          emp.name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() || '')
+            .join('') || 'MM',
+        roleId: emp.role,
+        roleLabel: emp.designation || emp.role,
+        seniorReviewerId: emp.seniorId ?? null,
+        department: 'Marketing',
+        location: emp.location || '',
+        sector: emp.sectorId ?? '',
+        monthlyTarget: emp.targetLeads || 0,
+        monthlyLeadTarget: emp.targetLeads || 0,
+      })),
+    [deptEmployees],
+  )
   const roleEmployees = useMemo(() => {
     if (roleId === 'manager') {
-      return DEMO_MARKETING_EMPLOYEES.filter((employee) => employee.roleId !== 'admin')
+      return mappedEmployees.filter((employee) => employee.roleId !== 'admin')
     }
     if (roleId === 'senior') {
       return [
-        ...DEMO_MARKETING_EMPLOYEES.filter(
+        ...mappedEmployees.filter(
           (employee) => employee.employeeId === profile.employeeId,
         ),
-        ...assignedJuniorsForSenior(profile.employeeId),
+        ...assignedJuniorsForSenior(profile.employeeId, mappedEmployees),
       ]
     }
-    return DEMO_MARKETING_EMPLOYEES.filter(
+    return mappedEmployees.filter(
       (employee) => employee.employeeId === profile.employeeId,
     )
-  }, [roleId, profile.employeeId])
+  }, [roleId, profile.employeeId, mappedEmployees])
 
   const rolePerformanceRows = useMemo(
     () =>
@@ -805,7 +831,14 @@ export function ReportsAnalyticsPage({ tab }: { tab: string }) {
             height="md"
             legend={<><LegendItem color="var(--chart-1)" label="Revenue" /><LegendItem color="var(--chart-8)" label="Spend" /></>}
           >
-            <LineChart data={performanceSeries} margin={{ top: 8, right: 10, left: 2, bottom: 0 }}>
+            <LineChart
+              data={deptMonthly.map((m) => ({
+                month: m.label,
+                revenue: m.converted * 50000,
+                spend: m.spend,
+              }))}
+              margin={{ top: 8, right: 10, left: 2, bottom: 0 }}
+            >
               <CartesianGrid {...gridProps} />
               <XAxis dataKey="month" {...axisProps} />
               <YAxis {...axisProps} width={54} tickFormatter={(value) => formatINRCompact(Number(value))} />

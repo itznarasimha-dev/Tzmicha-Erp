@@ -18,6 +18,7 @@ export function DispatchLogisticsTab({ warehouseId, isLoading }: DispatchLogisti
   const [search, setSearch] = useState('');
   const [isFetching, setIsFetching] = useState(false);
   const [, setIsSubmitting] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
 
   useEffect(() => {
     async function load() {
@@ -42,7 +43,10 @@ export function DispatchLogisticsTab({ warehouseId, isLoading }: DispatchLogisti
     try {
       const res = await sfService.postDispatch(id);
       if (res.success) {
-        alert('Dispatch confirmed and handed over to logistics');
+        setSuccessMsg(`Dispatch confirmed! Consignment handed over to carrier.`);
+        const updated = await sfService.fetchDispatches(warehouseId);
+        setDispatches(updated);
+        setTimeout(() => setSuccessMsg(''), 4000);
       }
     } finally {
       setIsSubmitting(false);
@@ -53,6 +57,11 @@ export function DispatchLogisticsTab({ warehouseId, isLoading }: DispatchLogisti
 
   return (
     <div>
+      {successMsg && (
+        <div style={{ padding: '12px 16px', background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.25)', borderRadius: '12px', color: '#166534', fontSize: '13px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span>✓</span> {successMsg}
+        </div>
+      )}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: 1 }}>
           <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--clr-text-muted)' }} />

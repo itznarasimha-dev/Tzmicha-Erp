@@ -69,7 +69,7 @@ export function paginated<T>(rows: T[], total: number, pagination: Pagination): 
 }
 
 export function sendData<T>(res: Response, data: T, status = 200) {
-  res.status(status).json({ data })
+  res.status(status).json({ data, ok: true })
 }
 
 /** Typed access to the value produced by `validateQuery`. */

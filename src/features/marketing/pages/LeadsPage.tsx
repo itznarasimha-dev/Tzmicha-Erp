@@ -25,9 +25,10 @@ import {
 } from 'recharts'
 import { useDemoData } from '../context/DemoDataContext'
 import { useDemoRole } from '../context/DemoRoleContext'
+import { useErpStore } from '../../../store/useErpStore'
 import { runMarketingApiAction, marketingApi } from '../api-actions'
+import { publishMarketingLeadHandover } from '../../../lib/appEvents'
 import { useToast } from '../context/ToastContext'
-import { DEMO_CREDENTIALS } from '../config/demo'
 import type {
   Customer,
   CustomerNotificationRecord,
@@ -167,7 +168,8 @@ const OPPORTUNITY_PROBABILITY_FOR_SALES: Partial<Record<SalesHandoffStatus, numb
   Lost: 0,
 }
 
-const CURRENT_USER = DEMO_CREDENTIALS.name
+const getCurrentUserName = () => useErpStore.getState?.()?.currentUser?.name || 'Marketing Member'
+const CURRENT_USER = 'Marketing Member'
 
 type ConversionFormValues = {
   name: string
@@ -1103,7 +1105,7 @@ export function LeadsPage({ tab }: { tab: string }) {
 
     if (dataSource === 'api') {
       const ui = { dataSource, refreshFromApi, pushToast }
-      await runMarketingApiAction(ui, {
+      const result = await runMarketingApiAction(ui, {
         action: () =>
           marketingApi.assignLead(lead.id, {
             salesRepId: values.salesRepId,
@@ -1113,12 +1115,28 @@ export function LeadsPage({ tab }: { tab: string }) {
             requirementSummary: lead.qualification?.mainRequirement || lead.notes || lead.product || undefined,
           }),
         successTitle: 'Lead assigned to Sales',
-        successDescription: `${lead.name} handed over to sales representative.`,
+        successDescription: `${lead.name} handed over to ${rep.name}.`,
         errorTitle: 'Could not assign lead to Sales',
         refresh: true,
       })
+      if (!result.ok) {
+        throw result.error instanceof Error
+          ? result.error
+          : new Error('Could not assign the lead to Sales.')
+      }
+      // The assignment API succeeded and Marketing was refreshed. Ask any
+      // mounted Sales view to refetch the shared lead from the backend.
+      publishMarketingLeadHandover(result.value.leadId ?? lead.id)
       setSendToSalesLeadId(null)
-      return { handoverId: '', leadId: lead.id, salesRepName: '', salesManagerName: '', expectedFirstContact: values.expectedFirstContact, notificationCount: 0, customerNotificationCount: 0 } as SendToSalesResult
+      return {
+        handoverId: result.value.handoverId,
+        leadId: lead.id,
+        salesRepName: rep.name,
+        salesManagerName: manager.name,
+        expectedFirstContact: result.value.expectedFirstContact || values.expectedFirstContact,
+        notificationCount: 0,
+        customerNotificationCount: 0,
+      } as SendToSalesResult
     }
 
     const now = new Date().toISOString()

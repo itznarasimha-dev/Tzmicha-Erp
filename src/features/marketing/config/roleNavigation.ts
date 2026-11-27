@@ -58,7 +58,7 @@ export const ROLE_NAVIGATION: Record<DemoRoleId, RoleNavItem[]> = {
     { id: 'planning', label: 'Marketing Planning', icon: Compass, description: 'Monthly and sector plans with objectives, budgets and approval status.' },
     { id: 'assignment', label: 'Work Assignment Center', icon: Columns3, description: 'Create, assign and track work across every sector and team.' },
     { id: 'budgets', label: 'Budget Management', icon: Wallet, description: 'Allocate sector budgets, track utilisation and request Finance approval.' },
-    { id: 'pipeline', label: 'Lead Pipeline', icon: Target, description: 'One shared pipeline from new lead through senior and manager review.' },
+    { id: 'pipeline', label: 'Lead Pipeline', icon: Target, description: 'One shared pipeline from new lead through qualification and manager review.' },
     { id: 'handovers', label: 'Sales Handover', icon: Send, description: 'Qualified marketing leads waiting for or completed sales handover.' },
     { id: 'campaigns', label: 'Campaign Management', icon: Megaphone, description: 'Plan campaigns, monitor delivery and attribute lead outcomes.' },
     { id: 'performance', label: 'Team Performance', icon: UsersRound, description: 'Compare sector, senior and junior delivery against targets.' },
@@ -79,8 +79,8 @@ export const ROLE_NAVIGATION: Record<DemoRoleId, RoleNavItem[]> = {
     { id: 'follow-ups', label: 'Follow-ups', icon: CalendarClock, description: 'Sector follow-up schedule and conversion conversations.' },
     { id: 'campaigns', label: 'Campaign Activities', icon: Rocket, description: 'Execute live campaigns and log sector activity.' },
     { id: 'performance', label: 'Team Performance', icon: TrendingUp, description: 'Junior scorecards, target progress and coaching needs.' },
-    { id: 'expenses', label: 'Expense Review', icon: ReceiptText, description: 'Review junior claims and forward them to the manager.' },
-    { id: 'ideas', label: 'Ideas & Recommendations', icon: Lightbulb, description: 'Submit recommendations and review junior ideas.' },
+    { id: 'expenses', label: 'Expense Review', icon: ReceiptText, description: 'Read-only view of sector claims moving from the manager to Finance.' },
+    { id: 'ideas', label: 'Ideas & Recommendations', icon: Lightbulb, description: 'Submit recommendations directly to the marketing manager.' },
   ],
   junior: [
     { id: 'dashboard', label: 'Dashboard', icon: Gauge, description: "Today's priorities, targets and quick actions." },
@@ -92,7 +92,7 @@ export const ROLE_NAVIGATION: Record<DemoRoleId, RoleNavItem[]> = {
     { id: 'activities', label: 'Daily Activities', icon: Activity, description: 'Log field, digital and customer activity.' },
     { id: 'campaigns', label: 'Campaign Activities', icon: Rocket, description: 'Your campaign assignments and participation.' },
     { id: 'expenses', label: 'Submit Expenses', icon: ReceiptText, description: 'Raise claims and track approval progress.' },
-    { id: 'ideas', label: 'Submit Ideas', icon: Lightbulb, description: 'Share opportunities with your senior and manager.' },
+    { id: 'ideas', label: 'Submit Ideas', icon: Lightbulb, description: 'Share opportunities directly with your marketing manager.' },
     { id: 'performance', label: 'My Performance', icon: UserRoundCheck, description: 'Your target progress, lead quality and delivery trends.' },
   ],
   hr: [

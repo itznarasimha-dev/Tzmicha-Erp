@@ -13,17 +13,29 @@ import {
   Timer
 } from 'lucide-react';
 import { useSchedule } from '../../../context/ScheduleContext';
+import { useErpStore } from '../../../../../store/useErpStore';
 
 export default function EngineerDashboard() {
   const { schedules, workUpdates, attendanceRecords } = useSchedule();
+  const currentUser = useErpStore((s) => s.currentUser);
+  const todayIso = new Date().toISOString().slice(0, 10);
 
-  // Filter ONLY assignments for David Chen (ENG-01)
-  const mySchedules = schedules.filter((s) => s.assignedEngineerId === 'ENG-01');
-  const myUpdates = workUpdates.filter((w) => w.engineerId === 'ENG-01');
-  const myAttendance = attendanceRecords.filter((a) => a.engineerId === 'ENG-01');
+  const mySchedules = schedules.filter(
+    (s) =>
+      !currentUser?.id ||
+      s.assignedEngineerId === currentUser.id ||
+      s.assignedEngineerId === currentUser.employeeId ||
+      s.assignedEngineerName === currentUser.name
+  );
+  const myUpdates = workUpdates.filter(
+    (w) => !currentUser?.id || w.engineerId === currentUser.id || w.engineerId === currentUser.employeeId || w.engineerName === currentUser.name
+  );
+  const myAttendance = attendanceRecords.filter(
+    (a) => !currentUser?.id || a.engineerId === currentUser.id || a.engineerId === currentUser.employeeId || a.engineerName === currentUser.name
+  );
 
   const myAssignedJobs = mySchedules.length;
-  const todaySchedules = mySchedules.filter((s) => s.scheduledDate === '2026-11-02');
+  const todaySchedules = mySchedules.filter((s) => s.scheduledDate === todayIso);
   const todayCount = todaySchedules.length;
   const pendingJobs = mySchedules.filter((s) => s.status === 'Pending' || s.status === 'Scheduled').length;
   const inProgressJobs = mySchedules.filter((s) => s.status === 'In Progress').length;

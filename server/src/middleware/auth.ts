@@ -4,6 +4,7 @@ import { getConfig } from '../config.js'
 import { queryAsOwner } from '../db/pool.js'
 import { AppError } from '../errors.js'
 import { logger } from '../logger.js'
+import { enforceApiQuota } from './api-quota.js'
 
 export interface AuthContext {
   authUserId: string
@@ -15,12 +16,16 @@ export interface AuthContext {
   role: string
   roleName: string
   roleTier: number
+  subRole?: string | null
+  sessionId?: string | null
   isAdmin: boolean
   permissions: Set<string>
   hrEmployeeId: string | null
   warehouseId: string | null
+  regionId?: string | null
   org: {
     id: string
+    teamId?: string
     name: string
     legalName: string | null
     currency: string
@@ -38,13 +43,18 @@ interface IdentityRow {
   role_code: string
   role_tier: number
   role_name: string
+  sub_role?: string | null
+  team_id?: string | null
   org_name: string
   org_legal_name: string | null
   org_currency: string
   org_timezone: string
   org_active: boolean
+  org_status?: string
+  org_suspended_reason?: string | null
   hr_employee_id: string | null
   warehouse_id: string | null
+  region_id?: string | null
   permissions: string[] | null
 }
 
@@ -126,14 +136,19 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
         u.employee_code,
         u.status,
         u.warehouse_id,
+        u.region_id,
+        u.sub_role,
         r.code  as role_code,
         r.tier  as role_tier,
         r.name  as role_name,
+        o.team_id as team_id,
         o.name  as org_name,
         o.legal_name as org_legal_name,
         o.currency as org_currency,
         o.timezone as org_timezone,
         o.is_active as org_active,
+        coalesce(o.status, 'active') as org_status,
+        o.suspended_reason as org_suspended_reason,
         e.id    as hr_employee_id,
         coalesce(array(
           select rp.permission_code
@@ -145,7 +160,7 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
        join erp.organizations o on o.id = u.org_id
        left join erp.hr_employees e
               on e.user_id = u.id and e.deleted_at is null
-      where u.auth_user_id = $1
+      where (u.auth_user_id = $1 or u.id = $1)
       limit 1`,
     [authUserId],
   )
@@ -163,8 +178,16 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
     throw new AppError(403, 'forbidden', `Your ERP account is ${row.status}.`)
   }
 
-  if (!row.org_active) {
-    throw new AppError(403, 'forbidden', 'This organization is inactive.')
+  if (row.org_status === 'suspended') {
+    throw new AppError(
+      403,
+      'organization_suspended',
+      `This organization has been suspended by the platform administrator.${row.org_suspended_reason ? ` Reason: ${row.org_suspended_reason}` : ''} Please contact support.`,
+    )
+  }
+
+  if (row.org_status === 'archived' || !row.org_active) {
+    throw new AppError(403, 'forbidden', 'This organization is no longer active.')
   }
 
   const context: AuthContext = {
@@ -177,12 +200,15 @@ async function loadIdentity(authUserId: string): Promise<AuthContext> {
     role: row.role_code,
     roleName: row.role_name,
     roleTier: row.role_tier,
+    subRole: row.sub_role ?? null,
     isAdmin: ADMIN_ROLES.has(row.role_code),
     permissions: new Set(row.permissions ?? []),
     hrEmployeeId: row.hr_employee_id,
     warehouseId: row.warehouse_id ?? null,
+    regionId: row.region_id ?? null,
     org: {
       id: row.org_id,
+      teamId: row.team_id ?? undefined,
       name: row.org_name,
       legalName: row.org_legal_name,
       currency: row.org_currency,
@@ -202,8 +228,21 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   const authUserId = typeof payload.sub === 'string' ? payload.sub : null
   if (!authUserId) throw AppError.unauthorized('Access token is missing a subject')
 
-  req.auth = await loadIdentity(authUserId)
-  next()
+  const sessionId = typeof payload.sid === 'string' ? payload.sid : null
+  if (sessionId) {
+    const sessRows = await queryAsOwner<{ revoked_at: Date | null; expires_at: Date }>(
+      `select revoked_at, expires_at from erp.user_sessions where id = $1 limit 1`,
+      [sessionId],
+    )
+    const sess = sessRows[0]
+    if (!sess || sess.revoked_at || new Date(sess.expires_at) < new Date()) {
+      throw AppError.unauthorized('Session expired or revoked. Please sign in again.')
+    }
+  }
+
+  const context = await loadIdentity(authUserId)
+  req.auth = sessionId ? { ...context, sessionId } : context
+  await enforceApiQuota(req, _res, next)
 }
 
 export function hasPermission(context: AuthContext, permission: string): boolean {

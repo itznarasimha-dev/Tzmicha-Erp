@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button'
 import { Badge } from '../../ui/Badge'
 import { useToast } from '../../../context/ToastContext'
 import { useRoleWorkspace } from '../../../context/RoleWorkspaceContext'
+import { useMarketingDepartment } from '../../../context/MarketingDepartmentContext'
 import { useDemoRole } from '../../../context/DemoRoleContext'
 import type {
   WorkspaceEmployee,
@@ -16,11 +17,6 @@ import {
   ACTIVITY_TYPES,
   LEAD_STATUSES,
 } from '../../../context/RoleWorkspaceContext'
-import {
-  TEAM_EMPLOYEES,
-  WORKSPACE_EMPLOYEES,
-  directReportsFor,
-} from '../../../data/marketing/workspace'
 import { dateOnlyFromNow } from '../../../utils/dates'
 import { formatINR } from '../../../utils/format'
 
@@ -74,12 +70,23 @@ export function TaskAssignModal({
 }) {
   const { profile } = useDemoRole()
   const { addTask } = useRoleWorkspace()
+  const department = useMarketingDepartment()
   const { pushToast } = useToast()
   const assignable = useMemo(() => {
-    if (role === 'manager') return TEAM_EMPLOYEES
-    const direct = directReportsFor(profile.employeeId)
-    return direct.length ? direct : TEAM_EMPLOYEES.filter((employee) => employee.roleId === 'junior')
-  }, [profile.employeeId, role])
+    const people = department.employees
+      .filter((employee) => employee.status === 'Active' && (employee.role === 'senior' || employee.role === 'junior'))
+      .map((employee) => ({
+        employeeId: employee.id,
+        name: employee.name,
+        roleId: employee.role as 'senior' | 'junior',
+        seniorId: employee.seniorId,
+      }))
+    if (role === 'manager') return people
+    const direct = people.filter(
+      (employee) => employee.roleId === 'junior' && employee.seniorId === profile.employeeId,
+    )
+    return direct.length ? direct : people.filter((employee) => employee.roleId === 'junior')
+  }, [department.employees, profile.employeeId, role])
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -326,6 +333,7 @@ export function TaskProgressModal({
 export function IdeaSubmitModal({ open, onClose, role }: { open: boolean; onClose: () => void; role: 'senior' | 'junior' }) {
   const { profile } = useDemoRole()
   const { addIdea } = useRoleWorkspace()
+  const department = useMarketingDepartment()
   const { pushToast } = useToast()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -356,11 +364,13 @@ export function IdeaSubmitModal({ open, onClose, role }: { open: boolean; onClos
       submittedById: profile.employeeId,
       submittedByName: profile.name,
       submittedByRole: role,
-      seniorId: role === 'junior' ? 'TOT-MKT-0218' : null,
+      seniorId: role === 'junior'
+        ? department.employees.find((employee) => employee.id === profile.employeeId)?.seniorId ?? null
+        : null,
     })
     pushToast({
       title: 'Idea submitted',
-      description: role === 'junior' ? 'Your senior executive can now review and recommend it.' : 'The manager can now review your recommendation.',
+      description: 'Your marketing manager can now review it. Budgeted ideas move to Finance/Admin after marketing approval.',
       tone: 'success',
     })
     onClose()
@@ -401,7 +411,6 @@ export function IdeaSubmitModal({ open, onClose, role }: { open: boolean; onClos
           <label>Approval route</label>
           <div className="ws-route-preview">
             <span>{role === 'junior' ? 'Junior' : 'Senior'}</span>
-            {role === 'junior' ? <><i>→</i><span>Senior</span></> : null}
             <i>→</i><span>Manager</span>
             <i>→</i><span>Finance/Admin if budget</span>
           </div>
@@ -430,6 +439,7 @@ export function ExpenseSubmitModal({
 }) {
   const { profile } = useDemoRole()
   const { addExpense } = useRoleWorkspace()
+  const department = useMarketingDepartment()
   const { pushToast } = useToast()
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('')
@@ -469,11 +479,11 @@ export function ExpenseSubmitModal({
       receiptName: receiptName || 'No receipt attached',
       submittedById: profile.employeeId,
       submittedByName: profile.name,
-      seniorId: 'TOT-MKT-0218',
+      seniorId: department.employees.find((employee) => employee.id === profile.employeeId)?.seniorId ?? null,
     })
     pushToast({
       title: 'Expense submitted',
-      description: 'The claim is now visible to your assigned senior executive for review.',
+      description: 'The claim is now with the marketing manager for review. Finance/Admin gives the final financial approval.',
       tone: 'success',
     })
     onClose()
@@ -540,7 +550,7 @@ export function ExpenseSubmitModal({
         </div>
       </div>
       <div className="ws-route-preview mt-12">
-        <span>Junior</span><i>→</i><span>Senior review</span><i>→</i><span>Manager</span><i>→</i><span>Finance/Admin final</span>
+        <span>{profile.id === 'senior' ? 'Senior' : 'Junior'}</span><i>→</i><span>Manager</span><i>→</i><span>Finance/Admin final</span>
       </div>
       <div className="callout callout--info mt-12">
         <CircleAlert size={14} />
@@ -765,7 +775,7 @@ export function ActivityLogModal({ open, onClose }: { open: boolean; onClose: ()
       open={open}
       onClose={onClose}
       title="Log a daily marketing activity"
-      description="Record what you completed today so your senior executive and manager can see delivery progress."
+      description="Record what you completed today so your manager and team can see delivery progress."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -908,7 +918,7 @@ export function ExpenseReviewModal({
   open: boolean
   onClose: () => void
   expense: WorkspaceExpense | null
-  mode: 'senior' | 'manager'
+  mode: 'view' | 'manager'
 }) {
   const { updateExpenseStatus, addApproval } = useRoleWorkspace()
   const { profile } = useDemoRole()
@@ -921,7 +931,7 @@ export function ExpenseReviewModal({
 
   if (!expense) return null
 
-  const decide = (status: 'Manager Review' | 'Finance Review' | 'Changes Requested' | 'Rejected') => {
+  const decide = (status: 'Finance Review' | 'Changes Requested' | 'Rejected') => {
     updateExpenseStatus(
       expense.id,
       status,
@@ -959,16 +969,16 @@ export function ExpenseReviewModal({
       description={`${expense.category} · ${expense.submittedByName} · ${formatINR(expense.amount)}`}
       size="wide"
       footer={
-        <>
+        mode === 'view' ? (
           <Button variant="ghost" onClick={onClose}>Close</Button>
-          <Button variant="danger" onClick={() => decide('Rejected')}>Reject</Button>
-          <Button variant="soft" onClick={() => decide('Changes Requested')}>Request changes</Button>
-          {mode === 'senior' ? (
-            <Button variant="primary" onClick={() => decide('Manager Review')}>Forward to manager</Button>
-          ) : (
+        ) : (
+          <>
+            <Button variant="ghost" onClick={onClose}>Close</Button>
+            <Button variant="danger" onClick={() => decide('Rejected')}>Reject</Button>
+            <Button variant="soft" onClick={() => decide('Changes Requested')}>Request changes</Button>
             <Button variant="primary" onClick={() => decide('Finance Review')}>Approve for finance</Button>
-          )}
-        </>
+          </>
+        )
       }
     >
       <div className="ws-expense-detail">
@@ -982,15 +992,17 @@ export function ExpenseReviewModal({
         <p className="text-sm muted mt-12">{expense.description}</p>
         <div className="ws-file-row"><ReceiptText size={14} /> {expense.receiptName}</div>
       </div>
-      <div className="field mt-16">
-        <label htmlFor="ws-expense-review-comment">Review comment</label>
-        <textarea id="ws-expense-review-comment" className="textarea" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a note for the junior executive and next approver." />
-      </div>
+      {mode === 'manager' ? (
+        <div className="field mt-16">
+          <label htmlFor="ws-expense-review-comment">Review comment</label>
+          <textarea id="ws-expense-review-comment" className="textarea" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a note for the team member and Finance/Admin." />
+        </div>
+      ) : null}
       <div className="callout callout--warning mt-12">
         <ShieldCheck size={14} />
         <span>
-          {mode === 'senior'
-            ? 'Senior review is a recommendation only. The manager and Finance/Admin still need to act.'
+          {mode === 'view'
+            ? 'Claims route directly to the manager and then Finance/Admin. The manager owns the marketing approval; Finance/Admin gives final financial approval.'
             : 'Manager approval sends the claim for finance review. It does not release a payment and is not final financial approval.'}
         </span>
       </div>
@@ -998,4 +1010,4 @@ export function ExpenseReviewModal({
   )
 }
 
-export const WORKSHEET_EMPLOYEES: WorkspaceEmployee[] = WORKSPACE_EMPLOYEES
+export const WORKSHEET_EMPLOYEES: WorkspaceEmployee[] = []

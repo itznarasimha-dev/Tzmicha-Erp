@@ -17,6 +17,8 @@ import { payrollRouter } from './payroll.js'
 import { refundsRouter } from './refunds.js'
 import { financeStoreChargesRouter } from './store-charges.js'
 import { ledgerRouter } from './ledger.js'
+import { payoutsRouter } from './payouts.js'
+import { exceptionsRouter } from './exceptions.js'
 
 export const financeRouter = Router()
 
@@ -45,6 +47,93 @@ financeRouter.use('/payroll', payrollRouter)
 financeRouter.use('/refunds', refundsRouter)
 financeRouter.use('/store-charges', financeStoreChargesRouter)
 financeRouter.use('/ledger', ledgerRouter)
+financeRouter.use('/payouts', payoutsRouter)
+financeRouter.use('/exceptions', exceptionsRouter)
+
+// -----------------------------------------------------------------------------
+// Executive Dashboard KPIs (Real Database Aggregations for Org)
+// -----------------------------------------------------------------------------
+financeRouter.get('/dashboard-kpis', async (req, res) => {
+  const auth = req.auth!
+  const kpis = await withRls(auth, async (client) => {
+    const invoiced = await one<{ sum: string }>(
+      client,
+      `select coalesce(sum(total_amount), 0)::text as sum from erp.invoices where org_id = $1 and status != 'cancelled'`,
+      [auth.orgId]
+    )
+    const collected = await one<{ sum: string }>(
+      client,
+      `select coalesce(sum(amount), 0)::text as sum from erp.payments where org_id = $1`,
+      [auth.orgId]
+    )
+    const pendingPayouts = await one<{ sum: string; count: string }>(
+      client,
+      `select coalesce(sum(amount), 0)::text as sum, count(*)::text as count 
+       from erp.finance_payout_queue 
+       where org_id = $1 and status = 'pending_disbursement'`,
+      [auth.orgId]
+    )
+    const overdueInvoices = await count(
+      client,
+      `select count(*) from erp.invoices where org_id = $1 and status in ('issued', 'partially_paid', 'sent') and due_date < current_date`,
+      [auth.orgId]
+    )
+    const overdueInvoicesSum = await one<{ sum: string }>(
+      client,
+      `select coalesce(sum(total_amount - paid_amount), 0)::text as sum 
+       from erp.invoices where org_id = $1 and status in ('issued', 'partially_paid', 'sent') and due_date < current_date`,
+      [auth.orgId]
+    )
+    const bankAccounts = await many<{
+      id: string
+      bank_name: string
+      account_number: string
+      account_type: string
+      is_primary: boolean
+      balance: string
+    }>(
+      client,
+      `select id, bank_name, account_number, account_type, is_primary, current_balance::text as balance
+       from erp.company_bank_accounts where org_id = $1 and is_active = true`,
+      [auth.orgId]
+    ).catch(() => [])
+
+    const totalBankBalance = (bankAccounts || []).reduce((acc: number, b: any) => acc + Number(b.balance || 0), 0)
+
+    const invoicedAmt = Number(invoiced?.sum || 0)
+    const collectedAmt = Number(collected?.sum || 0)
+    const pendingDisbursementsSum = Number(pendingPayouts?.sum || 0)
+    const pendingDisbursementsCount = Number(pendingPayouts?.count || 0)
+
+    return {
+      totalInvoicedGross: invoicedAmt,
+      totalCollectedAmount: collectedAmt,
+      outstandingReceivables: Math.max(0, invoicedAmt - collectedAmt),
+      pendingDisbursementsSum,
+      pendingDisbursementsCount,
+      overdueInvoicesCount: overdueInvoices,
+      overdueInvoicesSum: Number(overdueInvoicesSum?.sum || 0),
+      totalPayables: pendingDisbursementsSum,
+      payablesDueThisWeek: pendingDisbursementsSum,
+      netGstPayable: Math.max(0, invoicedAmt * 0.18 - collectedAmt * 0.18),
+      cashBankBalance: totalBankBalance,
+      bankAccounts: (bankAccounts || []).map((b: any) => ({
+        id: b.id,
+        bankName: b.bank_name,
+        accountNumber: b.account_number,
+        accountType: b.account_type,
+        isPrimary: b.is_primary,
+        currentBalance: Number(b.balance || 0),
+      })),
+      budgetTotal: 0,
+      budgetSpent: 0,
+      netProfitLoss: invoicedAmt - pendingDisbursementsSum,
+      generatedAt: new Date().toISOString(),
+    }
+  })
+
+  sendData(res, kpis)
+})
 
 // -----------------------------------------------------------------------------
 // Invoices

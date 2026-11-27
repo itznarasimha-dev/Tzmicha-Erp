@@ -76,7 +76,9 @@ export function useMmsScope() {
     roleId === 'senior'
       ? juniorTeamFor(department.sectors, department.employees, profile.employeeId)
       : roleId === 'manager'
-        ? department.employees.filter((item) => item.role === 'senior' || item.role === 'junior')
+        ? department.employees.filter(
+            (item) => (item.role === 'senior' || item.role === 'junior') && item.status === 'Active',
+          )
         : []
   const visibleLeadIds = new Set(leads.map((lead) => lead.id))
   const followUps = department.followUps.filter((followUp) => visibleLeadIds.has(followUp.leadId))

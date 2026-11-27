@@ -10,7 +10,7 @@
  * referenced here and must remain server-side only.
  */
 
-import { get, setAccessToken, setRefreshToken, type TokenStorage } from './client'
+import { get, post, setAccessToken, setRefreshToken, type TokenStorage } from './client'
 
 export interface SupabaseAuthConfig {
   url: string
@@ -145,4 +145,71 @@ export interface ApiMe {
 /** Verified caller profile; the frontend never derives authorization from this. */
 export async function fetchCurrentUser(signal?: AbortSignal): Promise<ApiMe> {
   return get<ApiMe>('/me', { signal })
+}
+
+export interface CheckTeamIdResult {
+  available: boolean
+  teamId: string
+  message: string
+}
+
+export async function checkTeamIdAvailability(teamId: string): Promise<CheckTeamIdResult> {
+  const res = await get<{ data: CheckTeamIdResult }>(`/auth/check-team-id?teamId=${encodeURIComponent(teamId)}`)
+  return res.data
+}
+
+export interface RegisterOrganizationPayload {
+  teamId: string
+  companyName: string
+  legalName?: string
+  taxGstNumber?: string
+  plan: 'Standard' | 'Professional' | 'Enterprise'
+  adminName: string
+  adminEmail: string
+  adminPhone?: string
+  password: string
+  currency?: string
+  termsAccepted: boolean
+}
+
+export interface RegisterOrganizationResponse {
+  organizationId: string
+  teamId: string
+  adminUserId: string
+  verificationToken: string
+  verificationUrl: string
+  message: string
+}
+
+export async function registerOrganization(payload: RegisterOrganizationPayload): Promise<RegisterOrganizationResponse> {
+  const result = await post<{ data: RegisterOrganizationResponse }>('/auth/register-organization', payload)
+  return result.data
+}
+
+export async function verifyEmailToken(token: string): Promise<{ verified: boolean; email: string; message: string }> {
+  const result = await post<{ data: { verified: boolean; email: string; message: string } }>('/auth/verify-email', { token })
+  return result.data
+}
+
+export interface SetupStatusResponse {
+  id: string
+  team_id: string
+  name: string
+  plan_code: string
+  setup_progress: any
+  profiles_count: number
+  warehouses_count: number
+  regions_count: number
+  users_count: number
+  bank_accounts_count: number
+}
+
+export async function fetchSetupStatus(): Promise<SetupStatusResponse> {
+  const res = await get<{ data: SetupStatusResponse }>('/auth/setup-status')
+  return res.data
+}
+
+export async function updateSetupWizard(step: string, completed = true, metadata?: Record<string, any>): Promise<any> {
+  const result = await post<{ data: any }>('/auth/setup-wizard', { step, completed, metadata })
+  return result.data
 }

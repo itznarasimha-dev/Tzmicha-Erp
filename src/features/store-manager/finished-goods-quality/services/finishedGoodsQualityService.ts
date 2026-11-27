@@ -26,69 +26,7 @@ export async function fetchFGMetrics(): Promise<FinishedGoodsMetrics> {
 }
 
 export async function fetchProductionReceipts(_warehouseId: string, _category: string): Promise<ProductionOutputReceipt[]> {
-  // Mock data for production receipts
-  return [
-    {
-      id: 'rec-001',
-      receiptNumber: 'RPT-2026-001',
-      productionOrderId: 'PO-2026-101',
-      productionCompletionId: 'CP-2026-501',
-      productId: 'prod-101',
-      productName: 'Industrial Gearbox G-200',
-      sku: 'IGB-200-X',
-      category: 'Power Transmission',
-      sourceType: 'Manufactured',
-      reportedOutputQty: 500,
-      previouslyReceivedQty: 300,
-      receivedQty: 0,
-      remainingReceiptQty: 200,
-      uom: 'units',
-      warehouseId: 'WH-001',
-      warehouseName: 'Main Production Warehouse',
-      locationId: 'STG-01',
-      locationName: 'Staging Area 1',
-      batchNumber: 'BATCH-2026-A',
-      serialNumbers: [],
-      productionCompletionDate: '2026-10-20T10:00:00Z',
-      expectedReceiptDate: '2026-10-21T17:00:00Z',
-      qcRequired: true,
-      qcReferenceId: null,
-      receiptStatus: 'Partially Received',
-      responsiblePerson: 'John Doe',
-      dueDate: '2026-10-22T17:00:00Z',
-      updatedAt: new Date().toISOString(),
-    },
-    {
-      id: 'rec-002',
-      receiptNumber: 'RPT-2026-002',
-      productionOrderId: 'PO-2026-102',
-      productionCompletionId: 'CP-2026-502',
-      productId: 'prod-102',
-      productName: 'Precision Valve V-10',
-      sku: 'PV-10-S',
-      category: 'Valves',
-      sourceType: 'Manufactured',
-      reportedOutputQty: 1000,
-      previouslyReceivedQty: 0,
-      receivedQty: 0,
-      remainingReceiptQty: 1000,
-      uom: 'units',
-      warehouseId: 'WH-001',
-      warehouseName: 'Main Production Warehouse',
-      locationId: 'STG-02',
-      locationName: 'Staging Area 2',
-      batchNumber: 'BATCH-2026-B',
-      serialNumbers: [],
-      productionCompletionDate: '2026-10-21T08:00:00Z',
-      expectedReceiptDate: '2026-10-22T17:00:00Z',
-      qcRequired: true,
-      qcReferenceId: null,
-      receiptStatus: 'Pending',
-      responsiblePerson: 'Jane Smith',
-      dueDate: '2026-10-23T17:00:00Z',
-      updatedAt: new Date().toISOString(),
-    },
-  ];
+  return [];
 }
 
 export async function postPhysicalReceipt(receiptId: string, qty: number, locationId: string, batch: string): Promise<{ success: boolean; transactionId: string }> {
@@ -97,36 +35,7 @@ export async function postPhysicalReceipt(receiptId: string, qty: number, locati
 }
 
 export async function fetchQCQueue(_warehouseId: string): Promise<QCRecord[]> {
-  return [
-    {
-      id: 'qc-001',
-      qcReferenceId: 'QC-REF-2026-001',
-      sourceType: 'Manufacturing',
-      sourceTransactionId: 'RPT-2026-002',
-      productId: 'prod-102',
-      productName: 'Precision Valve V-10',
-      sku: 'PV-10-S',
-      batchNumber: 'BATCH-2026-B',
-      serialNumbers: [],
-      quantityUnderInspection: 1000,
-      uom: 'units',
-      warehouseId: 'WH-001',
-      warehouseName: 'Main Production Warehouse',
-      inspectionLocation: 'QC-S-01',
-      priority: 'High',
-      requestedDate: '2026-10-22T10:00:00Z',
-      dueDate: '2026-10-24T17:00:00Z',
-      inspector: 'Alice QC',
-      qcStatus: 'Awaiting Inspection',
-      decisionDate: null,
-      decisionReference: null,
-      approvedQty: 0,
-      rejectedQty: 0,
-      heldQty: 0,
-      comments: 'Standard inspection for new batch.',
-      updatedAt: new Date().toISOString(),
-    },
-  ];
+  return [];
 }
 
 export async function fetchFGStock(_warehouseId: string, _category: string): Promise<FinishedGoodsStock[]> {

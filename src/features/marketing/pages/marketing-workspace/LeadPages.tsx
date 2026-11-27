@@ -70,7 +70,6 @@ const PIPELINE_STAGES: LeadStage[] = [
   'New Lead',
   'Follow-up',
   'Qualification',
-  'Senior Review',
   'Manager Review',
   'Sent to Sales',
   'Sales Follow-up',
@@ -112,7 +111,7 @@ export function LeadGenerationPage() {
     .filter((lead) => {
       if (tab === 'new') return lead.stage === 'New Lead'
       if (tab === 'followup') return lead.stage === 'Follow-up' || lead.stage === 'Qualification'
-      if (tab === 'review') return lead.stage === 'Senior Review' || lead.stage === 'Manager Review'
+      if (tab === 'review') return lead.stage === 'Manager Review'
       if (tab === 'sales') return ['Sent to Sales', 'Sales Follow-up', 'Won', 'Lost'].includes(lead.stage)
       return true
     })
@@ -385,7 +384,7 @@ export function LeadPipelinePage({ mode = 'pipeline' }: { mode?: 'pipeline' | 'h
       <MmsPageHeader
         eyebrow={scope.roleId === 'junior' ? 'Junior workspace' : scope.roleId === 'senior' ? 'Senior workspace' : 'Manager workspace'}
         title="Lead Pipeline"
-        subtitle="One shared lead record from first contact through senior review, manager review and sales handover."
+        subtitle="One shared lead record from first contact through qualification, manager review and sales handover."
         actions={
           <>
             <Button variant="soft" icon={<Target size={15} />} onClick={() => setFormOpen(true)}>Capture lead</Button>
@@ -404,7 +403,7 @@ export function LeadPipelinePage({ mode = 'pipeline' }: { mode?: 'pipeline' | 'h
       <MmsKpiGrid columns={5}>
         <KpiCard label="Total pipeline" value={stats.total} icon={<Target size={18} />} tone="var(--chart-1)" hint={`${stats.newLeads} new leads`} />
         <KpiCard label="Follow-up due" value={stats.followUpDue} icon={<CalendarClock size={18} />} tone="var(--chart-4)" hint="Overdue or due today" />
-        <KpiCard label="Under review" value={stats.underReview} icon={<Columns3 size={18} />} tone="var(--chart-5)" hint="Senior + manager stages" />
+        <KpiCard label="Under review" value={stats.underReview} icon={<Columns3 size={18} />} tone="var(--chart-5)" hint="With the manager" />
         <KpiCard label="Sent to Sales" value={stats.sentToSales} icon={<Send size={18} />} tone="var(--chart-6)" hint={`${stats.converted} won`} />
         <KpiCard label="Conversion" value={stats.conversionRate} icon={<TrendingUp size={18} />} tone="var(--chart-2)" format={(value) => formatPercent(value)} hint="Sales-recorded wins only" />
       </MmsKpiGrid>
@@ -415,9 +414,9 @@ export function LeadPipelinePage({ mode = 'pipeline' }: { mode?: 'pipeline' | 'h
         </SectionCard>
         <SectionCard title="Workflow rules" subtitle="Role boundaries">
           <ul className="mms-rule-list">
-            <li><BadgeCheck size={14} /> Juniors qualify and submit leads to their senior.</li>
-            <li><BadgeCheck size={14} /> Seniors validate qualification and recommend to the manager.</li>
-            <li><BadgeCheck size={14} /> Managers approve and complete the sales handover.</li>
+            <li><BadgeCheck size={14} /> Juniors qualify and submit leads directly to the manager.</li>
+            <li><BadgeCheck size={14} /> Seniors qualify their own leads and also submit directly to the manager.</li>
+            <li><BadgeCheck size={14} /> Managers approve, return for qualification, or complete the sales handover.</li>
             <li><ShieldCheck size={14} /> Sales exclusively records Won or Lost.</li>
           </ul>
         </SectionCard>

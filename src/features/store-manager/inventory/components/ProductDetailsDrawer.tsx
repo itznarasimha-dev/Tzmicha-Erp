@@ -244,7 +244,10 @@ export function ProductDetailsDrawer({ record, allRecords, events, onClose }: Pr
           <TraceabilityTimeline events={events} />
         </div>
 
-        <button className="btn btn-ghost" onClick={onClose}>Close</button>
+        {/* Sticky Drawer Footer */}
+        <div style={{ position: 'sticky', bottom: 0, background: 'var(--clr-bg-surface, #ffffff)', padding: '12px 0', borderTop: '1px solid var(--clr-border, #f1f5f9)', marginTop: '20px', zIndex: 10 }}>
+          <button className="btn btn-ghost" onClick={onClose} style={{ minHeight: '44px', width: '100%', justifyContent: 'center' }}>Close</button>
+        </div>
       </div>
     </div>
   );

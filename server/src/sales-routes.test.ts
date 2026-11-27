@@ -19,7 +19,9 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await closePool()
+  if (typeof closePool === 'function') {
+    await closePool()
+  }
 })
 
 describe('Sales route integration (auth, validation, role protection)', () => {
@@ -28,6 +30,7 @@ describe('Sales route integration (auth, validation, role protection)', () => {
     '/api/sales/products',
     '/api/sales/inventory/summary',
     '/api/sales/leads',
+    '/api/sales/leads/11111111-1111-1111-1111-111111111111',
     '/api/sales/opportunities',
     '/api/sales/followups',
     '/api/sales/quotations',
@@ -44,6 +47,8 @@ describe('Sales route integration (auth, validation, role protection)', () => {
   const protectedSalesPosts = [
     ['/api/sales/customers', { name: 'Acme Corp' }],
     ['/api/sales/leads', { customerName: 'New Lead' }],
+    ['/api/sales/leads/11111111-1111-1111-1111-111111111111/assign', { salesRepId: 'EMP-SLS-001' }],
+    ['/api/sales/followups', { leadId: '11111111-1111-1111-1111-111111111111' }],
     ['/api/sales/quotations', { totalAmount: 15000 }],
     ['/api/sales/orders', { totalAmount: 25000 }],
     ['/api/sales/returns', { reason: 'Defective item' }],
@@ -51,6 +56,17 @@ describe('Sales route integration (auth, validation, role protection)', () => {
 
   it.each(protectedSalesPosts)('rejects POST %s without auth (401)', async (path, body) => {
     const res = await request(app).post(path).send(body)
+    expect(res.status).toBe(401)
+    expect(res.body.error.code).toBe('unauthorized')
+  })
+
+  const protectedSalesPatches = [
+    ['/api/sales/leads/11111111-1111-1111-1111-111111111111/decide', { action: 'accept' }],
+    ['/api/sales/leads/11111111-1111-1111-1111-111111111111/status', { status: 'Contacted' }],
+  ]
+
+  it.each(protectedSalesPatches)('rejects PATCH %s without auth (401)', async (path, body) => {
+    const res = await request(app).patch(path).send(body)
     expect(res.status).toBe(401)
     expect(res.body.error.code).toBe('unauthorized')
   })

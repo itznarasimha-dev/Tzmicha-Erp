@@ -71,7 +71,7 @@ All 4 roles connect to a single **Zustand store** (`src/store/useErpStore.ts`) p
 ## 🚀 Setup and Run Instructions
 
 ### Prerequisites
-- Node.js >= 18 (Tested on Node v22.20.0)
+- Node.js >= 22 (Recommended: Node v22 LTS)
 - npm >= 9
 
 ### Installation

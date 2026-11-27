@@ -7,6 +7,7 @@ import { useSales } from '../../context/SalesContext';
 import { useToast } from '../../context/ToastContext';
 import { formatINR, calculateLineTotals, generateReference } from '../../utils/formatters';
 import { Plus, Trash2, User, AlertTriangle, AlertCircle } from 'lucide-react';
+import { BilledFromSection, createDocumentBillingSnapshot } from '../../../../components/documents/BilledFromSection';
 
 export default function CreateQuotationModal({ isOpen, onClose, quotationToEdit = null }) {
   const { customers, products, userProfile, userRole, addQuotation, updateQuotation, quotations } = useSales();
@@ -29,6 +30,23 @@ export default function CreateQuotationModal({ isOpen, onClose, quotationToEdit 
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState([]);
   const [errors, setErrors] = useState({});
+  const [billedFrom, setBilledFrom] = useState({
+    gstin: '',
+    legalName: '',
+    tradeName: '',
+    state: '',
+    stateCode: '',
+    address: '',
+    bankAccountId: '',
+    bankName: '',
+    accountNumber: '',
+    ifscCode: '',
+    upiId: '',
+    templateId: 'modern-clean',
+    selectedTerms: [],
+    placeOfSupplyState: '',
+    isInterstate: false,
+  });
 
   // Sub-modals
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
@@ -70,6 +88,27 @@ export default function CreateQuotationModal({ isOpen, onClose, quotationToEdit 
           taxRate: it.taxRate ?? 18,
         }))
       );
+
+      if (quotationToEdit.companySnapshot) {
+        const snap = quotationToEdit.companySnapshot;
+        setBilledFrom({
+          gstin: snap.gstRegistration?.gstin || '',
+          legalName: snap.identity?.legalName || '',
+          tradeName: snap.identity?.tradeName || '',
+          state: snap.gstRegistration?.state || '',
+          stateCode: snap.gstRegistration?.stateCode || '',
+          address: snap.identity?.address || '',
+          bankAccountId: '',
+          bankName: snap.bankAccount?.bankName || '',
+          accountNumber: snap.bankAccount?.accountNumber || '',
+          ifscCode: snap.bankAccount?.ifscCode || '',
+          upiId: snap.bankAccount?.upiId || '',
+          templateId: snap.template?.id || 'modern-clean',
+          selectedTerms: snap.terms || [],
+          placeOfSupplyState: snap.placeOfSupply || '',
+          isInterstate: Boolean(snap.isInterstate),
+        });
+      }
     } else {
       const generatedNo = generateReference('QT', quotations);
       const today = new Date().toISOString().split('T')[0];
@@ -354,6 +393,9 @@ export default function CreateQuotationModal({ isOpen, onClose, quotationToEdit 
       discountTotal,
       taxTotal,
       grandTotal,
+      companySnapshot: createDocumentBillingSnapshot(billedFrom, {
+        logoUrl: userProfile?.companyLogo,
+      }),
     };
 
     if (isEditing) {
@@ -674,6 +716,19 @@ export default function CreateQuotationModal({ isOpen, onClose, quotationToEdit 
                 </div>
               </div>
             )}
+          </div>
+
+          {/* ======================================================== */}
+          {/* SECTION: Issuing Entity, GST & Bank (Billed From)        */}
+          {/* ======================================================== */}
+          <div className="mb-4">
+            <BilledFromSection
+              value={billedFrom}
+              onChange={setBilledFrom}
+              customerState={selectedCustomer?.state}
+              customerGstin={selectedCustomer?.gstin}
+              readOnly={wasApproved && userRole !== 'sales_manager'}
+            />
           </div>
 
           {/* ======================================================== */}

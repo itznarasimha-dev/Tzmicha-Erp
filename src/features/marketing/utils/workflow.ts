@@ -1,4 +1,4 @@
-import { DEMO_MARKETING_EMPLOYEES, DEMO_ROLE_PROFILES } from '../data/marketing/roleWorkflow'
+import { ROLE_PROFILE_DEFS } from './marketingHelpers'
 import type {
   DemoRoleId,
   DemoRoleProfile,
@@ -14,7 +14,6 @@ import { formatINR } from './format'
 
 /* ============================================================
    Role-based monthly marketing workflow helpers
-   All routing is calculated locally from demo records.
    ============================================================ */
 
 export const PLAN_STATUSES: PlanWorkflowStatus[] = [
@@ -73,23 +72,30 @@ export interface WorkflowInboxItem {
 
 export function marketingEmployeeById(
   employeeId: string | null | undefined,
+  employees: MarketingEmployee[] = [],
 ): MarketingEmployee | null {
   if (!employeeId) return null
-  return DEMO_MARKETING_EMPLOYEES.find((employee) => employee.employeeId === employeeId) ?? null
+  return employees.find((employee) => employee.employeeId === employeeId) ?? null
 }
 
-export function employeeNameById(employeeId: string | null | undefined): string {
+export function employeeNameById(
+  employeeId: string | null | undefined,
+  employees: MarketingEmployee[] = [],
+): string {
   if (!employeeId) return 'Unassigned'
-  return marketingEmployeeById(employeeId)?.name ?? employeeId
+  return marketingEmployeeById(employeeId, employees)?.name ?? employeeId
 }
 
 export function roleProfile(roleId: DemoRoleId): DemoRoleProfile {
-  return DEMO_ROLE_PROFILES.find((profile) => profile.id === roleId) ?? DEMO_ROLE_PROFILES[0]
+  return ROLE_PROFILE_DEFS.find((profile) => profile.id === roleId) ?? ROLE_PROFILE_DEFS[0]
 }
 
 /** Junior employees assigned to a particular senior reviewer. */
-export function assignedJuniorsForSenior(seniorEmployeeId: string): MarketingEmployee[] {
-  return DEMO_MARKETING_EMPLOYEES.filter(
+export function assignedJuniorsForSenior(
+  seniorEmployeeId: string,
+  employees: MarketingEmployee[] = [],
+): MarketingEmployee[] {
+  return employees.filter(
     (employee) => employee.roleId === 'junior' && employee.seniorReviewerId === seniorEmployeeId,
   )
 }
@@ -98,16 +104,17 @@ export function assignedJuniorsForSenior(seniorEmployeeId: string): MarketingEmp
 export function teamEmployeeIdsForRole(
   roleId: DemoRoleId,
   profile: DemoRoleProfile,
+  employees: MarketingEmployee[] = [],
 ): string[] {
   if (roleId === 'manager') {
-    return DEMO_MARKETING_EMPLOYEES.filter((employee) => employee.roleId !== 'admin').map(
+    return employees.filter((employee) => employee.roleId !== 'admin').map(
       (employee) => employee.employeeId,
     )
   }
   if (roleId === 'senior') {
     return [
       profile.employeeId,
-      ...assignedJuniorsForSenior(profile.employeeId).map((employee) => employee.employeeId),
+      ...assignedJuniorsForSenior(profile.employeeId, employees).map((employee) => employee.employeeId),
     ]
   }
   return [profile.employeeId]

@@ -12,16 +12,26 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useSchedule } from '../../../context/ScheduleContext';
+import { useErpStore } from '../../../../../store/useErpStore';
 
 export default function EmployeeDashboard() {
   const { schedules, workUpdates } = useSchedule();
+  const currentUser = useErpStore((s) => s.currentUser);
+  const todayIso = new Date().toISOString().slice(0, 10);
 
-  // Filter ONLY supporting tasks assigned to Alex Taylor (EMP-01)
-  const myTasks = schedules.filter((s) => s.supportingEmployeeId === 'EMP-01');
-  const myUpdates = workUpdates.filter((w) => w.supportingEmployeeName === 'Alex Taylor');
+  const myTasks = schedules.filter(
+    (s) =>
+      !currentUser?.id ||
+      s.supportingEmployeeId === currentUser.id ||
+      s.supportingEmployeeId === currentUser.employeeId ||
+      s.supportingEmployeeName === currentUser.name
+  );
+  const myUpdates = workUpdates.filter(
+    (w) => !currentUser?.id || w.supportingEmployeeId === currentUser.id || w.supportingEmployeeName === currentUser.name
+  );
 
   const myAssignedTasks = myTasks.length;
-  const todayTasks = myTasks.filter((s) => s.scheduledDate === '2026-11-02');
+  const todayTasks = myTasks.filter((s) => s.scheduledDate === todayIso);
   const todayCount = todayTasks.length;
   const pendingTasks = myTasks.filter((s) => s.status === 'Pending' || s.status === 'Scheduled').length;
   const inProgressTasks = myTasks.filter((s) => s.status === 'In Progress').length;

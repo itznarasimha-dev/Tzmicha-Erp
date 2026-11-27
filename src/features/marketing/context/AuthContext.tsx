@@ -6,13 +6,14 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { DEMO_CREDENTIALS, SESSION_KEY } from '../config/demo'
+import { SESSION_KEY } from '../config/storageKeys'
 import {
   fetchCurrentUser,
   getSupabaseConfig,
   signInWithPassword,
 } from '@/lib/api/auth'
 import { setAccessToken, setRefreshToken } from '@/lib/api/client'
+import { useErpStore } from '../../../store/useErpStore'
 
 export interface DemoSession {
   employeeId: string
@@ -106,30 +107,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Browser demo fallback — never used for authorization.
-      await delay(950)
-      const normalized = identifier.trim().toLowerCase()
-      const matchesIdentifier =
-        normalized === DEMO_CREDENTIALS.email || normalized === DEMO_CREDENTIALS.employeeId.toLowerCase()
-      const matchesPassword = password === DEMO_CREDENTIALS.password
-
-      if (!matchesIdentifier || !matchesPassword) {
+      // Authenticate strictly via database-backed API or Supabase auth
+      const erpRes = await useErpStore.getState().loginWithApi(identifier, password)
+      if (!erpRes.success || !erpRes.user) {
         setIsSigningIn(false)
         return {
           ok: false,
-          error:
-            'Those demo credentials do not match. Use the demo access details shown below — no real employee account is connected.',
+          error: erpRes.message || 'Invalid credentials. Please sign in with a valid organization account.',
         }
       }
 
       const nextSession: DemoSession = {
-        employeeId: DEMO_CREDENTIALS.employeeId,
-        name: DEMO_CREDENTIALS.name,
-        email: DEMO_CREDENTIALS.email,
-        role: DEMO_CREDENTIALS.role,
-        department: DEMO_CREDENTIALS.department,
-        demo: true,
-        mode: 'demo',
+        employeeId: erpRes.user.employeeId || erpRes.user.id,
+        name: erpRes.user.name,
+        email: erpRes.user.email,
+        role: erpRes.user.role,
+        department: erpRes.user.department || erpRes.organization?.name || 'Marketing',
+        demo: false,
+        mode: 'api',
         startedAt: new Date().toISOString(),
       }
 

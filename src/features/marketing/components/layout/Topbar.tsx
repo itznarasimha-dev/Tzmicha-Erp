@@ -47,7 +47,7 @@ interface TopbarProps {
   activeTabLabel?: string
   onOpenMobileNav: () => void
   onOpenProfile: () => void
-  onOpenDemoSettings: () => void
+  onOpenDemoSettings?: () => void
 }
 
 const notificationIcon = {
@@ -401,17 +401,19 @@ export function Topbar({
               >
                 <UserRound size={15} /> Employee profile & targets
               </button>
-              <button
-                type="button"
-                className="menu__item"
-                role="menuitem"
-                onClick={() => {
-                  setProfileOpen(false)
-                  onOpenDemoSettings()
-                }}
-              >
-                <FilePlus2 size={15} /> Reset demo data
-              </button>
+              {onOpenDemoSettings && (
+                <button
+                  type="button"
+                  className="menu__item"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileOpen(false)
+                    onOpenDemoSettings()
+                  }}
+                >
+                  <FilePlus2 size={15} /> Reset demo data
+                </button>
+              )}
               <button type="button" className="menu__item" role="menuitem" onClick={toggleTheme}>
                 {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
                 Switch to {theme === 'light' ? 'dark' : 'light'} mode

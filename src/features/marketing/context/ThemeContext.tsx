@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { THEME_KEY } from '../config/demo'
+import { THEME_KEY } from '../config/storageKeys'
 
 export type Theme = 'light' | 'dark'
 

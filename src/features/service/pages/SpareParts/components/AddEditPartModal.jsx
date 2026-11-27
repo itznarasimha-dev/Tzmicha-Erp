@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { X, Package, Save, AlertCircle, Info } from 'lucide-react';
-import { DEMO_PRODUCTS } from '../../../data/initialServiceData';
 import { useRole } from '../../../context/RoleContext';
+import { useSchedule } from '../../../context/ScheduleContext';
 
 export default function AddEditPartModal({ isOpen, onClose, part, onSave }) {
   const { roleId, currentRole } = useRole();
+  const { products = [] } = useSchedule();
   const isEditing = Boolean(part);
   const isManager = roleId === 'manager';
 
@@ -55,7 +56,7 @@ export default function AddEditPartModal({ isOpen, onClose, part, onSave }) {
       return;
     }
 
-    const matchedProduct = DEMO_PRODUCTS.find((p) => p.id === compatibleProductId) || DEMO_PRODUCTS[0];
+    const matchedProduct = products.find((p) => p.id === compatibleProductId) || products[0] || { id: compatibleProductId, name: 'General Equipment' };
 
     const proposalStatus = isManager
       ? 'Approved'
@@ -232,7 +233,7 @@ export default function AddEditPartModal({ isOpen, onClose, part, onSave }) {
                   onChange={(e) => setCompatibleProductId(e.target.value)}
                   required
                 >
-                  {DEMO_PRODUCTS.map((prod) => (
+                  {products.map((prod) => (
                     <option key={prod.id} value={prod.id}>
                       {prod.name} ({prod.id})
                     </option>

@@ -67,66 +67,119 @@ import {
   CustomerRefundRequest,
   BankStatement,
   BankStatementLine,
+  StoredDocumentAttachment,
+  DEFAULT_PRODUCT_CATEGORIES,
+  StoreKeeperTask,
+  StoreTaskType,
+  StoreTaskStatus,
+  StoreTaskPriority,
 } from '../types';
-import {
-  SEED_COMPANY_PROFILES,
-  SEED_NUMBERING_SERIES,
-  SEED_DOCUMENT_TEMPLATES,
-} from '../mock-data/companyProfilesSeed';
-import {
-  SEED_CREDIT_NOTES,
-  SEED_RECEIPTS_PAYMENTS_IN,
-  SEED_SUPPLIER_BILLS,
-  SEED_CUSTOMER_REFUND_REQUESTS,
-  SEED_BANK_STATEMENTS,
-  SEED_BANK_STATEMENT_LINES,
-} from '../mock-data/financeReceivablesSeed';
 import { calculateGstTaxes, INDIAN_GST_STATES } from '../services/gstService';
 import { numberToIndianWords, formatINR } from '../services/formatters';
 import { generateDocumentNumber, getCurrentFiscalYear } from '../services/documentNumberingService';
-import {
-  SEED_MARKETING_BUDGET_REQUESTS,
-  SEED_FINANCE_CLAIMS,
-  SEED_PAYROLL_RECORDS,
-  SEED_INCENTIVE_SETTLEMENTS,
-  SEED_CHART_OF_ACCOUNTS,
-  SEED_JOURNAL_ENTRIES,
-} from '../mock-data/financeSeed';
-import {
-  SEED_ORGANIZATIONS,
-  SEED_USERS,
-  SEED_REGIONS,
-  SEED_WAREHOUSES,
-  SEED_CATEGORIES,
-  SEED_PRODUCTS,
-  SEED_BATCHES,
-  SEED_CUSTOMERS,
-  SEED_SALES_ORDERS,
-  SEED_CUSTOMER_DISPATCHES,
-  SEED_INWARD_RECEIPTS,
-  SEED_STOCK_MOVEMENTS,
-  SEED_FIELD_VISITS,
-  SEED_MARKET_SURVEYS,
-  SEED_EXPENSE_CLAIMS,
-  SEED_WALLET_TRANSACTIONS,
-  SEED_SALES_TARGETS,
-  SEED_MARKETING_TARGETS,
-  SEED_STOCK_ADJUSTMENTS,
-  SEED_NOTIFICATIONS,
-  SEED_AUDIT_LOGS,
-  SEED_QUOTATIONS,
-  SEED_SALES_REMITTANCES,
-  SEED_SUPPLIERS,
-  SEED_PURCHASE_ORDERS,
-  SEED_TRANSPORT_POLICIES,
-  SEED_RECEIVING_DISCREPANCIES,
-  SEED_TRANSIT_INCIDENTS,
-  SEED_CUSTOMER_RETURNS,
-  SEED_ATTENDANCE_RECORDS,
-  SEED_LEAVE_REQUESTS,
-  SEED_ROLE_QUERIES,
-  SEED_INVOICES,
-} from '../mock-data/seed';
+import { getAuthToken, setAuthToken } from '../api/client';
+import { getApiBaseUrl } from '../lib/api/client';
+import { signOutWithSupabase } from '../lib/api/auth';
+import { fetchAllLiveData } from './fetchLiveData';
+
+const EMPTY_ORGANIZATION: Organization = {
+  id: '',
+  name: '',
+  plan: 'Enterprise',
+  currency: 'INR',
+  teamId: '',
+  maxEmployees: 0,
+  maxRegions: 0,
+  maxWarehouses: 0,
+};
+
+const UNAUTHENTICATED_USER: User = {
+  id: '',
+  name: '',
+  email: '',
+  role: 'admin',
+  avatar: '',
+  phone: '',
+  status: 'inactive',
+  assignedRegionId: 'all',
+  maxDiscountPercent: 0,
+  walletBalance: 0,
+};
+
+function mapBackendUserToStoreUser(raw: any): User {
+  const roleCode = String(raw?.role || 'employee').toLowerCase();
+  const subRole = raw?.subRole || raw?.sub_role || '';
+
+  let portalRole: UserRole = 'admin';
+  let salesSubRole: User['salesSubRole'];
+  let marketingSubRole: User['marketingSubRole'];
+  let serviceSubRole: User['serviceSubRole'];
+  let financeSubRole: User['financeSubRole'];
+
+  if (roleCode === 'accountant' || subRole === 'accountant') {
+    portalRole = 'accountant';
+    financeSubRole = 'accountant';
+  } else if (roleCode.startsWith('finance')) {
+    portalRole = 'finance';
+    financeSubRole = 'finance_manager';
+  } else if (roleCode.startsWith('store')) {
+    portalRole = 'store_manager';
+  } else if (roleCode.startsWith('marketing')) {
+    portalRole = 'marketing';
+    marketingSubRole =
+      roleCode === 'marketing_manager' || subRole === 'marketing_manager'
+        ? 'marketing_manager'
+        : roleCode === 'marketing_senior' || subRole === 'marketing_senior'
+        ? 'marketing_senior'
+        : 'marketing_junior';
+  } else if (roleCode.startsWith('service')) {
+    portalRole = 'service';
+    serviceSubRole =
+      subRole === 'coordinator' || roleCode === 'service_coordinator'
+        ? 'coordinator'
+        : subRole === 'engineer'
+        ? 'engineer'
+        : subRole === 'employee'
+        ? 'employee'
+        : 'manager';
+  } else if (roleCode === 'hr' || roleCode.startsWith('hr_')) {
+    portalRole = 'hr';
+  } else if (roleCode.includes('sales')) {
+    portalRole = 'sales';
+    salesSubRole =
+      roleCode === 'sales_manager' || subRole === 'sales_manager'
+        ? 'sales_manager'
+        : roleCode === 'sales_coordinator' || subRole === 'sales_coordinator'
+        ? 'sales_coordinator'
+        : roleCode === 'junior_sales' || subRole === 'junior_sales'
+        ? 'junior_sales'
+        : 'sales_rep';
+  } else {
+    portalRole = 'admin';
+  }
+
+  return {
+    id: String(raw.id || ''),
+    employeeId: raw.employeeCode || raw.employee_code || raw.employeeId || '',
+    name: String(raw.name || raw.full_name || ''),
+    email: String(raw.email || ''),
+    role: portalRole,
+    avatar: String(raw.avatar || raw.avatar_url || ''),
+    phone: String(raw.phone || ''),
+    status: (raw.status as User['status']) || 'active',
+    assignedRegionId: String(raw.regionId || raw.region_id || raw.assignedRegionId || 'all'),
+    teamId: raw.teamId,
+    organizationId: raw.organizationId || raw.orgId,
+    department: raw.department,
+    designation: raw.roleName || raw.designation,
+    salesSubRole,
+    marketingSubRole,
+    serviceSubRole,
+    financeSubRole,
+    maxDiscountPercent: portalRole === 'accountant' ? 0 : portalRole === 'admin' ? 25 : 15,
+    walletBalance: 0,
+  };
+}
 
 interface ErpState {
   // Auth & Multi-Tenant Organization / Team
@@ -164,6 +217,7 @@ interface ErpState {
   receivingDiscrepancies: ReceivingDiscrepancy[];
   transitDamageIncidents: TransitDamageIncident[];
   customerReturns: CustomerReturnRecord[];
+  storeTasks: StoreKeeperTask[];
   attendanceRecords: EmployeeAttendanceRecord[];
   leaveRequests: LeaveRequest[];
   roleQueries: RoleQueryTicket[];
@@ -174,6 +228,7 @@ interface ErpState {
   incentiveSettlements: IncentiveSettlement[];
   chartOfAccounts: AccountHead[];
   journalEntries: JournalEntry[];
+  storedDocumentAttachments: StoredDocumentAttachment[];
   theme: 'light' | 'dark';
 
   // Role Queries & Helpdesk Chat Actions
@@ -219,14 +274,34 @@ interface ErpState {
   rejectPurchaseOrder: (poId: string, approverName: string, reason: string) => void;
   sendPurchaseOrderToSupplier: (poId: string) => void;
 
-  // Transit Damage Incident Review Actions
+  // Transit Damage Incident Review & Finance/Admin Decision Actions
   updateTransitIncident: (id: string, updates: Partial<TransitDamageIncident>) => void;
   addTransitIncident: (incident: Omit<TransitDamageIncident, 'id' | 'incidentNumber'>) => TransitDamageIncident;
+  assessTransitDamageFinance: (params: {
+    incidentId: string;
+    lossType: 'complete_loss' | 'repairable';
+    lossAmount: number;
+    repairAmount: number;
+    notes?: string;
+  }) => { success: boolean; message: string };
+  decideTransitDamageAdmin: (params: {
+    incidentId: string;
+    decision: 'send_replacement' | 'refund_customer' | 'repair_and_redeliver';
+    notes: string;
+  }) => { success: boolean; message: string; taskId?: string };
+  setProductSellingPrice: (
+    productId: string,
+    standardSellingPrice: number,
+    minAllowedPrice: number,
+    defaultMaxDiscountPercent: number
+  ) => { success: boolean; message: string };
   recordAdminInspectionDecision: (
     receiptId: string,
     decision: 'partial_acceptance' | 'full_rejection' | 'hold_for_clarification',
     notes: string
   ) => { success: boolean; message: string; returnGatePassNumber?: string };
+  createStoreKeeperTask: (task: Omit<StoreKeeperTask, 'id' | 'taskNumber' | 'createdAt' | 'updatedAt'>) => StoreKeeperTask;
+  completeStoreKeeperTask: (taskId: string, notes?: string) => { success: boolean; message: string };
   addCustomerReturn: (record: Omit<CustomerReturnRecord, 'id' | 'returnNumber'>) => CustomerReturnRecord;
 
   // Inward & Shortage Discrepancy Lifecycle
@@ -285,6 +360,28 @@ interface ErpState {
     evidenceProofUrl?: string;
   }) => { success: boolean; discrepancyId: string; message: string };
   postGoodsReceiptToInventory: (receiptId: string) => { success: boolean; batchNumber?: string; message: string };
+  submitSupplierDamageClaim: (
+    receiptId: string,
+    params: {
+      damagedQuantity: number;
+      goodQuantity: number;
+      inspectionNotes: string;
+      damagePhotos: string[];
+    }
+  ) => { success: boolean; message: string };
+  approveServiceProductReturn: (returnId: string, notes: string) => { success: boolean; message: string };
+  receiveAndRestockCustomerReturn: (
+    returnId: string,
+    action: 'restock' | 'scrap',
+    regionId: string,
+    notes?: string
+  ) => { success: boolean; message: string };
+  createServiceMoneyRefund: (data: Partial<CustomerRefundRequest>) => CustomerRefundRequest;
+  approveServiceMoneyRefund: (refundId: string, approvedAmount?: number, notes?: string) => { success: boolean; message: string };
+  disburseCustomerRefund: (refundId: string, utr: string) => { success: boolean; message: string };
+  updateUserProfilePic: (userId: string, avatarDataUrl: string) => void;
+  addStoredDocumentAttachment: (attachment: StoredDocumentAttachment) => void;
+  removeStoredDocumentAttachment: (id: string) => void;
 
   // Transport & Firm Charges Policy
   configureTransportChargePolicy: (policy: Omit<TransportChargePolicy, 'id'>) => TransportChargePolicy;
@@ -300,15 +397,14 @@ interface ErpState {
     }
   ) => { success: boolean; message: string };
 
-  // Action methods
-  loginUser: (
+  // Database-Backed Authentication & Session Lifecycle
+  loginWithApi: (
     email: string,
-    password?: string,
+    password: string,
     teamId?: string
-  ) => { success: boolean; message?: string; role?: UserRole; user?: User; organization?: Organization };
-  logoutUser: () => void;
-  switchRole: (role: UserRole) => void;
-  switchUser: (userId: string) => void;
+  ) => Promise<{ success: boolean; message?: string; role?: UserRole; user?: User; organization?: Organization }>;
+  hydrateSessionFromToken: () => Promise<void>;
+  logoutUser: () => Promise<void>;
   switchOrganization: (teamIdOrOrgId: string) => void;
   registerOrganization: (orgData: Omit<Organization, 'id'>) => void;
   registerOrganizationWithAdmin: (params: {
@@ -389,6 +485,13 @@ interface ErpState {
     targetWarehouseId: string,
     quantity: number,
     notes: string
+  ) => { success: boolean; message: string };
+
+  transferStockBetweenRegions: (
+    sourceBatchId: string,
+    targetRegionId: string,
+    quantity: number,
+    notes?: string
   ) => { success: boolean; message: string };
   
   requestStockAdjustment: (
@@ -479,6 +582,7 @@ interface ErpState {
   approveBudgetRequest: (id: string, approvedAmount?: number, notes?: string) => void;
   rejectBudgetRequest: (id: string, reason: string) => void;
   partiallyApproveBudgetRequest: (id: string, approvedAmount: number, notes?: string) => void;
+  requestBudgetChanges: (id: string, notes: string) => void;
   approveFinanceClaim: (id: string, approvedAmount: number, method?: FinanceRefundClaim['refundMethod'], notes?: string) => void;
   rejectFinanceClaim: (id: string, reason: string) => void;
   disburseFinanceClaim: (id: string, reference: string, method?: FinanceRefundClaim['refundMethod']) => void;
@@ -524,286 +628,226 @@ interface ErpState {
   reviewCustomerRefundRequest: (refundId: string, action: 'approve' | 'disburse' | 'reject' | 'escalate', notes?: string, txnRef?: string) => void;
   reconcileBankStatementLine: (lineId: string, status: 'matched' | 'unmatched' | 'manual_override', notes?: string) => void;
 
+  // Live Database Sync & Error Banner State
+  apiError: string | null;
+  setApiError: (error: string | null) => void;
+  clearApiError: () => void;
+  fetchLiveDataFromApi: () => Promise<void>;
+
   // Reset
-  resetToDemoData: () => void;
+  resetToEmptyState: () => void;
+}
+
+if (typeof window !== 'undefined') {
+  try {
+    ['tzmicha-erp-storage-v7', 'tzmicha-erp-storage-v6', 'tzmicha-erp-storage-v5', 'tzmicha-erp-storage-v4', 'tzmicha-erp-storage-v3', 'tzmicha-erp-storage-v2', 'tzmicha-erp-storage', 'apex_erp_storage'].forEach((k) => {
+      window.localStorage.removeItem(k);
+    });
+  } catch {}
 }
 
 export const useErpStore = create<ErpState>()(
   persist(
     (set, get) => ({
-      isAuthenticated: true,
-      currentUser: SEED_USERS[0], // Admin by default
+      isAuthenticated: false,
+      currentUser: UNAUTHENTICATED_USER,
       currentRole: 'admin',
-      organizations: SEED_ORGANIZATIONS,
-      currentOrganization: SEED_ORGANIZATIONS[0],
+      organizations: [],
+      currentOrganization: EMPTY_ORGANIZATION,
       selectedRegionId: 'all',
-      users: SEED_USERS,
-      regions: SEED_REGIONS,
-      warehouses: SEED_WAREHOUSES,
-      categories: SEED_CATEGORIES,
-      products: SEED_PRODUCTS,
-      batches: SEED_BATCHES,
-      customers: SEED_CUSTOMERS,
-      salesOrders: SEED_SALES_ORDERS,
-      customerDispatches: SEED_CUSTOMER_DISPATCHES,
-      inwardReceipts: SEED_INWARD_RECEIPTS,
-      stockMovements: SEED_STOCK_MOVEMENTS,
-      fieldVisits: SEED_FIELD_VISITS,
-      marketSurveys: SEED_MARKET_SURVEYS,
-      expenseClaims: SEED_EXPENSE_CLAIMS,
-      walletTransactions: SEED_WALLET_TRANSACTIONS,
-      salesTargets: SEED_SALES_TARGETS,
-      marketingTargets: SEED_MARKETING_TARGETS,
-      stockAdjustments: SEED_STOCK_ADJUSTMENTS,
-      quotations: SEED_QUOTATIONS,
-      salesRemittances: SEED_SALES_REMITTANCES,
-      notifications: SEED_NOTIFICATIONS,
-      auditLogs: SEED_AUDIT_LOGS,
-      suppliers: SEED_SUPPLIERS,
-      purchaseOrders: SEED_PURCHASE_ORDERS,
-      transportPolicies: SEED_TRANSPORT_POLICIES,
-      receivingDiscrepancies: SEED_RECEIVING_DISCREPANCIES,
-      transitDamageIncidents: SEED_TRANSIT_INCIDENTS,
-      customerReturns: SEED_CUSTOMER_RETURNS,
-      attendanceRecords: SEED_ATTENDANCE_RECORDS,
-      leaveRequests: SEED_LEAVE_REQUESTS,
-      roleQueries: SEED_ROLE_QUERIES,
-      invoices: SEED_INVOICES,
-      budgetRequests: SEED_MARKETING_BUDGET_REQUESTS,
-      financeClaims: SEED_FINANCE_CLAIMS,
-      payrollRecords: SEED_PAYROLL_RECORDS,
-      incentiveSettlements: SEED_INCENTIVE_SETTLEMENTS,
-      chartOfAccounts: SEED_CHART_OF_ACCOUNTS,
-      journalEntries: SEED_JOURNAL_ENTRIES,
-      companyProfiles: SEED_COMPANY_PROFILES,
-      activeCompanyProfileId: 'comp-delhi-01',
-      documentTemplates: SEED_DOCUMENT_TEMPLATES,
-      numberingSeries: SEED_NUMBERING_SERIES,
-      creditNotes: SEED_CREDIT_NOTES,
-      receiptsPaymentsIn: SEED_RECEIPTS_PAYMENTS_IN,
-      supplierBills: SEED_SUPPLIER_BILLS,
-      customerRefundRequests: SEED_CUSTOMER_REFUND_REQUESTS,
-      bankStatements: SEED_BANK_STATEMENTS,
-      bankStatementLines: SEED_BANK_STATEMENT_LINES,
+      users: [],
+      regions: [],
+      warehouses: [],
+      categories: DEFAULT_PRODUCT_CATEGORIES,
+      products: [],
+      batches: [],
+      customers: [],
+      salesOrders: [],
+      customerDispatches: [],
+      inwardReceipts: [],
+      stockMovements: [],
+      fieldVisits: [],
+      marketSurveys: [],
+      expenseClaims: [],
+      walletTransactions: [],
+      salesTargets: [],
+      marketingTargets: [],
+      stockAdjustments: [],
+      quotations: [],
+      salesRemittances: [],
+      notifications: [],
+      auditLogs: [],
+      suppliers: [],
+      purchaseOrders: [],
+      transportPolicies: [],
+      receivingDiscrepancies: [],
+      transitDamageIncidents: [],
+      customerReturns: [],
+      attendanceRecords: [],
+      leaveRequests: [],
+      roleQueries: [],
+      invoices: [],
+      budgetRequests: [],
+      financeClaims: [],
+      payrollRecords: [],
+      incentiveSettlements: [],
+      chartOfAccounts: [],
+      journalEntries: [],
+      companyProfiles: [],
+      activeCompanyProfileId: '',
+      documentTemplates: [],
+      numberingSeries: [],
+      creditNotes: [],
+      receiptsPaymentsIn: [],
+      supplierBills: [],
+      customerRefundRequests: [],
+      storeTasks: [],
+      bankStatements: [],
+      bankStatementLines: [],
+      storedDocumentAttachments: [],
+      apiError: null,
       theme: (typeof window !== 'undefined' && localStorage.getItem('apex_erp_theme') === 'dark') ? 'dark' : 'light',
 
-      // Authentication & Session
-      loginUser: (email: string, _password?: string, teamId?: string) => {
-        const state = get();
+      // Database-Backed Authentication & Session Lifecycle
+      loginWithApi: async (email: string, password: string, teamId?: string) => {
         const cleanEmail = email.trim().toLowerCase();
-
-        // Ensure state.users has all SEED_USERS merged and updated with salesSubRole
-        let allUsers = [...(state.users || [])];
-        let hasNewUsers = false;
-        SEED_USERS.forEach((su) => {
-          const existingIdx = allUsers.findIndex((u) => u.id === su.id);
-          if (existingIdx >= 0) {
-            allUsers[existingIdx] = {
-              ...su,
-              ...allUsers[existingIdx],
-              salesSubRole: su.salesSubRole,
-              marketingSubRole: su.marketingSubRole,
-              name: su.name,
-              email: su.email,
-            };
-            hasNewUsers = true;
-          } else {
-            allUsers.push(su);
-            hasNewUsers = true;
-          }
-        });
-        if (hasNewUsers) {
-          set({ users: allUsers });
+        if (!cleanEmail || !password) {
+          return { success: false, message: 'Email and password are required.' };
         }
-        if (!state.roleQueries || state.roleQueries.length === 0) {
-          set({ roleQueries: SEED_ROLE_QUERIES });
-        }
-        if (!state.attendanceRecords || state.attendanceRecords.length === 0) {
-          set({ attendanceRecords: SEED_ATTENDANCE_RECORDS });
-        } else if (!state.attendanceRecords.some((r) => r.id === 'att-2026-1111-ns')) {
-          set({ attendanceRecords: [SEED_ATTENDANCE_RECORDS[0], ...state.attendanceRecords] });
-        }
-        if (!state.companyProfiles || state.companyProfiles.length === 0) {
-          set({ companyProfiles: SEED_COMPANY_PROFILES, activeCompanyProfileId: 'comp-delhi-01' });
-        }
-        if (!state.documentTemplates || state.documentTemplates.length === 0) {
-          set({ documentTemplates: SEED_DOCUMENT_TEMPLATES });
-        }
-        if (!state.numberingSeries || state.numberingSeries.length === 0) {
-          set({ numberingSeries: SEED_NUMBERING_SERIES });
-        }
-        if (!state.creditNotes || state.creditNotes.length === 0) {
-          set({ creditNotes: SEED_CREDIT_NOTES });
-        }
-        if (!state.receiptsPaymentsIn || state.receiptsPaymentsIn.length === 0) {
-          set({ receiptsPaymentsIn: SEED_RECEIPTS_PAYMENTS_IN });
-        }
-        if (!state.supplierBills || state.supplierBills.length === 0) {
-          set({ supplierBills: SEED_SUPPLIER_BILLS });
-        }
-        if (!state.customerRefundRequests || state.customerRefundRequests.length === 0) {
-          set({ customerRefundRequests: SEED_CUSTOMER_REFUND_REQUESTS });
-        }
-        if (!state.bankStatements || state.bankStatements.length === 0) {
-          set({ bankStatements: SEED_BANK_STATEMENTS });
-        }
-        if (!state.bankStatementLines || state.bankStatementLines.length === 0) {
-          set({ bankStatementLines: SEED_BANK_STATEMENT_LINES });
-        }
-
-        // 1. Direct match by exact email in combined users
-        let user = allUsers.find((u) => u.email.toLowerCase() === cleanEmail);
-
-        // 2. Flexible demo aliases (supporting role shortcuts like manager@..., service@..., or specific names)
-        if (!user) {
-          if (cleanEmail.includes('narasimha')) {
-            user = allUsers.find((u) => u.id === 'usr-narasimha-01') || SEED_USERS.find((u) => u.id === 'usr-narasimha-01');
-          } else if (cleanEmail.includes('ananya.roy') || cleanEmail.includes('sales-mgr') || cleanEmail === 'sales_manager') {
-            user = allUsers.find((u) => u.id === 'usr-sales-mgr') || SEED_USERS.find((u) => u.id === 'usr-sales-mgr');
-          } else if (cleanEmail.includes('sneha') || cleanEmail.includes('sales-coord') || cleanEmail === 'sales_coordinator') {
-            user = allUsers.find((u) => u.id === 'usr-sales-coord') || SEED_USERS.find((u) => u.id === 'usr-sales-coord');
-          } else if (cleanEmail.includes('aditya') || cleanEmail.includes('sales-jr') || cleanEmail === 'junior_sales') {
-            user = allUsers.find((u) => u.id === 'usr-sales-jr') || SEED_USERS.find((u) => u.id === 'usr-sales-jr');
-          } else if (
-            cleanEmail === 'service' ||
-            cleanEmail === 'service@apexflow-erp.com' ||
-            cleanEmail === 'service@tzmicha.com' ||
-            cleanEmail === 'service@tzmicha-erp.com' ||
-            cleanEmail.includes('deepak') ||
-            cleanEmail.includes('service')
-          ) {
-            user = allUsers.find((u) => u.role === 'service') || SEED_USERS.find((u) => u.role === 'service');
-          } else if (
-            cleanEmail === 'admin' ||
-            cleanEmail === 'admin@apexflow-erp.com' ||
-            cleanEmail === 'admin@tzmicha.com' ||
-            cleanEmail.includes('rajesh') ||
-            cleanEmail.includes('admin')
-          ) {
-            user = allUsers.find((u) => u.role === 'admin') || SEED_USERS.find((u) => u.role === 'admin');
-          } else if (
-            cleanEmail === 'sales' ||
-            cleanEmail === 'sales@apexflow-erp.com' ||
-            cleanEmail.includes('vikram')
-          ) {
-            user = allUsers.find((u) => u.id === 'usr-sales-01') || allUsers.find((u) => u.role === 'sales') || SEED_USERS.find((u) => u.role === 'sales');
-          } else if (
-            cleanEmail === 'store' ||
-            cleanEmail === 'warehouse' ||
-            cleanEmail === 'store@apexflow-erp.com' ||
-            cleanEmail.includes('devendra') ||
-            cleanEmail.includes('store')
-          ) {
-            user = allUsers.find((u) => u.role === 'store_manager') || SEED_USERS.find((u) => u.role === 'store_manager');
-          } else if (cleanEmail.includes('meera') || cleanEmail.includes('mkt-mgr') || cleanEmail === 'marketing_manager') {
-            user = allUsers.find((u) => u.id === 'usr-mkt-mgr') || SEED_USERS.find((u) => u.id === 'usr-mkt-mgr');
-          } else if (cleanEmail.includes('rohit') || cleanEmail.includes('mkt-senior') || cleanEmail === 'marketing_senior') {
-            user = allUsers.find((u) => u.id === 'usr-mkt-senior') || SEED_USERS.find((u) => u.id === 'usr-mkt-senior');
-          } else if (cleanEmail.includes('ananya.rao') || cleanEmail.includes('mkt-junior') || cleanEmail === 'marketing_junior') {
-            user = allUsers.find((u) => u.id === 'usr-mkt-junior') || SEED_USERS.find((u) => u.id === 'usr-mkt-junior');
-          } else if (
-            cleanEmail === 'marketing' ||
-            cleanEmail === 'marketing@apexflow-erp.com' ||
-            cleanEmail.includes('ananya.s') ||
-            cleanEmail.includes('marketing')
-          ) {
-            user = allUsers.find((u) => u.role === 'marketing') || SEED_USERS.find((u) => u.role === 'marketing');
-          } else if (
-            cleanEmail === 'finance' ||
-            cleanEmail === 'cfo@apexflow-erp.com' ||
-            cleanEmail.includes('suresh') ||
-            cleanEmail.includes('finance')
-          ) {
-            user = allUsers.find((u) => u.role === 'finance') || SEED_USERS.find((u) => u.role === 'finance');
-          }
-        }
-
-        if (!user) {
-          state.addAuditLog({
-            userId: 'system',
-            userName: 'Security Gate',
-            userRole: 'admin',
-            action: 'FAILED_LOGIN_ATTEMPT',
-            entityType: 'user',
-            entityId: cleanEmail,
-            details: `Failed authentication attempt for email: ${cleanEmail}. User record not found.`,
+        try {
+          const response = await fetch(`${getApiBaseUrl()}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: cleanEmail,
+              password,
+              teamId: teamId?.trim() || undefined,
+            }),
           });
-          return { success: false, message: 'Invalid credentials. User email not found. Please click any quick demo account above to sign in instantly.' };
-        }
-        if (user.status === 'suspended') {
-          return { success: false, message: 'Account is suspended. Please contact enterprise IT administration.' };
-        }
-
-        // Match or resolve Organization / Team
-        const cleanTeamId = (teamId || '').trim().toLowerCase();
-        let matchedOrg = state.organizations[0];
-        if (cleanTeamId) {
-          const found = state.organizations.find(
-            (o) =>
-              o.teamId.toLowerCase() === cleanTeamId ||
-              o.id.toLowerCase() === cleanTeamId ||
-              o.name.toLowerCase().includes(cleanTeamId)
-          );
-          if (found) {
-            matchedOrg = found;
-          } else {
-            const limits = PLAN_TIERS.Enterprise;
-            matchedOrg = {
-              id: `org-${cleanTeamId.replace(/[^a-z0-9]/g, '-')}`,
-              teamId: teamId?.toUpperCase() || 'CUSTOM-TEAM',
-              name: `${teamId?.toUpperCase()} Workspace`,
-              plan: 'Enterprise',
-              maxEmployees: limits.maxEmployees,
-              maxRegions: limits.maxRegions,
-              maxWarehouses: limits.maxWarehouses,
-              currency: 'INR (₹)',
-              registeredAt: new Date().toISOString().split('T')[0],
-              memberCount: 12,
+          const payload = await response.json().catch(() => null);
+          const token = payload?.data?.token || payload?.token;
+          if (!response.ok || !token) {
+            return {
+              success: false,
+              message:
+                payload?.error?.message ||
+                payload?.message ||
+                'Authentication failed. Please verify your organization credentials.',
             };
           }
-        }
 
-        if (user.role === 'marketing') {
-          const targetRoleId =
-            user.marketingSubRole === 'marketing_manager'
-              ? 'manager'
-              : user.marketingSubRole === 'marketing_senior'
-              ? 'senior'
-              : 'junior';
-          try {
-            localStorage.setItem('tzmicha_erp_demo_role', targetRoleId);
-            localStorage.setItem('totallyerp_demo_role', targetRoleId);
-          } catch {
-            /* ignore */
-          }
-        }
-        if (user.role === 'service') {
-          const targetServiceRole = user.serviceSubRole || 'manager';
-          try {
-            localStorage.setItem('apexerp_service_active_role', targetServiceRole);
-          } catch {
-            /* ignore */
-          }
-        }
+          const rawUser = payload?.data?.user || payload?.user;
+          const rawOrg = payload?.data?.organization || payload?.organization;
+          setAuthToken(token);
 
-        set({
-          currentUser: user,
-          currentRole: user.role,
-          currentOrganization: matchedOrg,
-          isAuthenticated: true,
-          selectedRegionId: user.assignedRegionId || 'all',
-        });
-        state.addAuditLog({
-          userId: user.id,
-          userName: user.name,
-          userRole: user.role,
-          action: 'USER_LOGIN',
-          entityType: 'user',
-          entityId: user.id,
-          details: `User logged in to Team ${matchedOrg.name} [ID: ${matchedOrg.teamId}] as ${user.role.toUpperCase()}.`,
-          regionId: user.assignedRegionId,
-        });
-        return { success: true, role: user.role, user, organization: matchedOrg };
+          const mappedUser = mapBackendUserToStoreUser(rawUser);
+          const planKey = (rawOrg?.plan as SubscriptionPlan) || 'Enterprise';
+          const limits = PLAN_TIERS[planKey] || PLAN_TIERS.Enterprise;
+          const mappedOrg: Organization = {
+            id: String(rawOrg?.id || mappedUser.organizationId || ''),
+            teamId: String(rawOrg?.teamId || mappedUser.teamId || ''),
+            name: String(rawOrg?.name || ''),
+            legalName: rawOrg?.legalName || rawOrg?.name || '',
+            plan: planKey,
+            currency: rawOrg?.currency || 'INR',
+            maxEmployees: limits.maxEmployees,
+            maxRegions: limits.maxRegions,
+            maxWarehouses: limits.maxWarehouses,
+          };
+
+          set((state) => ({
+            isAuthenticated: true,
+            currentUser: mappedUser,
+            currentRole: mappedUser.role,
+            currentOrganization: mappedOrg,
+            organizations: mappedOrg.id
+              ? [mappedOrg, ...state.organizations.filter((o) => o.id !== mappedOrg.id)]
+              : state.organizations,
+            users: mappedUser.id
+              ? [mappedUser, ...state.users.filter((u) => u.id !== mappedUser.id)]
+              : state.users,
+            selectedRegionId: mappedUser.role === 'admin' ? 'all' : mappedUser.assignedRegionId || 'all',
+          }));
+
+          await get().fetchLiveDataFromApi();
+
+          return {
+            success: true,
+            role: mappedUser.role,
+            user: mappedUser,
+            organization: mappedOrg,
+          };
+        } catch (err: any) {
+          return {
+            success: false,
+            message: err?.message || 'Unable to reach authentication server.',
+          };
+        }
+      },
+
+      hydrateSessionFromToken: async () => {
+        const token = getAuthToken();
+        if (!token) {
+          set({
+            isAuthenticated: false,
+            currentUser: UNAUTHENTICATED_USER,
+            currentOrganization: EMPTY_ORGANIZATION,
+          });
+          return;
+        }
+        try {
+          const response = await fetch(`${getApiBaseUrl()}/me`, {
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok || !payload?.ok || !payload?.data?.user) {
+            setAuthToken(null);
+            set({
+              isAuthenticated: false,
+              currentUser: UNAUTHENTICATED_USER,
+              currentOrganization: EMPTY_ORGANIZATION,
+            });
+            return;
+          }
+          const { user: rawUser, organization: rawOrg } = payload.data;
+          const mappedUser = mapBackendUserToStoreUser(rawUser);
+          const planKey = (rawOrg?.plan as SubscriptionPlan) || 'Enterprise';
+          const limits = PLAN_TIERS[planKey] || PLAN_TIERS.Enterprise;
+          const mappedOrg: Organization = rawOrg
+            ? {
+                id: String(rawOrg.id || ''),
+                teamId: String(rawOrg.teamId || mappedUser.teamId || ''),
+                name: String(rawOrg.name || ''),
+                legalName: rawOrg.legalName || rawOrg.name || '',
+                plan: planKey,
+                currency: rawOrg.currency || 'INR',
+                maxEmployees: limits.maxEmployees,
+                maxRegions: limits.maxRegions,
+                maxWarehouses: limits.maxWarehouses,
+              }
+            : EMPTY_ORGANIZATION;
+
+          set((state) => ({
+            isAuthenticated: true,
+            currentUser: mappedUser,
+            currentRole: mappedUser.role,
+            currentOrganization: mappedOrg,
+            organizations: mappedOrg.id
+              ? [mappedOrg, ...state.organizations.filter((o) => o.id !== mappedOrg.id)]
+              : state.organizations,
+            users: mappedUser.id
+              ? [mappedUser, ...state.users.filter((u) => u.id !== mappedUser.id)]
+              : state.users,
+            selectedRegionId: mappedUser.role === 'admin' ? 'all' : mappedUser.assignedRegionId || 'all',
+          }));
+
+          await get().fetchLiveDataFromApi();
+        } catch {
+          // Leave existing authenticated state intact if temporary network hiccup
+        }
       },
 
       switchOrganization: (teamIdOrOrgId: string) => {
@@ -908,7 +952,7 @@ export const useErpStore = create<ErpState>()(
           maxDiscountPercent: 25,
           walletBalance: 0,
           status: 'active',
-          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
+          avatar: '',
         };
 
         set({
@@ -980,63 +1024,28 @@ export const useErpStore = create<ErpState>()(
         return { success: true, message: `Successfully upgraded to ${newPlan} tier!` };
       },
 
-      logoutUser: () => {
-        const user = get().currentUser;
-        get().addAuditLog({
-          userId: user.id,
-          userName: user.name,
-          userRole: get().currentRole,
-          action: 'USER_LOGOUT',
-          entityType: 'user',
-          entityId: user.id,
-          details: `Session terminated cleanly for ${user.name}.`,
-        });
-        set({
-          isAuthenticated: false,
-        });
-      },
-
-      // Switch Role & User
-      switchRole: (role: UserRole) => {
-        const found = get().users.find((u) => u.role === role) || SEED_USERS[0];
-        set({
-          currentRole: role,
-          currentUser: found,
-          selectedRegionId: role === 'admin' ? 'all' : found.assignedRegionId,
-        });
-      },
-
-      switchUser: (userId: string) => {
-        const found = get().users.find((u) => u.id === userId);
-        if (found) {
-          if (found.role === 'marketing') {
-            const targetRoleId =
-              found.marketingSubRole === 'marketing_manager'
-                ? 'manager'
-                : found.marketingSubRole === 'marketing_senior'
-                ? 'senior'
-                : 'junior';
-            try {
-              localStorage.setItem('tzmicha_erp_demo_role', targetRoleId);
-              localStorage.setItem('totallyerp_demo_role', targetRoleId);
-            } catch {
-              /* ignore */
-            }
+      logoutUser: async () => {
+        const token = getAuthToken();
+        if (token) {
+          try {
+            await fetch(`${getApiBaseUrl()}/auth/logout`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+            });
+          } catch {
+            /* best effort revoke */
           }
-          if (found.role === 'service') {
-            const targetServiceRole = found.serviceSubRole || 'manager';
-            try {
-              localStorage.setItem('apexerp_service_active_role', targetServiceRole);
-            } catch {
-              /* ignore */
-            }
-          }
-          set({
-            currentUser: found,
-            currentRole: found.role,
-            selectedRegionId: found.role === 'admin' ? 'all' : found.assignedRegionId,
-          });
         }
+        try {
+          await signOutWithSupabase();
+        } catch {
+          /* ignore */
+        }
+        setAuthToken(null);
+        get().resetToEmptyState();
       },
 
       setSelectedRegionId: (regionId: string) => {
@@ -1120,6 +1129,8 @@ export const useErpStore = create<ErpState>()(
           ...receiptData,
           id,
           receiptNumber,
+          receivedByUserId: receiptData.receivedByUserId || get().currentUser.id,
+          receivedByUserName: receiptData.receivedByUserName || get().currentUser.name,
           totalCost: receiptData.receivedQuantity * receiptData.actualUnitCost,
         };
 
@@ -1932,6 +1943,96 @@ export const useErpStore = create<ErpState>()(
         return {
           success: true,
           message: `Successfully transferred ${quantity} units to ${targetWarehouse.name}!`,
+        };
+      },
+
+      transferStockBetweenRegions: (sourceBatchId, targetRegionId, quantity, notes) => {
+        const state = get();
+        const sourceBatch = state.batches.find((b) => b.id === sourceBatchId);
+        const targetRegion = state.regions.find((r) => r.id === targetRegionId);
+        if (!sourceBatch) {
+          return { success: false, message: 'Invalid source batch' };
+        }
+        if (quantity > sourceBatch.availableQuantity) {
+          return { success: false, message: `Cannot transfer more than available quantity (${sourceBatch.availableQuantity})` };
+        }
+
+        let updatedBatches = state.batches.map((b) =>
+          b.id === sourceBatchId
+            ? { ...b, availableQuantity: b.availableQuantity - quantity }
+            : b
+        );
+
+        const destBatch = updatedBatches.find(
+          (b) => b.batchNumber === sourceBatch.batchNumber && b.regionId === targetRegionId
+        );
+
+        let destBatchId = '';
+        if (destBatch) {
+          destBatchId = destBatch.id;
+          updatedBatches = updatedBatches.map((b) =>
+            b.id === destBatch.id
+              ? { ...b, availableQuantity: b.availableQuantity + quantity }
+              : b
+          );
+        } else {
+          destBatchId = `batch-trf-${Date.now()}`;
+          const newBatch: Batch = {
+            ...sourceBatch,
+            id: destBatchId,
+            warehouseId: 'REGIONAL_STORE',
+            regionId: targetRegionId,
+            locationId: 'Bay 01 - Regional Store',
+            initialQuantity: quantity,
+            availableQuantity: quantity,
+            reservedQuantity: 0,
+            dispatchedQuantity: 0,
+          };
+          updatedBatches.push(newBatch);
+        }
+
+        const movement: StockMovement = {
+          id: `mov-trf-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          movementType: 'transfer_out',
+          productId: sourceBatch.productId,
+          productName: sourceBatch.productName,
+          productSku: sourceBatch.productSku,
+          batchId: sourceBatch.id,
+          batchNumber: sourceBatch.batchNumber,
+          regionId: sourceBatch.regionId,
+          warehouseId: 'REGIONAL_STORE',
+          quantity,
+          referenceType: 'transfer',
+          referenceId: destBatchId,
+          performedByUserId: state.currentUser.id,
+          performedByUserName: state.currentUser.name,
+          remarks: notes || `Inter-region transfer from ${sourceBatch.regionId} to ${targetRegion?.name || targetRegionId}`,
+        };
+
+        set({
+          batches: updatedBatches,
+          stockMovements: [movement, ...state.stockMovements],
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              timestamp: new Date().toISOString(),
+              userId: state.currentUser.id,
+              userName: state.currentUser.name,
+              userRole: state.currentUser.role,
+              action: 'STOCK_TRANSFER',
+              entityType: 'stock',
+              entityId: sourceBatch.batchNumber,
+              details: `Transferred ${quantity} units to region ${targetRegion?.name || targetRegionId}.`,
+              regionId: targetRegionId,
+            },
+            ...state.auditLogs,
+          ],
+        });
+
+        return {
+          success: true,
+          message: `Successfully transferred ${quantity} units to ${targetRegion?.name || targetRegionId}!`,
         };
       },
 
@@ -3194,9 +3295,22 @@ export const useErpStore = create<ErpState>()(
       },
 
       markAllNotificationsRead: () => {
-        set((state) => ({
-          notifications: state.notifications.map((n) => ({ ...n, read: true })),
-        }));
+        set((state) => {
+          const me = state.currentUser?.id;
+          const meEmployeeId = state.currentUser?.employeeId;
+          const role = state.currentRole;
+          const visibleTo = (n: { userId?: string }) =>
+            !n.userId ||
+            n.userId === 'all' ||
+            (me !== undefined && n.userId === me) ||
+            (meEmployeeId ? n.userId === meEmployeeId : false) ||
+            (role ? n.userId === `role:${role}` : false);
+          return {
+            notifications: state.notifications.map((n) =>
+              visibleTo(n) ? { ...n, read: true } : n
+            ),
+          };
+        });
       },
 
       addNotification: (notif) => {
@@ -3861,6 +3975,193 @@ export const useErpStore = create<ErpState>()(
         return newIncident;
       },
 
+      assessTransitDamageFinance: (params) => {
+        const state = get();
+        const incident = state.transitDamageIncidents.find(
+          (t) => t.id === params.incidentId || t.incidentNumber === params.incidentId
+        );
+        if (!incident) return { success: false, message: 'Incident record not found.' };
+
+        const now = new Date().toISOString();
+        set((prev) => ({
+          transitDamageIncidents: prev.transitDamageIncidents.map((t) =>
+            t.id === incident.id
+              ? {
+                  ...t,
+                  lossType: params.lossType,
+                  lossAmount: params.lossAmount,
+                  repairAmount: params.repairAmount,
+                  financeAssessedBy: state.currentUser.name,
+                  financeAssessedAt: now,
+                  resolutionNotes: params.notes || t.resolutionNotes,
+                }
+              : t
+          ),
+        }));
+
+        state.addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentRole,
+          action: 'TRANSIT_FINANCE_ASSESSED',
+          entityType: 'inward_receipt',
+          entityId: incident.incidentNumber,
+          details: `Finance assessed transit incident ${incident.incidentNumber}: ${params.lossType === 'complete_loss' ? `Complete Loss of ₹${params.lossAmount}` : `Repair Cost of ₹${params.repairAmount}`}. Notes: ${params.notes || 'N/A'}`,
+        });
+
+        return { success: true, message: 'Financial loss/repair assessment recorded.' };
+      },
+
+      decideTransitDamageAdmin: (params) => {
+        const state = get();
+        const incident = state.transitDamageIncidents.find(
+          (t) => t.id === params.incidentId || t.incidentNumber === params.incidentId
+        );
+        if (!incident) return { success: false, message: 'Incident record not found.' };
+
+        const now = new Date().toISOString();
+        let createdTaskId: string | undefined;
+        const newTasks: StoreKeeperTask[] = [];
+
+        if (params.decision === 'send_replacement') {
+          const rand = Math.floor(1000 + Math.random() * 9000);
+          const taskId = `task-rep-${Date.now().toString().slice(-4)}-${rand}`;
+          createdTaskId = taskId;
+          newTasks.push({
+            id: taskId,
+            taskNumber: `TSK-REP-${rand}`,
+            taskType: 'customer_replacement_dispatch',
+            title: `Dispatch Immediate Replacement to: ${incident.customerName || 'Direct Client'}`,
+            description: `Transit damage replacement directive: Dispatch ${incident.damagedQuantity} ${incident.unit || 'Units'} of ${incident.productName} immediately. Ref Incident: ${incident.incidentNumber}. Notes: ${params.notes}`,
+            status: 'pending',
+            priority: 'urgent',
+            regionId: 'all',
+            sourceEntityType: 'transit_incident',
+            sourceEntityId: incident.incidentNumber,
+            productId: incident.productId,
+            productName: incident.productName,
+            productSku: incident.productSku,
+            quantity: incident.damagedQuantity,
+            unit: incident.unit,
+            sourceLocation: 'Regional Active Inventory',
+            targetLocation: `Customer Delivery Destination (${incident.customerName || 'Client Address'})`,
+            dispositionInstructions: `Pack and dispatch replacement units with priority delivery challan. Attach tracking LR.`,
+            createdAt: now,
+            updatedAt: now,
+          });
+        } else if (params.decision === 'refund_customer') {
+          const randRfd = Math.floor(1000 + Math.random() * 9000);
+          state.customerRefundRequests.push({
+            id: `rfd-tr-${Date.now()}`,
+            refundNumber: `RFD-2026-${randRfd}`,
+            customerId: incident.customerName || 'cust-direct',
+            customerName: incident.customerName || 'Commercial Client',
+            amountPaidOriginal: incident.totalDamageValue || 0,
+            priorRefundsTotal: 0,
+            maxRefundAllowed: incident.totalDamageValue || 0,
+            requestedAmount: incident.lossAmount || incident.totalDamageValue || 0,
+            approvedAmount: incident.lossAmount || incident.totalDamageValue || 0,
+            refundMode: 'original_source_neft',
+            reasonCategory: 'transit_damage',
+            reasonDetails: `Admin approved refund due to transit damage (${incident.incidentNumber}): ${params.notes}`,
+            raisedByRole: 'admin',
+            raisedByUserId: state.currentUser?.id || 'admin-01',
+            raisedByUserName: state.currentUser?.name || 'Administrator',
+            requiresAdminApproval: false,
+            adminApprovalNotes: params.notes,
+            adminApprovedAt: now,
+            status: 'approved',
+            createdAt: now,
+          });
+        }
+
+        set((prev) => ({
+          transitDamageIncidents: prev.transitDamageIncidents.map((t) =>
+            t.id === incident.id
+              ? {
+                  ...t,
+                  adminDecision: params.decision,
+                  adminDecisionNotes: params.notes,
+                  adminDecidedBy: state.currentUser.name,
+                  adminDecidedAt: now,
+                  replacementTaskId: createdTaskId,
+                  resolutionStatus:
+                    params.decision === 'send_replacement'
+                      ? 'unresolved'
+                      : params.decision === 'refund_customer'
+                      ? 'refund_processed'
+                      : 'repaired',
+                }
+              : t
+          ),
+          storeTasks: [...newTasks, ...(prev.storeTasks || [])],
+        }));
+
+        state.addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentRole,
+          action: 'ADMIN_TRANSIT_DECISION',
+          entityType: 'inward_receipt',
+          entityId: incident.incidentNumber,
+          details: `Admin decided '${params.decision}' for transit incident ${incident.incidentNumber}. Notes: ${params.notes}. ${createdTaskId ? `Created Store Keeper priority task ${createdTaskId}.` : ''}`,
+        });
+
+        return {
+          success: true,
+          message:
+            params.decision === 'send_replacement'
+              ? `Replacement authorized! Urgent Store Keeper dispatch task created.`
+              : params.decision === 'refund_customer'
+              ? `Customer refund approved and queued for Finance disbursement.`
+              : `Repair and re-delivery directive recorded.`,
+          taskId: createdTaskId,
+        };
+      },
+
+      setProductSellingPrice: (productId, standardSellingPrice, minAllowedPrice, defaultMaxDiscountPercent) => {
+        const state = get();
+        const prod = state.products.find((p) => p.id === productId);
+        if (!prod) return { success: false, message: 'Product not found in catalog.' };
+
+        const now = new Date().toISOString();
+        set((prev) => ({
+          products: prev.products.map((p) =>
+            p.id === productId
+              ? {
+                  ...p,
+                  standardSellingPrice,
+                  minAllowedPrice,
+                  defaultMaxDiscountPercent,
+                  pricingStatus: 'priced',
+                  pricedByUserId: state.currentUser.id,
+                  pricedByUserName: state.currentUser.name,
+                  pricedAt: now,
+                }
+              : p
+          ),
+        }));
+
+        state.addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentRole,
+          action: 'PRODUCT_PRICE_SET',
+          entityType: 'product',
+          entityId: prod.sku || prod.id,
+          details: `Authorized commercial selling price for ${prod.name}: Standard ₹${standardSellingPrice}, Floor ₹${minAllowedPrice}, Max Disc ${defaultMaxDiscountPercent}%. Ready for Sales order fulfillment.`,
+        });
+
+        state.addNotification({
+          userId: 'all',
+          title: `Commercial Pricing Active: ${prod.name}`,
+          message: `Selling price authorized at ₹${standardSellingPrice.toLocaleString('en-IN')}. Product is now active for commercial quotes and orders.`,
+          type: 'success',
+        });
+
+        return { success: true, message: `Selling price established for ${prod.name}!` };
+      },
+
       addCustomerReturn: (returnData) => {
         const rand = Math.floor(100 + Math.random() * 900);
         const returnNumber = `RET-2026-${rand}`;
@@ -3898,14 +4199,113 @@ export const useErpStore = create<ErpState>()(
         let newStatus: InwardReceipt['status'] = 'partially_accepted';
         let returnGatePass: string | undefined = undefined;
 
+        const generatedTasks: StoreKeeperTask[] = [];
         if (decision === 'partial_acceptance') {
           newStatus = 'partially_accepted';
           returnGatePass = `RGP-PART-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+          const goodQty = receipt.acceptedQuantity || Math.max(0, receipt.receivedQuantity - (receipt.damagedQuantity || 0));
+          if (goodQty > 0) {
+            generatedTasks.push({
+              id: `task-${Date.now()}-1`,
+              taskNumber: `STK-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+              taskType: 'restock_after_inspection',
+              title: `Restock ${goodQty} acceptable units of ${receipt.productName}`,
+              description: `Admin approved partial acceptance: Post ${goodQty} units to regional inventory.`,
+              status: 'pending',
+              priority: 'normal',
+              regionId: receipt.regionId,
+              sourceEntityType: 'inward_receipt',
+              sourceEntityId: receipt.receiptNumber,
+              productId: receipt.productId,
+              productName: receipt.productName,
+              productSku: receipt.productSku,
+              batchNumber: receipt.batchNumber,
+              quantity: goodQty,
+              unit: receipt.unit,
+              sourceLocation: receipt.storageLocationId || 'Dock QC Bay',
+              targetLocation: 'Active Regional Stock Bay',
+              dispositionInstructions: `Preserve in regional store: ${notes}`,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+          const dmgQty = receipt.damagedQuantity || 0;
+          if (dmgQty > 0) {
+            generatedTasks.push({
+              id: `task-${Date.now()}-2`,
+              taskNumber: `STK-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+              taskType: 'return_to_vendor_gate_pass',
+              title: `Return to Vendor: ${dmgQty} damaged units of ${receipt.productName}`,
+              description: `Issue Return Gate Pass ${returnGatePass} to carrier for ${dmgQty} damaged units back to ${receipt.supplierName}.`,
+              status: 'pending',
+              priority: 'high',
+              regionId: receipt.regionId,
+              sourceEntityType: 'inward_receipt',
+              sourceEntityId: receipt.receiptNumber,
+              productId: receipt.productId,
+              productName: receipt.productName,
+              productSku: receipt.productSku,
+              batchNumber: receipt.batchNumber,
+              quantity: dmgQty,
+              unit: receipt.unit,
+              sourceLocation: 'Damaged Goods Quarantine',
+              targetLocation: `Supplier Return (${receipt.supplierName})`,
+              dispositionInstructions: `Gate Pass ${returnGatePass}. Return damaged units: ${notes}`,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
         } else if (decision === 'full_rejection') {
           newStatus = 'rejected';
           returnGatePass = `RGP-REJ-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+          generatedTasks.push({
+            id: `task-${Date.now()}-1`,
+            taskNumber: `STK-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+            taskType: 'return_to_vendor_gate_pass',
+            title: `Full Consignment Rejection Gate Pass: ${receipt.receivedQuantity} units of ${receipt.productName}`,
+            description: `Full shipment rejected by Admin. Return entire batch to ${receipt.supplierName} with Gate Pass ${returnGatePass}.`,
+            status: 'pending',
+            priority: 'urgent',
+            regionId: receipt.regionId,
+            sourceEntityType: 'inward_receipt',
+            sourceEntityId: receipt.receiptNumber,
+            productId: receipt.productId,
+            productName: receipt.productName,
+            productSku: receipt.productSku,
+            batchNumber: receipt.batchNumber,
+            quantity: receipt.receivedQuantity,
+            unit: receipt.unit,
+            sourceLocation: 'Dock Receiving Bay',
+            targetLocation: `Supplier Return (${receipt.supplierName})`,
+            dispositionInstructions: `Entire batch rejected by Admin: ${notes}`,
+            createdAt: now,
+            updatedAt: now,
+          });
         } else {
           newStatus = 'awaiting_inspection';
+          generatedTasks.push({
+            id: `task-${Date.now()}-1`,
+            taskNumber: `STK-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+            taskType: 'quarantine_movement',
+            title: `Quarantine Isolation: ${receipt.receivedQuantity} units of ${receipt.productName}`,
+            description: `Admin placed consignment on hold. Move ${receipt.receivedQuantity} units to Quarantine Isolation Bay.`,
+            status: 'pending',
+            priority: 'high',
+            regionId: receipt.regionId,
+            sourceEntityType: 'inward_receipt',
+            sourceEntityId: receipt.receiptNumber,
+            productId: receipt.productId,
+            productName: receipt.productName,
+            productSku: receipt.productSku,
+            batchNumber: receipt.batchNumber,
+            quantity: receipt.receivedQuantity,
+            unit: receipt.unit,
+            sourceLocation: 'Dock Receiving Bay',
+            targetLocation: 'Quarantine Isolation Bay',
+            dispositionInstructions: `Hold for clarification: ${notes}`,
+            createdAt: now,
+            updatedAt: now,
+          });
         }
 
         set((prev) => ({
@@ -3914,6 +4314,12 @@ export const useErpStore = create<ErpState>()(
               return {
                 ...r,
                 status: newStatus,
+                acceptedQuantity:
+                  decision === 'partial_acceptance'
+                    ? Math.max(0, (r.receivedQuantity || 0) - (r.damagedQuantity || 0))
+                    : decision === 'full_rejection'
+                    ? 0
+                    : r.acceptedQuantity,
                 adminDecision: decision,
                 adminDecisionNotes: notes,
                 adminDecisionDate: now,
@@ -3922,6 +4328,7 @@ export const useErpStore = create<ErpState>()(
             }
             return r;
           }),
+          storeTasks: [...generatedTasks, ...(prev.storeTasks || [])],
         }));
 
         get().addAuditLog({
@@ -3931,7 +4338,7 @@ export const useErpStore = create<ErpState>()(
           action: 'ADMIN_DAMAGE_DECISION',
           entityType: 'inward_receipt',
           entityId: receipt.receiptNumber,
-          details: `Admin recorded disposition '${decision}' for receipt ${receipt.receiptNumber}. Gate Pass: ${returnGatePass || 'N/A'}. Reason: ${notes}`,
+          details: `Admin recorded disposition '${decision}' for receipt ${receipt.receiptNumber}. Gate Pass: ${returnGatePass || 'N/A'}. Reason: ${notes}. Created ${generatedTasks.length} Store Keeper task(s).`,
           regionId: receipt.regionId,
         });
 
@@ -3939,12 +4346,74 @@ export const useErpStore = create<ErpState>()(
           success: true,
           message:
             decision === 'partial_acceptance'
-              ? `Partial Acceptance approved. Eligible good units posted/accepted. Return Gate Pass ${returnGatePass} issued for damaged cargo.`
+              ? `Partial Acceptance approved. Eligible good units posted/accepted. Return Gate Pass ${returnGatePass} issued for damaged cargo. Store Keeper task created.`
               : decision === 'full_rejection'
-              ? `Consignment completely rejected. Return Gate Pass ${returnGatePass} issued. Zero inventory posted.`
-              : 'Consignment placed on quarantine hold for supplier clarification.',
+              ? `Consignment completely rejected. Return Gate Pass ${returnGatePass} issued. Zero inventory posted. Store Keeper task created.`
+              : 'Consignment placed on quarantine hold for supplier clarification. Store Keeper task created.',
           returnGatePassNumber: returnGatePass,
         };
+      },
+
+      createStoreKeeperTask: (taskData) => {
+        const state = get();
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const newTask: StoreKeeperTask = {
+          ...taskData,
+          id: `task-${Date.now()}-${rand}`,
+          taskNumber: `STK-2026-${rand}`,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        set({ storeTasks: [newTask, ...(state.storeTasks || [])] });
+        return newTask;
+      },
+
+      completeStoreKeeperTask: (taskId, notes) => {
+        const state = get();
+        const task = (state.storeTasks || []).find((t) => t.id === taskId || t.taskNumber === taskId);
+        if (!task) return { success: false, message: 'Task not found.' };
+
+        const now = new Date().toISOString();
+        set((prev) => ({
+          storeTasks: (prev.storeTasks || []).map((t) =>
+            t.id === task.id
+              ? {
+                  ...t,
+                  status: 'completed',
+                  completedAt: now,
+                  completedByUserId: state.currentUser?.id,
+                  completionNotes: notes || 'Task completed at regional dock.',
+                  updatedAt: now,
+                }
+              : t
+          ),
+          transitDamageIncidents:
+            task.taskType === 'customer_replacement_dispatch'
+              ? prev.transitDamageIncidents.map((tdi) =>
+                  tdi.replacementTaskId === task.id || tdi.incidentNumber === task.sourceEntityId
+                    ? {
+                        ...tdi,
+                        resolutionStatus: 'replacement_dispatched',
+                        replacementDispatched: true,
+                        resolutionNotes: `${tdi.resolutionNotes ? `${tdi.resolutionNotes}. ` : ''}Store Keeper dispatched replacement: ${notes || 'Handed to carrier'}.`,
+                      }
+                    : tdi
+                )
+              : prev.transitDamageIncidents,
+        }));
+
+        get().addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentRole,
+          action: 'STORE_TASK_COMPLETED',
+          entityType: 'store_task',
+          entityId: task.taskNumber,
+          details: `Store Keeper completed task ${task.taskNumber} (${task.taskType}): ${notes || 'Completed'}`,
+          regionId: task.regionId,
+        });
+
+        return { success: true, message: `Task ${task.taskNumber} marked as completed.` };
       },
 
       // Inward & Shortage Discrepancy Lifecycle
@@ -4251,7 +4720,10 @@ export const useErpStore = create<ErpState>()(
           return { success: false, message: 'Stock already posted to inventory for this goods receipt.' };
         }
 
-        const eligibleQty = receipt.acceptedQuantity ?? receipt.receivedQuantity ?? 0;
+        const eligibleQty =
+          receipt.acceptedQuantity !== undefined
+            ? receipt.acceptedQuantity
+            : Math.max(0, (receipt.receivedQuantity || 0) - (receipt.damagedQuantity || 0));
         if (eligibleQty <= 0) {
           return { success: false, message: 'No accepted eligible quantity available to post to inventory.' };
         }
@@ -4315,9 +4787,46 @@ export const useErpStore = create<ErpState>()(
         };
 
         const postedAt = new Date().toISOString();
+        const existingProd = state.products.find((p) => p.id === receipt.productId);
+        const needsPricing = !existingProd || !existingProd.standardSellingPrice || existingProd.pricingStatus === 'pending_pricing';
+
+        let updatedProducts = state.products;
+        if (!existingProd) {
+          const newProd: Product = {
+            id: receipt.productId,
+            sku: receipt.productSku || `SKU-${Date.now().toString().slice(-4)}`,
+            name: receipt.productName,
+            categoryId: 'cat-gen',
+            categoryName: 'General Goods',
+            unit: receipt.unit || 'Units',
+            description: `Dock received item from ${receipt.supplierName}`,
+            minOrderQuantity: 1,
+            lowStockThreshold: 10,
+            actualCost: receipt.actualUnitCost || 1000,
+            standardSellingPrice: 0,
+            minAllowedPrice: 0,
+            defaultMaxDiscountPercent: 10,
+            hsnCode: '38140000',
+            taxRatePercent: 18,
+            pricingStatus: 'pending_pricing',
+          };
+          updatedProducts = [newProd, ...updatedProducts];
+        } else if (needsPricing) {
+          updatedProducts = updatedProducts.map((p) =>
+            p.id === receipt.productId
+              ? {
+                  ...p,
+                  actualCost: receipt.actualUnitCost || p.actualCost,
+                  pricingStatus: 'pending_pricing',
+                }
+              : p
+          );
+        }
+
         set((s) => ({
           batches: [newBatch, ...s.batches],
           stockMovements: [movement, ...s.stockMovements],
+          products: updatedProducts,
           inwardReceipts: s.inwardReceipts.map((r) =>
             r.id === receipt.id
               ? {
@@ -4329,6 +4838,16 @@ export const useErpStore = create<ErpState>()(
               : r
           ),
         }));
+
+        if (needsPricing) {
+          state.addNotification({
+            userId: 'role:admin',
+            title: `Pricing Required: ${receipt.productName}`,
+            message: `Store Manager completed dock intake of ${eligibleQty} units (Landed Cost: ₹${(receipt.actualUnitCost || 1000).toLocaleString('en-IN')}). Admin & Finance authorization required to establish Standard Selling Price.`,
+            type: 'alert',
+            actionUrl: '/admin/inward-receipts',
+          });
+        }
 
         state.addAuditLog({
           userId: state.currentUser.id,
@@ -4350,6 +4869,354 @@ export const useErpStore = create<ErpState>()(
         });
 
         return { success: true, batchNumber, message: `Successfully posted ${eligibleQty} units to inventory!` };
+      },
+
+      submitSupplierDamageClaim: (receiptId, params) => {
+        const state = get();
+        const receipt = state.inwardReceipts.find(
+          (r) => r.id === receiptId || r.receiptNumber === receiptId
+        );
+        if (!receipt) {
+          return { success: false, message: 'Receipt not found.' };
+        }
+
+        const discId = `disc-dmg-${Date.now().toString().slice(-4)}`;
+        const newDisc: ReceivingDiscrepancy = {
+          id: discId,
+          receiptId: receipt.id,
+          receiptNumber: receipt.receiptNumber,
+          poId: receipt.purchaseOrderId,
+          poNumber: receipt.purchaseOrderNumber,
+          supplierId: receipt.supplierId,
+          supplierName: receipt.supplierName,
+          productId: receipt.productId,
+          productName: receipt.productName,
+          productSku: receipt.productSku,
+          expectedQuantity: receipt.expectedQuantity || receipt.receivedQuantity,
+          actualCountedQuantity: params.goodQuantity + params.damagedQuantity,
+          shortageQuantity: 0,
+          damagedQuantity: params.damagedQuantity,
+          excessQuantity: 0,
+          discrepancyType: 'damaged',
+          status: 'pending_review',
+          reportedByUserId: state.currentUser.id,
+          reportedByUserName: state.currentUser.name,
+          reportedAt: new Date().toISOString(),
+          reason: params.inspectionNotes || `Physical damage detected during dock inspection (${params.damagedQuantity} units).`,
+        };
+
+        set((s) => ({
+          inwardReceipts: s.inwardReceipts.map((r) =>
+            r.id === receipt.id
+              ? {
+                  ...r,
+                  damagedQuantity: params.damagedQuantity,
+                  goodQuantity: params.goodQuantity,
+                  acceptedQuantity: params.goodQuantity,
+                  inspectionNotes: params.inspectionNotes,
+                  damageEvidenceAttachments: params.damagePhotos,
+                  status: 'pending_admin_approval',
+                  discrepancyId: discId,
+                  discrepancyStatus: 'pending_review',
+                }
+              : r
+          ),
+          receivingDiscrepancies: [newDisc, ...s.receivingDiscrepancies],
+        }));
+
+        state.addNotification({
+          userId: 'role:admin',
+          title: `Supplier Cargo Damage Alert: ${receipt.receiptNumber}`,
+          message: `Store Keeper reported ${params.damagedQuantity} damaged units with photos from supplier ${receipt.supplierName}. Admin verification decision required.`,
+          type: 'alert',
+          actionUrl: '/admin/inward-receipts',
+        });
+
+        return {
+          success: true,
+          message: `Damage claim logged with ${params.damagePhotos.length} photo(s). Escalated to Admin & Finance for disposition decision.`,
+        };
+      },
+
+      approveServiceProductReturn: (returnId, notes) => {
+        const state = get();
+        const ret = state.customerReturns.find((r) => r.id === returnId || r.returnNumber === returnId);
+        if (!ret) return { success: false, message: 'Return record not found.' };
+
+        const now = new Date().toISOString();
+        set((s) => ({
+          customerReturns: s.customerReturns.map((r) =>
+            r.id === ret.id
+              ? {
+                  ...r,
+                  status: 'admin_approved_awaiting_store',
+                  adminApprovalNotes: notes,
+                  adminApprovedAt: now,
+                }
+              : r
+          ),
+        }));
+
+        state.addNotification({
+          userId: 'role:store_manager',
+          title: `Customer Return Approved: ${ret.returnNumber}`,
+          message: `Admin approved product return for ${ret.customerName} (${ret.productName} x ${ret.returnedQuantity}). Awaiting physical receipt at Regional Store.`,
+          type: 'info',
+          actionUrl: '/store-manager/customer-returns',
+        });
+
+        return { success: true, message: 'Customer return approved by Admin. Forwarded to Store Manager for physical check and restocking.' };
+      },
+
+      receiveAndRestockCustomerReturn: (returnId, action, regionId, notes) => {
+        const state = get();
+        const ret = state.customerReturns.find((r) => r.id === returnId || r.returnNumber === returnId);
+        if (!ret) return { success: false, message: 'Return record not found.' };
+
+        const now = new Date().toISOString();
+
+        if (action === 'restock') {
+          const batchNumber = `RET-BATCH-${Date.now().toString().slice(-4)}`;
+          const newBatch: Batch = {
+            id: `batch-ret-${Date.now().toString().slice(-4)}`,
+            batchNumber,
+            productId: ret.productId,
+            productSku: ret.productSku,
+            productName: ret.productName,
+            regionId,
+            warehouseId: 'wh-regional',
+            locationId: 'loc-returns-bay',
+            initialQuantity: ret.returnedQuantity,
+            availableQuantity: ret.returnedQuantity,
+            reservedQuantity: 0,
+            dispatchedQuantity: 0,
+            manufacturingDate: now.split('T')[0],
+            expiryDate: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
+            actualUnitCost: 0,
+            status: 'active',
+            batchValue: 0,
+            assignedStorekeeperId: state.currentUser.id,
+            inspectionStatus: 'accepted',
+          };
+
+          const movement: StockMovement = {
+            id: `mov-ret-${Date.now()}`,
+            timestamp: now,
+            movementType: 'return',
+            productId: ret.productId,
+            productSku: ret.productSku,
+            productName: ret.productName,
+            batchId: newBatch.id,
+            batchNumber,
+            regionId,
+            warehouseId: 'REGIONAL_STORE',
+            quantity: ret.returnedQuantity,
+            referenceType: 'return',
+            referenceId: ret.returnNumber,
+            performedByUserId: state.currentUser.id,
+            performedByUserName: state.currentUser.name,
+            remarks: notes || `Customer return ${ret.returnNumber} inspected and restocked into ${regionId} inventory.`,
+          };
+
+          set((s) => ({
+            batches: [newBatch, ...s.batches],
+            stockMovements: [movement, ...s.stockMovements],
+            customerReturns: s.customerReturns.map((r) =>
+              r.id === ret.id
+                ? {
+                    ...r,
+                    status: 'restocked_to_inventory',
+                    restockedRegionId: regionId,
+                    restockedAt: now,
+                    storeReceivedAt: now,
+                    storeReceivedByUserId: state.currentUser.id,
+                    storeReceivedByUserName: state.currentUser.name,
+                    disposition: 'restocked',
+                    serviceInspectionNotes: notes,
+                  }
+                : r
+            ),
+            customerRefundRequests: (s.customerRefundRequests || []).map((req) =>
+              (req.serviceTicketId && req.serviceTicketId === ret.serviceTicketId) ||
+              (req.customerId === ret.customerId && req.originalInvoiceNumber === ret.invoiceNumber)
+                ? {
+                    ...req,
+                    storeReceivedAt: now,
+                    storeReceivedByUserId: state.currentUser.id,
+                    storeReceivedByUserName: state.currentUser.name,
+                    disposition: 'restocked',
+                  }
+                : req
+            ),
+          }));
+
+          return { success: true, message: `Successfully restocked ${ret.returnedQuantity} units of ${ret.productName} into Regional Store inventory.` };
+        } else {
+          set((s) => ({
+            customerReturns: s.customerReturns.map((r) =>
+              r.id === ret.id
+                ? {
+                    ...r,
+                    status: 'scrapped_by_store',
+                    restockedRegionId: regionId,
+                    restockedAt: now,
+                    storeReceivedAt: now,
+                    storeReceivedByUserId: state.currentUser.id,
+                    storeReceivedByUserName: state.currentUser.name,
+                    disposition: 'scrapped',
+                    serviceInspectionNotes: notes,
+                  }
+                : r
+            ),
+            customerRefundRequests: (s.customerRefundRequests || []).map((req) =>
+              (req.serviceTicketId && req.serviceTicketId === ret.serviceTicketId) ||
+              (req.customerId === ret.customerId && req.originalInvoiceNumber === ret.invoiceNumber)
+                ? {
+                    ...req,
+                    storeReceivedAt: now,
+                    storeReceivedByUserId: state.currentUser.id,
+                    storeReceivedByUserName: state.currentUser.name,
+                    disposition: 'scrapped',
+                  }
+                : req
+            ),
+          }));
+
+          return { success: true, message: `Returned items marked as Damaged/Scrap. Quarantined without adding to sellable inventory.` };
+        }
+      },
+
+      createServiceMoneyRefund: (data) => {
+        const state = get();
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const refundNumber = `RFD-2026-${rand}`;
+        const newReq: CustomerRefundRequest = {
+          id: `rfd-${Date.now()}`,
+          refundNumber,
+          customerId: data.customerId || 'cust-01',
+          customerName: data.customerName || 'Customer',
+          originalInvoiceId: data.originalInvoiceId,
+          originalInvoiceNumber: data.originalInvoiceNumber,
+          amountPaidOriginal: data.amountPaidOriginal || data.requestedAmount || 5000,
+          priorRefundsTotal: 0,
+          maxRefundAllowed: data.amountPaidOriginal || 5000,
+          requestedAmount: data.requestedAmount || 5000,
+          approvedAmount: data.approvedAmount,
+          refundMode: data.refundMode || 'original_source_neft',
+          customerBankDetails: data.customerBankDetails || {
+            accountHolder: data.customerName || 'Customer',
+            accountNumber: 'XXXXXX4829',
+            ifscCode: 'HDFC0000123',
+            bankName: 'HDFC Bank',
+          },
+          reasonCategory: data.reasonCategory || 'defective_goods',
+          reasonDetails: data.reasonDetails || 'Service warranty resolution refund',
+          raisedByRole: 'service',
+          raisedByUserId: state.currentUser.id,
+          raisedByUserName: state.currentUser.name,
+          requiresAdminApproval: true,
+          status: 'escalated_to_admin',
+          serviceTicketId: data.serviceTicketId,
+          createdAt: new Date().toISOString(),
+        };
+
+        set((s) => ({
+          customerRefundRequests: [newReq, ...s.customerRefundRequests],
+        }));
+
+        state.addNotification({
+          userId: 'role:admin',
+          title: `Customer Money Refund Request: ${refundNumber}`,
+          message: `Service role requested ₹${newReq.requestedAmount.toLocaleString('en-IN')} refund for ${newReq.customerName}. Admin approval required before Finance disbursement.`,
+          type: 'alert',
+          actionUrl: '/admin/approvals',
+        });
+
+        return newReq;
+      },
+
+      approveServiceMoneyRefund: (refundId, approvedAmount, notes) => {
+        const state = get();
+        const rfd = state.customerRefundRequests.find((r) => r.id === refundId || r.refundNumber === refundId);
+        if (!rfd) return { success: false, message: 'Refund request not found.' };
+
+        const amt = approvedAmount !== undefined ? approvedAmount : rfd.requestedAmount;
+        const now = new Date().toISOString();
+
+        set((s) => ({
+          customerRefundRequests: s.customerRefundRequests.map((r) =>
+            r.id === rfd.id
+              ? {
+                  ...r,
+                  status: 'approved',
+                  approvedAmount: amt,
+                  adminApprovalNotes: notes,
+                  adminApprovedAt: now,
+                  reviewedByUserId: state.currentUser.id,
+                  reviewedByUserName: state.currentUser.name,
+                }
+              : r
+          ),
+        }));
+
+        state.addNotification({
+          userId: 'role:finance',
+          title: `Customer Refund Approved for Payout: ${rfd.refundNumber}`,
+          message: `Admin approved ₹${amt.toLocaleString('en-IN')} refund for ${rfd.customerName}. Ready for Finance desk disbursal.`,
+          type: 'info',
+          actionUrl: '/finance/refunds',
+        });
+
+        return { success: true, message: `Refund ${rfd.refundNumber} for ₹${amt.toLocaleString('en-IN')} approved by Admin. Forwarded to Finance for disbursal.` };
+      },
+
+      disburseCustomerRefund: (refundId, utr) => {
+        const state = get();
+        const rfd = state.customerRefundRequests.find((r) => r.id === refundId || r.refundNumber === refundId);
+        if (!rfd) return { success: false, message: 'Refund request not found.' };
+
+        const now = new Date().toISOString();
+
+        set((s) => ({
+          customerRefundRequests: s.customerRefundRequests.map((r) =>
+            r.id === rfd.id
+              ? {
+                  ...r,
+                  status: 'disbursed',
+                  disbursedDate: now,
+                  transactionReference: utr,
+                }
+              : r
+          ),
+        }));
+
+        state.addNotification({
+          userId: 'all',
+          title: `Refund Disbursed: ${rfd.refundNumber}`,
+          message: `Finance desk processed refund of ₹${(rfd.approvedAmount || rfd.requestedAmount).toLocaleString('en-IN')} via UTR: ${utr}.`,
+          type: 'info',
+        });
+
+        return { success: true, message: `Refund ${rfd.refundNumber} disbursed successfully. Transaction reference: ${utr}` };
+      },
+
+      updateUserProfilePic: (userId, avatarDataUrl) => {
+        set((s) => ({
+          currentUser: s.currentUser.id === userId ? { ...s.currentUser, avatar: avatarDataUrl } : s.currentUser,
+          users: s.users.map((u) => (u.id === userId ? { ...u, avatar: avatarDataUrl } : u)),
+        }));
+      },
+
+      addStoredDocumentAttachment: (attachment) => {
+        set((s) => ({
+          storedDocumentAttachments: [attachment, ...s.storedDocumentAttachments],
+        }));
+      },
+
+      removeStoredDocumentAttachment: (id) => {
+        set((s) => ({
+          storedDocumentAttachments: s.storedDocumentAttachments.filter((a) => a.id !== id),
+        }));
       },
 
       // Transport & Firm Charges Policy
@@ -4868,6 +5735,43 @@ export const useErpStore = create<ErpState>()(
           title: 'Budget Partially Approved',
           message: `Your campaign budget for "${req.campaignName}" was approved for a revised amount of ₹${approvedAmount.toLocaleString('en-IN')}.`,
           type: 'info',
+        });
+      },
+
+      requestBudgetChanges: (id, notes) => {
+        const state = get();
+        const req = (state.budgetRequests || []).find((b) => b.id === id);
+        if (!req) return;
+        const now = new Date().toISOString();
+        set({
+          budgetRequests: (state.budgetRequests || []).map((b) =>
+            b.id === id
+              ? {
+                  ...b,
+                  status: 'changes_requested',
+                  reviewNotes: notes,
+                  reviewedByUserId: state.currentUser.id,
+                  reviewedByUserName: state.currentUser.name,
+                  reviewedAt: now,
+                }
+              : b
+          ),
+        });
+        state.addAuditLog({
+          userId: state.currentUser.id,
+          userName: state.currentUser.name,
+          userRole: state.currentUser.role,
+          action: 'REQUEST_BUDGET_CHANGES',
+          entityType: 'budget_request',
+          entityId: id,
+          details: `Finance requested changes on budget request for "${req.campaignName}". Note: ${notes}`,
+        });
+        state.addNotification({
+          userId: req.requestingUserId,
+          title: 'Finance requested changes',
+          message: `Campaign budget for "${req.campaignName}" needs changes before approval. Note: ${notes}`,
+          type: 'warning',
+          actionUrl: '/marketing/workspace/budgets',
         });
       },
 
@@ -5952,67 +6856,119 @@ export const useErpStore = create<ErpState>()(
         });
       },
 
-      // Reset to Seed Data
-      resetToDemoData: () => {
+      // Live Database Sync & Error Banner State
+      setApiError: (error) => set({ apiError: error }),
+      clearApiError: () => set({ apiError: null }),
+      fetchLiveDataFromApi: async () => {
+        try {
+          await fetchAllLiveData(set, get);
+        } catch (err) {
+          set({
+            apiError:
+              err instanceof Error
+                ? `Live sync failed: ${err.message}`
+                : 'Unable to sync live ERP data from the backend API.',
+          });
+        }
+      },
+
+      // Reset to Empty Unauthenticated State
+      resetToEmptyState: () => {
         set({
-          organizations: SEED_ORGANIZATIONS,
-          currentOrganization: SEED_ORGANIZATIONS[0],
-          currentUser: SEED_USERS[0],
+          isAuthenticated: false,
+          organizations: [],
+          currentOrganization: EMPTY_ORGANIZATION,
+          currentUser: UNAUTHENTICATED_USER,
           currentRole: 'admin',
           selectedRegionId: 'all',
-          users: SEED_USERS,
-          regions: SEED_REGIONS,
-          warehouses: SEED_WAREHOUSES,
-          categories: SEED_CATEGORIES,
-          products: SEED_PRODUCTS,
-          batches: SEED_BATCHES,
-          customers: SEED_CUSTOMERS,
-          salesOrders: SEED_SALES_ORDERS,
-          customerDispatches: SEED_CUSTOMER_DISPATCHES,
-          inwardReceipts: SEED_INWARD_RECEIPTS,
-          stockMovements: SEED_STOCK_MOVEMENTS,
-          fieldVisits: SEED_FIELD_VISITS,
-          marketSurveys: SEED_MARKET_SURVEYS,
-          expenseClaims: SEED_EXPENSE_CLAIMS,
-          walletTransactions: SEED_WALLET_TRANSACTIONS,
-          salesTargets: SEED_SALES_TARGETS,
-          marketingTargets: SEED_MARKETING_TARGETS,
-          stockAdjustments: SEED_STOCK_ADJUSTMENTS,
-          quotations: SEED_QUOTATIONS,
-          salesRemittances: SEED_SALES_REMITTANCES,
-          notifications: SEED_NOTIFICATIONS,
-          auditLogs: SEED_AUDIT_LOGS,
-          suppliers: SEED_SUPPLIERS,
-          purchaseOrders: SEED_PURCHASE_ORDERS,
-          transportPolicies: SEED_TRANSPORT_POLICIES,
-          receivingDiscrepancies: SEED_RECEIVING_DISCREPANCIES,
-          transitDamageIncidents: SEED_TRANSIT_INCIDENTS,
-          customerReturns: SEED_CUSTOMER_RETURNS,
-          attendanceRecords: SEED_ATTENDANCE_RECORDS,
-          leaveRequests: SEED_LEAVE_REQUESTS,
-          roleQueries: SEED_ROLE_QUERIES,
-          invoices: SEED_INVOICES,
-          budgetRequests: SEED_MARKETING_BUDGET_REQUESTS,
-          financeClaims: SEED_FINANCE_CLAIMS,
-          payrollRecords: SEED_PAYROLL_RECORDS,
-          incentiveSettlements: SEED_INCENTIVE_SETTLEMENTS,
-          chartOfAccounts: SEED_CHART_OF_ACCOUNTS,
-          journalEntries: SEED_JOURNAL_ENTRIES,
-          companyProfiles: SEED_COMPANY_PROFILES,
-          activeCompanyProfileId: 'comp-delhi-01',
-          documentTemplates: SEED_DOCUMENT_TEMPLATES,
-          numberingSeries: SEED_NUMBERING_SERIES,
-          creditNotes: SEED_CREDIT_NOTES,
-          receiptsPaymentsIn: SEED_RECEIPTS_PAYMENTS_IN,
-          supplierBills: SEED_SUPPLIER_BILLS,
-          customerRefundRequests: SEED_CUSTOMER_REFUND_REQUESTS,
-          bankStatements: SEED_BANK_STATEMENTS,
-          bankStatementLines: SEED_BANK_STATEMENT_LINES,
+          users: [],
+          regions: [],
+          warehouses: [],
+          categories: DEFAULT_PRODUCT_CATEGORIES,
+          products: [],
+          batches: [],
+          customers: [],
+          salesOrders: [],
+          customerDispatches: [],
+          inwardReceipts: [],
+          stockMovements: [],
+          fieldVisits: [],
+          marketSurveys: [],
+          expenseClaims: [],
+          walletTransactions: [],
+          salesTargets: [],
+          marketingTargets: [],
+          stockAdjustments: [],
+          quotations: [],
+          salesRemittances: [],
+          notifications: [],
+          auditLogs: [],
+          suppliers: [],
+          purchaseOrders: [],
+          transportPolicies: [],
+          receivingDiscrepancies: [],
+          transitDamageIncidents: [],
+          customerReturns: [],
+          attendanceRecords: [],
+          leaveRequests: [],
+          roleQueries: [],
+          invoices: [],
+          budgetRequests: [],
+          financeClaims: [],
+          payrollRecords: [],
+          incentiveSettlements: [],
+          chartOfAccounts: [],
+          journalEntries: [],
+          companyProfiles: [],
+          activeCompanyProfileId: '',
+          documentTemplates: [],
+          numberingSeries: [],
+          creditNotes: [],
+          receiptsPaymentsIn: [],
+          supplierBills: [],
+          customerRefundRequests: [],
+          bankStatements: [],
+          bankStatementLines: [],
         });
       },
     }),
     {
-      name: 'tzmicha-erp-storage-v3',
+      name: 'tzmicha-erp-storage-v8',
+      partialize: (state) => ({
+        isAuthenticated: state.isAuthenticated,
+        currentUser: state.currentUser,
+        currentRole: state.currentRole,
+        currentOrganization: state.currentOrganization,
+        theme: state.theme,
+        users: state.users,
+        regions: state.regions,
+        warehouses: state.warehouses,
+        products: state.products,
+        categories: state.categories,
+        suppliers: state.suppliers,
+        purchaseOrders: state.purchaseOrders,
+        inwardReceipts: state.inwardReceipts,
+        receivingDiscrepancies: state.receivingDiscrepancies,
+        transitDamageIncidents: state.transitDamageIncidents,
+        customerReturns: state.customerReturns,
+        customerRefundRequests: state.customerRefundRequests,
+        storeTasks: state.storeTasks,
+        batches: state.batches,
+        stockMovements: state.stockMovements,
+        invoices: state.invoices,
+        quotations: state.quotations,
+        creditNotes: state.creditNotes,
+        receiptsPaymentsIn: state.receiptsPaymentsIn,
+        supplierBills: state.supplierBills,
+        customers: state.customers,
+        salesOrders: state.salesOrders,
+        customerDispatches: state.customerDispatches,
+        payrollRecords: state.payrollRecords,
+        incentiveSettlements: state.incentiveSettlements,
+        companyProfiles: state.companyProfiles,
+        documentTemplates: state.documentTemplates,
+        numberingSeries: state.numberingSeries,
+      }),
     }
   )
 );

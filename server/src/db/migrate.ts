@@ -5,29 +5,21 @@ import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import dotenv from 'dotenv'
 
+import { verifyDatabaseGuard } from './guard.js'
+
 try {
   dns.setDefaultResultOrder('ipv4first')
 } catch {}
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 
+const guardInfo = verifyDatabaseGuard()
+const connectionString = guardInfo.connectionString
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const envPath = path.resolve(__dirname, '../../.env')
-dotenv.config({ path: envPath })
+const migrationsDir = path.resolve(__dirname, '../../../supabase/migrations')
 
 const { Client } = pg
-
-const rawConnectionString = process.env.DIRECT_URL || process.env.DATABASE_URL
-
-if (!rawConnectionString || rawConnectionString.includes('[YOUR-PASSWORD]')) {
-  console.error('❌ Error: DATABASE_URL or DIRECT_URL in server/.env still has placeholder [YOUR-PASSWORD].')
-  console.error('👉 Please open server/.env and replace [YOUR-PASSWORD] with your actual Supabase DB password.')
-  process.exit(1)
-}
-
-const connectionString = rawConnectionString.replace(/([?&])sslmode=[^&]+(&|$)/g, '$1').replace(/[?&]$/, '')
-
-const migrationsDir = path.resolve(__dirname, '../../../supabase/migrations')
 
 async function runMigrations() {
   console.log('🚀 Connecting to Supabase database...')
@@ -51,7 +43,7 @@ async function runMigrations() {
 
     const files = fs
       .readdirSync(migrationsDir)
-      .filter((file) => file.endsWith('.sql'))
+      .filter((file) => file.endsWith('.sql') && !file.includes('rollback'))
       .sort()
 
     for (const file of files) {

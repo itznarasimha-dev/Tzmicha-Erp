@@ -24,7 +24,7 @@ import {
 
 export const ServiceComingSoonView: React.FC = () => {
   const navigate = useNavigate();
-  const { switchRole, currentOrganization } = useErpStore();
+  const { currentOrganization } = useErpStore();
 
   const roadmapModules = [
     {
@@ -141,22 +141,16 @@ export const ServiceComingSoonView: React.FC = () => {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => {
-                switchRole('sales');
-                navigate('/sales/dashboard');
-              }}
+              onClick={() => navigate('/sales/dashboard')}
               className="bg-sky-600 hover:bg-sky-500 text-white shadow-sky-600/30 cursor-pointer"
             >
-              <span>Explore Sales Workspace</span>
+              <span>Open Sales Workspace</span>
               <ArrowRight className="w-3.5 h-3.5 ml-1" />
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => {
-                switchRole('store_manager');
-                navigate('/store-manager/overview');
-              }}
+              onClick={() => navigate('/store-manager/overview')}
               className="text-sky-200 hover:bg-white/10 cursor-pointer"
             >
               <span>Store Keeper Hub</span>

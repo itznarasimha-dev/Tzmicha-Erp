@@ -17,6 +17,7 @@ import {
   Pagination, SearchInput, Select, StatCard, StatusBadge, Tabs, Textarea,
 } from '../components/ui'
 import { HrPermissionNotice } from '../components/hr-guard'
+import { addSharedNotification } from '../../shared/marketingFinanceBridge'
 
 const STATUSES: RequestStatus[] = ['Open', 'In Progress', 'Resolved', 'Rejected']
 const PRIORITIES: Priority[] = ['Low', 'Medium', 'High', 'Urgent']
@@ -135,6 +136,16 @@ export default function Requests() {
       responses: [{ id: uid('rr'), author: empMap.get(form.employeeId) ? `${empMap.get(form.employeeId)!.firstName} ${empMap.get(form.employeeId)!.lastName}` : 'Employee', message: form.description.trim(), date: todayISO() }],
     }
     update((d) => ({ ...d, requests: [request, ...d.requests] }))
+    // The reporting manager / People Ops owner must see the new request in
+    // the shared header (green unread dot), not only inside this page.
+    addSharedNotification({
+      userId: 'usr-hr-01',
+      title: `New employee request: ${request.type}`,
+      message: `${empMap.get(form.employeeId) ? `${empMap.get(form.employeeId)!.firstName} ${empMap.get(form.employeeId)!.lastName}` : 'An employee'} submitted "${request.subject}" — ${request.priority} priority.`,
+      type: 'warning',
+      actionUrl: '/hr/requests',
+      sourceModule: 'HR',
+    })
     logActivity('request', 'Employee request created', `${request.id} · ${request.subject}`)
     toast('Request created (demo)', 'success', `${request.id} assigned to ${request.assignedTo}. Demo data is not saved to the database.`)
     setCreateOpen(false)

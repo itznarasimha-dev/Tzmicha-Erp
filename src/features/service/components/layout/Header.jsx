@@ -5,7 +5,6 @@ import {
   Search,
   Plus,
   Bell,
-  RotateCw,
   X,
   UserCheck,
   CheckCircle,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useRole } from '../../context/RoleContext';
 import { useSchedule } from '../../context/ScheduleContext';
+import { useErpStore } from '../../../../store/useErpStore';
 import RoleSelector from '../RoleSelector';
 import NewRequestModal from '../../pages/ServiceRequests/components/NewRequestModal';
 
@@ -24,7 +24,8 @@ export default function Header({
   sectionName = 'Service Operations'
 }) {
   const { roleId } = useRole();
-  const { serviceRequests, customers, products, resetDemoData } = useSchedule();
+  const { serviceRequests, customers, products } = useSchedule();
+  const storeNotifications = useErpStore((s) => s.notifications);
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,35 +105,13 @@ export default function Header({
     setIsSearchOpen(false);
   };
 
-  const handleResetData = () => {
-    resetDemoData();
-    setToastMessage('Demonstration data restored to initial state');
-    setTimeout(() => setToastMessage(''), 2500);
-  };
-
-  const notifications = [
-    {
-      id: 'n1',
-      title: 'Very High Priority Request Logged',
-      desc: 'SR-2026-001 (Mahindra Engineering) requires urgent bypass valve seal service.',
-      time: '15m ago',
-      type: 'critical'
-    },
-    {
-      id: 'n2',
-      title: 'Engineer Dispatched',
-      desc: 'David Chen checked in at MIDC Bhosari Industrial Estate.',
-      time: '45m ago',
-      type: 'info'
-    },
-    {
-      id: 'n3',
-      title: 'AMC Contract Expiring Soon',
-      desc: 'Gujarat Metalcrafts Ltd (AMC-2026-GUJ06) contract expires in 12 days.',
-      time: '2h ago',
-      type: 'warning'
-    }
-  ];
+  const notifications = storeNotifications.slice(0, 8).map((n) => ({
+    id: n.id,
+    title: n.title,
+    desc: n.message,
+    time: n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+    type: n.type === 'alert' || n.type === 'error' ? 'critical' : n.type || 'info',
+  }));
 
   return (
     <>
@@ -227,17 +206,6 @@ export default function Header({
 
           {/* Role Switcher */}
           <RoleSelector />
-
-          {/* Reset Demo Data Button */}
-          <button
-            type="button"
-            className="header-icon-btn"
-            onClick={handleResetData}
-            title="Reset demo data to initial baseline"
-            aria-label="Reset demo data"
-          >
-            <RotateCw size={17} />
-          </button>
 
           {/* Notifications Dropdown */}
           <div className="header-notif-wrapper" ref={notifRef} style={{ position: 'relative' }}>

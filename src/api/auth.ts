@@ -7,7 +7,7 @@ export interface AuthSessionResponse {
 }
 
 export const authApi = {
-  async login(payload: { email: string; password?: string; teamId?: string; demoLogin?: boolean }) {
+  async login(payload: { email: string; password?: string; teamId?: string }) {
     const data = await apiClient.post<AuthSessionResponse>('/auth/login', payload);
     if (data?.token) {
       setAuthToken(data.token);
@@ -15,7 +15,7 @@ export const authApi = {
     return data;
   },
   async registerOrganization(payload: Record<string, any>) {
-    const data = await apiClient.post<AuthSessionResponse>('/auth/register-org', payload);
+    const data = await apiClient.post<AuthSessionResponse>('/auth/register-organization', payload);
     if (data?.token) {
       setAuthToken(data.token);
     }

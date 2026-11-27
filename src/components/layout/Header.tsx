@@ -26,8 +26,16 @@ import {
   CreditCard,
   Check,
   MessageSquare,
+  Camera,
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
+import { DocumentAttachmentModal } from '../common/DocumentAttachmentModal';
+import {
+  listSharedNotifications,
+  markSharedNotificationRead,
+  markAllSharedNotificationsRead,
+  SHARED_BRIDGE_EVENT,
+} from '../../features/shared/marketingFinanceBridge';
 
 interface UserAvatarProps {
   src?: string;
@@ -115,14 +123,15 @@ export const Header: React.FC<HeaderProps> = ({
     markAllNotificationsRead,
     roleQueries,
     logoutUser,
-    switchUser,
     theme,
     toggleTheme,
+    updateUserProfilePic,
   } = useErpStore();
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profilePicModalOpen, setProfilePicModalOpen] = useState(false);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
@@ -145,7 +154,42 @@ export const Header: React.FC<HeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const unreadNotifs = notifications.filter((n) => !n.read);
+  const [sharedNotifVersion, setSharedNotifVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setSharedNotifVersion((version) => version + 1);
+    window.addEventListener('storage', refresh);
+    window.addEventListener(SHARED_BRIDGE_EVENT, refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener(SHARED_BRIDGE_EVENT, refresh);
+    };
+  }, []);
+
+  const currentEmployeeId = currentUser?.employeeId;
+  const storeVisible = notifications.filter(
+    (n) =>
+      !n.userId ||
+      n.userId === 'all' ||
+      n.userId === currentUser?.id ||
+      (currentEmployeeId ? n.userId === currentEmployeeId : false) ||
+      n.userId === `role:${currentRole}`,
+  );
+  const sharedVisible = listSharedNotifications(currentUser?.id ?? 'unknown', currentRole);
+  void sharedNotifVersion;
+  const visibleNotifications = [...sharedVisible, ...storeVisible].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+  const unreadNotifs = visibleNotifications.filter((n) => !n.read);
+  const markAllVisibleRead = () => {
+    markAllNotificationsRead();
+    markAllSharedNotificationsRead(currentUser?.id ?? '', currentRole);
+  };
+  const openNotification = (n: { id: string; actionUrl?: string }) => {
+    markNotificationRead(n.id);
+    markSharedNotificationRead(n.id);
+    if (n.actionUrl) navigate(n.actionUrl);
+    setNotifOpen(false);
+  };
   const openQueriesCount = (roleQueries || []).filter((q) => q.status === 'open').length;
 
   const handleSignOut = () => {
@@ -160,7 +204,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
     if (pathname.startsWith('/admin/dashboard')) return { section: 'Executive', title: 'Dashboard Overview' };
     if (pathname.startsWith('/admin/stock')) return { section: 'Inventory', title: 'Regional Stock & Batches' };
-    if (pathname.startsWith('/admin/inward-receipts') || pathname.startsWith('/admin/grn')) return { section: 'Inventory', title: 'Inward Consignments & GRN' };
+    if (pathname.includes('/inward-receipts') || pathname.includes('/grn')) return { section: 'Inventory', title: 'Inward Consignments & GRN' };
     if (pathname.startsWith('/admin/transfers-audits') || pathname.startsWith('/admin/transfers')) return { section: 'Inventory', title: 'Inter-Depot Transfers' };
     if (pathname.startsWith('/admin/suppliers') || pathname.startsWith('/suppliers')) return { section: 'Governance', title: 'Suppliers & Vendors' };
     if (pathname.startsWith('/admin/customers') || pathname.startsWith('/customers')) return { section: 'Commercial', title: 'Customers & Dealers' };
@@ -178,6 +222,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (pathname.startsWith('/admin/targets')) return { section: 'Governance', title: 'Quota & Targets' };
     if (pathname.startsWith('/admin/activity')) return { section: 'Governance', title: 'All Roles Activity' };
     if (pathname.startsWith('/admin/audit-logs')) return { section: 'Security', title: 'System Audit Logs' };
+    if (pathname.startsWith('/admin/data-health')) return { section: 'Security', title: 'Data Health & Invariant Scans' };
     if (pathname.startsWith('/admin/subscription')) return { section: 'Settings', title: 'Subscription & Plan Recharge' };
     if (pathname.startsWith('/sales')) return { section: 'Portal', title: 'Field Sales Workspace' };
     if (pathname.startsWith('/store-manager') || pathname.startsWith('/store')) return { section: 'Portal', title: 'Store Keeper Hub' };
@@ -203,6 +248,8 @@ export const Header: React.FC<HeaderProps> = ({
         return 'success';
       case 'finance':
         return 'purple';
+      case 'accountant':
+        return 'primary';
       case 'service':
         return 'primary';
       case 'hr':
@@ -223,7 +270,9 @@ export const Header: React.FC<HeaderProps> = ({
       case 'marketing':
         return 'Ground Marketing';
       case 'finance':
-        return 'Finance Controller';
+        return currentUser?.financeSubRole === 'accountant' ? 'General Accountant' : 'Finance Controller';
+      case 'accountant':
+        return 'General Accountant';
       case 'service':
         return 'Service Support';
       case 'hr':
@@ -297,7 +346,7 @@ export const Header: React.FC<HeaderProps> = ({
             else if (role === 'store_manager') navigate('/store-manager/queries');
             else if (role === 'marketing') navigate('/marketing/queries');
             else if (role === 'service') navigate('/service/queries');
-            else if (role === 'finance') navigate('/finance/queries');
+            else if (role === 'finance' || role === 'accountant') navigate('/finance/queries');
             else if (role === 'hr') navigate('/hr/queries');
             else navigate('/admin/queries');
           }}
@@ -337,7 +386,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
                 {unreadNotifs.length > 0 && (
                   <button
-                    onClick={markAllNotificationsRead}
+                    onClick={markAllVisibleRead}
                     type="button"
                     className="text-[11px] text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
                   >
@@ -347,13 +396,13 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               <div className="max-h-72 overflow-y-auto py-1 space-y-1 divide-y divide-slate-100 dark:divide-slate-800">
-                {notifications.length === 0 ? (
+                {visibleNotifications.length === 0 ? (
                   <p className="text-xs text-slate-400 text-center py-6">No notifications yet</p>
                 ) : (
-                  notifications.slice(0, 8).map((n) => (
+                  visibleNotifications.slice(0, 8).map((n) => (
                     <div
                       key={n.id}
-                      onClick={() => markNotificationRead(n.id)}
+                      onClick={() => openNotification(n)}
                       className="pt-2 flex items-start gap-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition-colors"
                     >
                       <div className="mt-0.5 shrink-0">
@@ -479,6 +528,18 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => {
                     setUserMenuOpen(false);
+                    setProfilePicModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                >
+                  <Camera className="w-4 h-4 text-indigo-600" />
+                  <span>Update Profile Picture</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false);
                     navigate('/admin/users');
                   }}
                   className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -496,7 +557,7 @@ export const Header: React.FC<HeaderProps> = ({
                     else if (role === 'store_manager') navigate('/store-manager/queries');
                     else if (role === 'marketing') navigate('/marketing/queries');
                     else if (role === 'service') navigate('/service/queries');
-                    else if (role === 'finance') navigate('/finance/queries');
+                    else if (role === 'finance' || role === 'accountant') navigate('/finance/queries');
                     else if (role === 'hr') navigate('/hr/queries');
                     else navigate('/admin/queries');
                   }}
@@ -543,300 +604,6 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
               </div>
 
-              {/* Quick Persona & Role Switcher for Testing */}
-              <div className="py-2 px-1 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider px-2 block">
-                  Switch Active Role (Mock Auth)
-                </span>
-
-                {/* 1. Executive & Operations Core */}
-                <div>
-                  <span className="text-[9px] font-semibold uppercase text-slate-400 px-2 block mb-1">
-                    Leadership & Operations
-                  </span>
-                  <div className="grid grid-cols-2 gap-1 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-admin-01');
-                        setUserMenuOpen(false);
-                        navigate('/admin/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'admin'
-                          ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Admin</span>
-                      {currentUser.role === 'admin' && <Check className="w-3 h-3 text-purple-600" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-fin-01');
-                        setUserMenuOpen(false);
-                        navigate('/finance');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'finance'
-                          ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Finance Lead</span>
-                      {currentUser.role === 'finance' && <Check className="w-3 h-3 text-purple-600" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-hr-01');
-                        setUserMenuOpen(false);
-                        navigate('/hr');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'hr'
-                          ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 ring-1 ring-indigo-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>HR Manager</span>
-                      {currentUser.role === 'hr' && <Check className="w-3 h-3 text-indigo-600" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-store-01');
-                        setUserMenuOpen(false);
-                        navigate('/store-manager/overview');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'store_manager'
-                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 ring-1 ring-amber-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Store Keeper</span>
-                      {currentUser.role === 'store_manager' && <Check className="w-3 h-3 text-amber-600" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* 2. Sales Team (L1 - L4) */}
-                <div>
-                  <span className="text-[9px] font-semibold uppercase text-slate-400 px-2 block mb-1">
-                    Sales Team (L1 - L4)
-                  </span>
-                  <div className="grid grid-cols-2 gap-1 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-sales-mgr');
-                        setUserMenuOpen(false);
-                        navigate('/sales/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.salesSubRole === 'sales_manager'
-                          ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Sales Manager (L1)</span>
-                      {currentUser.salesSubRole === 'sales_manager' && <Check className="w-3 h-3" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-sales-coord');
-                        setUserMenuOpen(false);
-                        navigate('/sales/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.salesSubRole === 'sales_coordinator'
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Sales Coord (L2)</span>
-                      {currentUser.salesSubRole === 'sales_coordinator' && <Check className="w-3 h-3" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-sales-01');
-                        setUserMenuOpen(false);
-                        navigate('/sales/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'sales' && currentUser.salesSubRole === 'sales_rep'
-                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 ring-1 ring-emerald-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Senior Sales (L3)</span>
-                      {currentUser.role === 'sales' && currentUser.salesSubRole === 'sales_rep' && <Check className="w-3 h-3" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-sales-jr');
-                        setUserMenuOpen(false);
-                        navigate('/sales/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.salesSubRole === 'junior_sales'
-                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 ring-1 ring-amber-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Junior Sales (L4)</span>
-                      {currentUser.salesSubRole === 'junior_sales' && <Check className="w-3 h-3" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* 3. Service Team (T1 - T4) */}
-                <div>
-                  <span className="text-[9px] font-semibold uppercase text-slate-400 px-2 block mb-1">
-                    Service Support (T1 - T4)
-                  </span>
-                  <div className="grid grid-cols-2 gap-1 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-svc-mgr');
-                        setUserMenuOpen(false);
-                        navigate('/service/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'service' && currentUser.serviceSubRole === 'manager'
-                          ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Service Manager (T1)</span>
-                      {currentUser.role === 'service' && currentUser.serviceSubRole === 'manager' && <Check className="w-3 h-3" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-svc-coord');
-                        setUserMenuOpen(false);
-                        navigate('/service/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'service' && currentUser.serviceSubRole === 'coordinator'
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Service Coord (T2)</span>
-                      {currentUser.role === 'service' && currentUser.serviceSubRole === 'coordinator' && <Check className="w-3 h-3" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-svc-01');
-                        setUserMenuOpen(false);
-                        navigate('/service/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'service' && currentUser.serviceSubRole === 'engineer'
-                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 ring-1 ring-emerald-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Service Engineer (T3)</span>
-                      {currentUser.role === 'service' && currentUser.serviceSubRole === 'engineer' && <Check className="w-3 h-3" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-svc-emp');
-                        setUserMenuOpen(false);
-                        navigate('/service/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'service' && currentUser.serviceSubRole === 'employee'
-                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 ring-1 ring-amber-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Service Employee (T4)</span>
-                      {currentUser.role === 'service' && currentUser.serviceSubRole === 'employee' && <Check className="w-3 h-3" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* 4. Marketing Team (M1 - M3) */}
-                <div>
-                  <span className="text-[9px] font-semibold uppercase text-slate-400 px-2 block mb-1">
-                    Marketing Team (M1 - M3)
-                  </span>
-                  <div className="grid grid-cols-3 gap-1 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-mkt-mgr');
-                        setUserMenuOpen(false);
-                        navigate('/marketing/workspace/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'marketing' && currentUser.marketingSubRole === 'marketing_manager'
-                          ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Mktg Mgr (M1)</span>
-                      {currentUser.role === 'marketing' && currentUser.marketingSubRole === 'marketing_manager' && <Check className="w-3 h-3" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-mkt-senior');
-                        setUserMenuOpen(false);
-                        navigate('/marketing/workspace/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'marketing' && currentUser.marketingSubRole === 'marketing_senior'
-                          ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 ring-1 ring-indigo-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Senior (M2)</span>
-                      {currentUser.role === 'marketing' && currentUser.marketingSubRole === 'marketing_senior' && <Check className="w-3 h-3" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchUser('usr-mkt-junior');
-                        setUserMenuOpen(false);
-                        navigate('/marketing/workspace/dashboard');
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        currentUser.role === 'marketing' && currentUser.marketingSubRole === 'marketing_junior'
-                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 ring-1 ring-emerald-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>Junior (M3)</span>
-                      {currentUser.role === 'marketing' && currentUser.marketingSubRole === 'marketing_junior' && <Check className="w-3 h-3" />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
@@ -854,6 +621,23 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
       </div>
+
+      {/* Profile Picture Upload Modal */}
+      {profilePicModalOpen && (
+        <DocumentAttachmentModal
+          isOpen={true}
+          onClose={() => setProfilePicModalOpen(false)}
+          title="Update Profile Picture"
+          subtitle="Upload or capture a new profile photo for your ERP account."
+          entityType="profile_picture"
+          entityId={currentUser.id}
+          onUpload={(att) => {
+            if (att.fileDataUrl) {
+              updateUserProfilePic(currentUser.id, att.fileDataUrl);
+            }
+          }}
+        />
+      )}
     </header>
   );
 };

@@ -9,8 +9,12 @@ export const salesApi = {
   getInventorySummary: () => apiClient.get<{ warehouses: any[]; batches: any[]; regions: any[] }>('/sales/inventory/summary'),
 
   listLeads: () => apiClient.get<any[]>('/sales/leads'),
+  getLead: (id: string) => apiClient.get<any>(`/sales/leads/${id}`),
   createLead: (payload: Record<string, any>) => apiClient.post<any>('/sales/leads', payload),
   decideLead: (id: string, payload: Record<string, any>) => apiClient.patch<any>(`/sales/leads/${id}/decide`, payload),
+  assignLead: (id: string, payload: Record<string, any>) => apiClient.post<any>(`/sales/leads/${id}/assign`, payload),
+  updateLeadStatus: (id: string, payload: Record<string, any>) =>
+    apiClient.patch<any>(`/sales/leads/${id}/status`, payload),
 
   listOpportunities: () => apiClient.get<any[]>('/sales/opportunities'),
   createOpportunity: (payload: Record<string, any>) => apiClient.post<any>('/sales/opportunities', payload),

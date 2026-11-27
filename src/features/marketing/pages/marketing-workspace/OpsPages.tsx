@@ -294,7 +294,7 @@ export function ExpensesPage() {
     ...department.walletAllocations.map((allocation) => allocation.month),
   ])).sort().reverse()
   const monthlyExpenses = expenses.filter((expense) => monthKey(expense.expenseDate) === month)
-  const pending = monthlyExpenses.filter((expense) => ['Submitted', 'Under Senior Review', 'Manager Review', 'Finance Review'].includes(expense.status))
+  const pending = monthlyExpenses.filter((expense) => ['Submitted', 'Manager Review', 'Finance Review'].includes(expense.status))
   const approved = monthlyExpenses.filter((expense) => expense.status === 'Approved')
   const rejected = monthlyExpenses.filter((expense) => expense.status === 'Rejected' || expense.status === 'Changes Requested')
   const shown =
@@ -327,14 +327,6 @@ export function ExpensesPage() {
 
   function actionsFor(expense: MarketingExpense) {
     if (scope.roleId === 'junior') return null
-    if (scope.roleId === 'senior' && expense.status === 'Under Senior Review') {
-      return (
-        <>
-          <Button size="xs" variant="ghost" onClick={() => setDecision({ expense, decision: 'reject' })}>Reject</Button>
-          <Button size="xs" variant="primary" onClick={() => setDecision({ expense, decision: 'approve' })}>Forward</Button>
-        </>
-      )
-    }
     if (scope.roleId === 'manager' && expense.status === 'Manager Review') {
       return (
         <>
@@ -353,12 +345,12 @@ export function ExpensesPage() {
     <div className="mms-page">
       <MmsPageHeader
         eyebrow={scope.roleId === 'junior' ? 'Junior workspace' : scope.roleId === 'senior' ? 'Senior workspace' : 'Manager workspace'}
-        title={scope.roleId === 'junior' ? 'Submit Expenses' : 'Expense Approvals'}
+        title={scope.roleId === 'junior' ? 'Submit Expenses' : scope.roleId === 'senior' ? 'Sector Expenses' : 'Expense Approvals'}
         subtitle={
           scope.roleId === 'junior'
-            ? 'Raise claims with receipts and track the Senior → Manager → Finance approval trail.'
+            ? 'Raise claims with receipts and track the Manager → Finance approval trail.'
             : scope.roleId === 'senior'
-              ? 'Review junior claims and forward them to the manager. Finance/Admin gives final approval.'
+              ? 'Track your sector claims as they move to the manager. Finance/Admin gives final approval.'
               : 'Approve team claims and forward them to Finance/Admin. Marketing cannot release the final payment.'
         }
         actions={
@@ -444,7 +436,7 @@ export function ExpensesPage() {
       <MmsTwoCol variant="1-1">
         <SectionCard title="Approval stage summary" subtitle="Where claims are currently waiting">
           <div className="mms-stage-summary">
-            {['Under Senior Review', 'Manager Review', 'Finance Review', 'Approved', 'Changes Requested', 'Rejected'].map((status) => (
+            {['Manager Review', 'Finance Review', 'Approved', 'Changes Requested', 'Rejected'].map((status) => (
               <div key={status}>
                 <StatusChip status={status} tone={expenseTone(status as MarketingExpense['status'])} />
                 <strong>{monthlyExpenses.filter((expense) => expense.status === status).length}</strong>
@@ -548,7 +540,10 @@ function WalletAllocationModal({ open, onClose, month }: { open: boolean; onClos
 
   useEffect(() => {
     if (!open) return
-    const first = employees.find((employee) => employee.role === 'junior' || employee.role === 'senior')
+    const first = employees.find(
+      (employee) =>
+        (employee.role === 'junior' || employee.role === 'senior') && employee.status === 'Active',
+    )
     setEmployeeId(first?.id ?? '')
     setMonthValue(month)
     setAmount(10000)
@@ -582,7 +577,7 @@ function WalletAllocationModal({ open, onClose, month }: { open: boolean; onClos
         <Field label="Team member">
           <select value={employeeId} onChange={(event) => setEmployeeId(event.target.value)}>
             <option value="">Select a team member</option>
-            {employees.filter((employee) => employee.role === 'junior' || employee.role === 'senior').map((employee) => (
+            {employees.filter((employee) => (employee.role === 'junior' || employee.role === 'senior') && employee.status === 'Active').map((employee) => (
               <option key={employee.id} value={employee.id}>{employee.name} · {employee.role}</option>
             ))}
           </select>
@@ -613,7 +608,7 @@ export function IdeasPage() {
   const ideas = scope.ideas
   const shown =
     tab === 'review'
-      ? ideas.filter((idea) => idea.status === 'Under Senior Review' || idea.status === 'Pending Manager Review')
+      ? ideas.filter((idea) => idea.status === 'Pending Manager Review')
       : tab === 'approved'
         ? ideas.filter((idea) => ['Approved', 'Forwarded to Finance'].includes(idea.status))
         : tab === 'returned'
@@ -621,9 +616,8 @@ export function IdeasPage() {
           : ideas
 
   function actions(idea: MarketingIdea) {
-    const canSenior = scope.roleId === 'senior' && idea.status === 'Under Senior Review'
     const canManager = scope.roleId === 'manager' && idea.status === 'Pending Manager Review'
-    if (!canSenior && !canManager) return null
+    if (!canManager) return null
     return (
       <>
         <Button size="xs" variant="ghost" onClick={() => setReview({ idea, decision: 'reject' })}>Reject</Button>
@@ -631,7 +625,7 @@ export function IdeasPage() {
         {canManager && idea.estimatedBudget ? (
           <Button size="xs" variant="soft" onClick={() => setReview({ idea, decision: 'forward' })}>Finance</Button>
         ) : null}
-        <Button size="xs" variant="primary" onClick={() => setReview({ idea, decision: 'approve' })}>{canSenior ? 'Recommend' : 'Approve'}</Button>
+        <Button size="xs" variant="primary" onClick={() => setReview({ idea, decision: 'approve' })}>Approve</Button>
       </>
     )
   }
@@ -643,8 +637,10 @@ export function IdeasPage() {
         title={scope.roleId === 'junior' ? 'Submit Ideas' : 'Ideas & Recommendations'}
         subtitle={
           scope.roleId === 'junior'
-            ? 'Share customer opportunities and campaign ideas with your senior and manager.'
-            : 'Review team recommendations, add guidance and forward budgeted ideas to Finance/Admin.'
+            ? 'Share customer opportunities and campaign ideas directly with your manager.'
+            : scope.roleId === 'senior'
+              ? 'Monitor team ideas and add guidance. The manager decides and forwards budgeted ideas to Finance/Admin.'
+              : 'Review team recommendations, add guidance and forward budgeted ideas to Finance/Admin.'
         }
         actions={<Button variant="primary" icon={<Lightbulb size={15} />} onClick={() => setFormOpen(true)}>Submit idea</Button>}
         meta={
@@ -657,7 +653,7 @@ export function IdeasPage() {
 
       <MmsKpiGrid columns={4}>
         <KpiCard label="Total ideas" value={ideas.length} icon={<Lightbulb size={18} />} tone="var(--chart-5)" hint="Team recommendations" />
-        <KpiCard label="Awaiting review" value={ideas.filter((idea) => ['Under Senior Review', 'Pending Manager Review'].includes(idea.status)).length} icon={<ClipboardCheck size={18} />} tone="var(--chart-4)" hint="Senior or manager action" />
+        <KpiCard label="Awaiting review" value={ideas.filter((idea) => idea.status === 'Pending Manager Review').length} icon={<ClipboardCheck size={18} />} tone="var(--chart-4)" hint="Manager action" />
         <KpiCard label="Approved" value={ideas.filter((idea) => idea.status === 'Approved').length} icon={<CheckCircle2 size={18} />} tone="var(--chart-2)" hint="Validated by marketing" />
         <KpiCard label="With Finance" value={ideas.filter((idea) => idea.status === 'Forwarded to Finance').length} icon={<ShieldCheck size={18} />} tone="var(--chart-1)" hint="Budget decision pending" />
       </MmsKpiGrid>
@@ -669,7 +665,7 @@ export function IdeasPage() {
           ariaLabel="Idea filters"
           options={[
             { id: 'all', label: 'All', count: ideas.length },
-            { id: 'review', label: 'In review', count: ideas.filter((idea) => ['Under Senior Review', 'Pending Manager Review'].includes(idea.status)).length },
+            { id: 'review', label: 'In review', count: ideas.filter((idea) => idea.status === 'Pending Manager Review').length },
             { id: 'approved', label: 'Approved', count: ideas.filter((idea) => ['Approved', 'Forwarded to Finance'].includes(idea.status)).length },
             { id: 'returned', label: 'Returned', count: ideas.filter((idea) => ['Rejected', 'Changes Requested'].includes(idea.status)).length },
           ]}
@@ -680,13 +676,11 @@ export function IdeasPage() {
 
       <SectionCard title="How ideas move" subtitle="Review path and financial boundary">
         <div className="mms-idea-flow">
-          <div><span>1</span><strong>Junior submits</strong><small>Idea, benefit and estimated budget</small></div>
+          <div><span>1</span><strong>Team member submits</strong><small>Idea, benefit and estimated budget</small></div>
           <ArrowRight size={16} />
-          <div><span>2</span><strong>Senior reviews</strong><small>Validates fit and recommends</small></div>
+          <div><span>2</span><strong>Manager decides</strong><small>Approves or forwards to Finance</small></div>
           <ArrowRight size={16} />
-          <div><span>3</span><strong>Manager decides</strong><small>Approves or forwards to Finance</small></div>
-          <ArrowRight size={16} />
-          <div><span>4</span><strong>Finance approves</strong><small>Final budget release only</small></div>
+          <div><span>3</span><strong>Finance approves</strong><small>Final budget release only</small></div>
         </div>
       </SectionCard>
 
@@ -835,6 +829,13 @@ export function ApprovalsPage() {
           sectors={department.sectors}
           onOpen={setDetail}
           actions={(request) => {
+            if (request.status === 'Changes Requested' || request.status === 'Rejected') {
+              return (
+                <div className="mms-table__actions">
+                  <Button size="xs" variant="primary" onClick={() => department.resubmitApprovalRequest(request.id, scope.actor)}>Resubmit</Button>
+                </div>
+              )
+            }
             if (request.stage === 'finance') return <Badge tone="accent" dot>Finance/Admin</Badge>
             if (request.status !== 'Pending Manager Review') return <Button size="xs" variant="ghost" onClick={() => setDetail(request)}>View</Button>
             return (

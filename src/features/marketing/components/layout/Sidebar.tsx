@@ -28,7 +28,7 @@ interface SidebarProps {
   mobileOpen: boolean
   onCloseMobile: () => void
   onOpenProfile: () => void
-  onOpenDemoSettings: () => void
+  onOpenDemoSettings?: () => void
 }
 
 export function Sidebar({
@@ -57,10 +57,9 @@ export function Sidebar({
       )
     }
     if (roleId === 'senior') {
-      return (
-        department.expenses.filter((expense) => expense.status === 'Under Senior Review').length +
-        department.leads.filter((lead) => lead.stage === 'Senior Review' && lead.assignedSeniorId === profile.employeeId).length
-      )
+      return department.tasks.filter(
+        (task) => task.assignedSeniorId === profile.employeeId && task.status !== 'Completed',
+      ).length
     }
     return department.tasks.filter(
       (task) => task.assignedJuniorId === profile.employeeId && task.status !== 'Completed',
@@ -214,15 +213,17 @@ export function Sidebar({
             <ChevronLeft size={13} className="sidebar-profile__menu" style={{ transform: 'rotate(180deg)' }} aria-hidden="true" />
           </button>
           <div className="sidebar__utility">
-            <button
-              type="button"
-              onClick={onOpenDemoSettings}
-              data-tooltip={collapsed ? 'Demo data settings' : undefined}
-              title={collapsed ? 'Demo data settings' : undefined}
-            >
-              <RotateCcw size={14} />
-              <span>Reset demo</span>
-            </button>
+            {onOpenDemoSettings && (
+              <button
+                type="button"
+                onClick={onOpenDemoSettings}
+                data-tooltip={collapsed ? 'Demo data settings' : undefined}
+                title={collapsed ? 'Demo data settings' : undefined}
+              >
+                <RotateCcw size={14} />
+                <span>Reset demo</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={signOut}

@@ -10,8 +10,8 @@ import {
 } from 'react'
 import type { AppNotification, Customer, DemoData } from '../types/marketing'
 import type { ExpenseWorkflowStatus, PlanWorkflowStatus } from '../types/workflow'
-import { buildSeedData } from '../data/marketing'
-import { DATA_KEY } from '../config/demo'
+import { buildEmptyDemoData } from '../utils/marketingHelpers'
+import { DATA_KEY } from '../config/storageKeys'
 import { uid } from '../utils/format'
 import { normalizeLead } from '../utils/leads'
 import { fetchMarketingDatabase } from '../api-sync'
@@ -71,7 +71,7 @@ const LEGACY_EXPENSE_STATUSES: Record<string, ExpenseWorkflowStatus> = {
 }
 
 function hydrate(): DemoData {
-  const seed = buildSeedData()
+  const seed = buildEmptyDemoData()
   try {
     const raw = localStorage.getItem(DATA_KEY)
     if (!raw) return seed
@@ -201,10 +201,10 @@ function serialize(data: DemoData): string {
 }
 
 export function DemoDataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<DemoData>(hydrate)
+  const [data, setData] = useState<DemoData>(() => buildEmptyDemoData())
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
   const [storageAvailable, setStorageAvailable] = useState(true)
-  const [dataSource, setDataSource] = useState<'demo' | 'api'>('demo')
+  const [dataSource, setDataSource] = useState<'demo' | 'api'>('api')
   const [syncStatus, setSyncStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [syncError, setSyncError] = useState<string | null>(null)
   const isFirstRender = useRef(true)
@@ -232,9 +232,9 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
 
   const hydrateFromApi = useCallback(async () => {
     if (!isApiConfigured() || !hasApiToken()) {
-      setDataSource('demo')
+      setDataSource('api')
       setSyncStatus('idle')
-      setSyncError(null)
+      setSyncError('Sign in to load live marketing data.')
       return
     }
     setSyncStatus('loading')
@@ -245,11 +245,11 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
       setDataSource('api')
       setSyncStatus('ready')
     } catch (error) {
-      setDataSource('demo')
+      setDataSource('api')
       setSyncStatus('error')
       setSyncError(
         error instanceof ApiError && error.code === 'network_error'
-          ? 'The ERP API is unreachable. Showing demo data.'
+          ? 'The ERP API is unreachable. Live marketing data could not be loaded.'
           : error instanceof Error
             ? error.message
             : 'Could not load marketing data from the API.',
@@ -260,7 +260,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setAccessToken(null)
-      setDataSource('demo')
+      setDataSource('api')
       setSyncStatus('idle')
     })
     if (hydrationStarted.current) return
@@ -270,7 +270,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   }, [hydrateFromApi])
 
   const resetDemoData = useCallback(() => {
-    setData(buildSeedData())
+    setData(buildEmptyDemoData())
     setDataSource('demo')
     setSyncStatus('idle')
     setSyncError(null)
@@ -355,4 +355,9 @@ export function useDemoData(): DemoDataContextValue {
   const ctx = useContext(DemoDataContext)
   if (!ctx) throw new Error('useDemoData must be used inside DemoDataProvider')
   return ctx
+}
+
+/** Same data source, but safe for contexts that may mount without the provider. */
+export function useOptionalDemoData(): DemoDataContextValue | null {
+  return useContext(DemoDataContext)
 }

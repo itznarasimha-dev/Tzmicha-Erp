@@ -324,7 +324,7 @@ Every screen must look unified and professional, following the clean enterprise 
 ## 9. Getting Started & Local Development Workflow
 
 ### Prerequisites
-- **Node.js**: v18.x or v20.x+ (Recommended: Node v20 LTS)
+- **Node.js**: v22.x+ (Recommended: Node v22 LTS)
 - **NPM**: v9.x or higher
 - **PostgreSQL Database**: Free Supabase project or local PostgreSQL 14+ instance
 

@@ -446,8 +446,11 @@ export const FinanceRefundsClaimsView: React.FC = () => {
                 ) : (
                   filteredRefundRequests.map((r) => {
                     const isAdminRequired = r.requiresAdminApproval;
-                    const canFinanceApprove = !isAdminRequired && r.status === 'pending_finance_review';
-                    const canAdminApprove = isAdminRequired && (currentRole === 'admin' || currentRole === 'finance');
+                    const isLeadFinance =
+                      (currentRole === 'admin' || currentRole === 'finance') &&
+                      currentUser?.financeSubRole !== 'accountant';
+                    const canFinanceApprove = isLeadFinance && !isAdminRequired && r.status === 'pending_finance_review';
+                    const canAdminApprove = isLeadFinance && isAdminRequired && (currentRole === 'admin' || currentRole === 'finance');
 
                     return (
                       <tr key={r.id} className="hover:bg-slate-50/80 transition-colors">
@@ -588,7 +591,9 @@ export const FinanceRefundsClaimsView: React.FC = () => {
                       </Badge>
                     </td>
                     <td className="py-3 px-4 text-right">
-                      {c.refundStatus === 'pending' && (
+                      {c.refundStatus === 'pending' &&
+                        (currentRole === 'admin' || currentRole === 'finance') &&
+                        currentUser?.financeSubRole !== 'accountant' && (
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             size="sm"

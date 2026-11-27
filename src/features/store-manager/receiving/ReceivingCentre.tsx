@@ -18,6 +18,7 @@ import { GoodsReceiptNotesTab } from './tabs/GoodsReceiptNotesTab';
 import { DiscrepanciesTab } from './tabs/DiscrepanciesTab';
 import { SupplierReturnsTab } from './tabs/SupplierReturnsTab';
 import { GoodsReceiptForm } from './components/GoodsReceiptForm';
+import { useErpStore } from '../../../store/useErpStore';
 
 interface ReceivingCentreProps {
   onMobileMenuOpen: () => void;
@@ -30,15 +31,14 @@ const TAB_CONFIG: { id: ReceivingTab; label: string; icon: string }[] = [
   { id: 'returns',       label: 'Supplier Returns',       icon: '↩️' },
 ];
 
-const WAREHOUSES = [
-  { id: 'ALL',    name: 'All Assigned Warehouses' },
-  { id: 'WH-001', name: 'Main Production Warehouse' },
-  { id: 'WH-002', name: 'Finished Goods Store' },
-  { id: 'WH-003', name: 'Raw Materials Store' },
-];
-
 export function ReceivingCentre({ onMobileMenuOpen }: ReceivingCentreProps) {
   const navigate = useNavigate();
+  const storeWarehouses = useErpStore((s) => s.warehouses) || [];
+  const warehousesList = [
+    { id: 'ALL', name: 'All Assigned Warehouses' },
+    ...storeWarehouses.map((w: any) => ({ id: w.id, name: w.name })),
+  ];
+
   const [activeTab, setActiveTab] = useState<ReceivingTab>('expected');
   const [tabFilter, setTabFilter] = useState<string | undefined>(undefined);
   const [warehouseId, setWarehouseId] = useState('ALL');
@@ -107,7 +107,7 @@ export function ReceivingCentre({ onMobileMenuOpen }: ReceivingCentreProps) {
                 id="rc-warehouse-select"
                 aria-label="Select warehouse"
               >
-                {WAREHOUSES.map((w) => (
+                {warehousesList.map((w) => (
                   <option key={w.id} value={w.id}>{w.name}</option>
                 ))}
               </select>

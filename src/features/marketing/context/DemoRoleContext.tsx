@@ -7,8 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { DEMO_ROLE_KEY } from '../config/demo'
-import { DEMO_ROLE_PROFILES } from '../data/marketing/roleWorkflow'
+import { ROLE_KEY } from '../config/storageKeys'
+import { ROLE_PROFILE_DEFS } from '../utils/marketingHelpers'
 import type { DemoRoleId, DemoRoleProfile } from '../types/workflow'
 import { useErpStore } from '../../../store/useErpStore'
 
@@ -22,7 +22,7 @@ interface DemoRoleContextValue {
 const DemoRoleContext = createContext<DemoRoleContextValue | null>(null)
 
 const WORKSPACE_ROLES: DemoRoleId[] = ['junior', 'senior', 'manager']
-const WORKSPACE_PROFILES = DEMO_ROLE_PROFILES.filter((profile) =>
+const WORKSPACE_PROFILES = ROLE_PROFILE_DEFS.filter((profile) =>
   WORKSPACE_ROLES.includes(profile.id),
 )
 
@@ -34,7 +34,7 @@ function readRole(): DemoRoleId {
       if (storeUser.marketingSubRole === 'marketing_senior') return 'senior'
       return 'junior'
     }
-    const stored = localStorage.getItem(DEMO_ROLE_KEY)
+    const stored = localStorage.getItem(ROLE_KEY)
     if (stored && WORKSPACE_ROLES.includes(stored as DemoRoleId)) {
       return stored as DemoRoleId
     }
@@ -61,7 +61,7 @@ export function DemoRoleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(DEMO_ROLE_KEY, roleId)
+      localStorage.setItem(ROLE_KEY, roleId)
     } catch {
       /* ignore */
     }
@@ -70,9 +70,24 @@ export function DemoRoleProvider({ children }: { children: ReactNode }) {
   const setRoleId = useCallback((next: DemoRoleId) => setRoleIdState(next), [])
 
   const value = useMemo(() => {
-    const profile = WORKSPACE_PROFILES.find((item) => item.id === roleId) ?? WORKSPACE_PROFILES[0]
+    const baseProfile = WORKSPACE_PROFILES.find((item) => item.id === roleId) ?? WORKSPACE_PROFILES[0]
+    const liveName = currentUser?.name || baseProfile.roleLabel
+    const initials = liveName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('') || baseProfile.initials
+    const profile: DemoRoleProfile = {
+      ...baseProfile,
+      employeeId: currentUser?.employeeId || currentUser?.id || baseProfile.employeeId,
+      name: liveName,
+      email: currentUser?.email || '',
+      initials,
+      department: currentUser?.department || baseProfile.department,
+    }
     return { roleId, profile, profiles: WORKSPACE_PROFILES, setRoleId }
-  }, [roleId, setRoleId])
+  }, [roleId, setRoleId, currentUser])
 
   return <DemoRoleContext.Provider value={value}>{children}</DemoRoleContext.Provider>
 }

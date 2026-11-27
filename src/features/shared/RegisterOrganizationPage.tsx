@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useErpStore } from '../../store/useErpStore';
 import { SubscriptionPlan, PLAN_TIERS } from '../../types';
+import { checkTeamIdAvailability, registerOrganization, RegisterOrganizationResponse } from '../../lib/api/auth';
 import {
   Boxes,
   Shield,
@@ -22,6 +23,7 @@ import {
   ArrowLeft,
   ChevronRight,
   Zap,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 
@@ -35,8 +37,8 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
   const navigate = useNavigate();
   const { organizations, registerOrganizationWithAdmin } = useErpStore();
 
-  // Plan Selection
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>('Professional');
+  // Organization Plan: Standardized Enterprise Access
+  const selectedPlan: SubscriptionPlan = 'Enterprise';
 
   // Organization Identity
   const [teamId, setTeamId] = useState('');
@@ -53,10 +55,17 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(true);
 
   // Status & Errors
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [provisionSuccess, setProvisionSuccess] = useState<RegisterOrganizationResponse | null>(null);
+
+  // Live Availability State
+  const [isCheckingTeamId, setIsCheckingTeamId] = useState(false);
+  const [teamIdAvailable, setTeamIdAvailable] = useState<boolean | null>(null);
+  const [teamIdMessage, setTeamIdMessage] = useState<string>('');
 
   // Auto-generate Team ID from Company Name
   const handleCompanyNameChange = (val: string) => {
@@ -77,22 +86,59 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
     return clean ? `${clean}-2026` : '';
   };
 
-  // Availability validation
   const cleanTeamId = teamId.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const isTeamIdTaken = organizations.some((o) => o.teamId.toUpperCase() === cleanTeamId);
-  const isTeamIdValid = cleanTeamId.length >= 3 && !isTeamIdTaken;
+
+  // Live Team ID validation with debouncing against API
+  useEffect(() => {
+    if (!cleanTeamId || cleanTeamId.length < 3) {
+      setTeamIdAvailable(null);
+      setTeamIdMessage('');
+      return;
+    }
+
+    const isLocalTaken = organizations.some((o) => o.teamId.toUpperCase() === cleanTeamId);
+    if (isLocalTaken) {
+      setTeamIdAvailable(false);
+      setTeamIdMessage(`Team ID "${cleanTeamId}" is already taken locally.`);
+      return;
+    }
+
+    let isCurrent = true;
+    setIsCheckingTeamId(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await checkTeamIdAvailability(cleanTeamId);
+        if (isCurrent) {
+          setTeamIdAvailable(res.available);
+          setTeamIdMessage(res.message);
+          setIsCheckingTeamId(false);
+        }
+      } catch {
+        if (isCurrent) {
+          // If offline / mocked fallback
+          setTeamIdAvailable(!isLocalTaken);
+          setIsCheckingTeamId(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+  }, [cleanTeamId, organizations]);
 
   const currentPlanLimits = PLAN_TIERS[selectedPlan];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (!cleanTeamId) {
-      setError('Please provide a unique Team ID / Code.');
+    if (!cleanTeamId || cleanTeamId.length < 3) {
+      setError('Please provide a unique Team ID / Code of at least 3 characters.');
       return;
     }
-    if (isTeamIdTaken) {
+    if (teamIdAvailable === false) {
       setError(`Team ID "${cleanTeamId}" is already registered. Please choose another code.`);
       return;
     }
@@ -108,19 +154,39 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
       setError('Please provide the Executive Administrator corporate email.');
       return;
     }
-    if (password.length < 6) {
-      setError('Master password must be at least 6 characters long.');
+    if (password.length < 8) {
+      setError('Master password must be at least 8 characters long.');
       return;
     }
     if (password !== confirmPassword) {
       setError('Passwords do not match. Please re-enter your confirmation password.');
       return;
     }
+    if (!termsAccepted) {
+      setError('You must accept the terms of service and enterprise agreement.');
+      return;
+    }
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      const res = registerOrganizationWithAdmin({
+    try {
+      // 1. Live Backend Provisioning
+      const apiResult = await registerOrganization({
+        teamId: cleanTeamId,
+        companyName: companyName.trim(),
+        legalName: legalName.trim() || companyName.trim(),
+        taxGstNumber: taxGstNumber.trim() || undefined,
+        plan: selectedPlan,
+        adminName: adminName.trim(),
+        adminEmail: adminEmail.trim().toLowerCase(),
+        adminPhone: adminPhone.trim() || undefined,
+        password,
+        currency: currency.split(' ')[0] || 'INR',
+        termsAccepted: true,
+      });
+
+      // 2. Synchronize local store for immediate client capability
+      registerOrganizationWithAdmin({
         organization: {
           teamId: cleanTeamId,
           name: companyName.trim(),
@@ -141,18 +207,12 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
       });
 
       setIsSubmitting(false);
-
-      if (!res.success) {
-        setError(res.message);
-        return;
-      }
-
-      if (isAdminMode) {
-        navigate('/admin/users');
-      } else {
-        navigate('/admin/dashboard');
-      }
-    }, 450);
+      setProvisionSuccess(apiResult);
+    } catch (err: any) {
+      setIsSubmitting(false);
+      setError(err?.message || 'Unable to provision organization in the database. Please try again.');
+      return;
+    }
   };
 
   return (
@@ -242,93 +302,75 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Form Steps (8 Cols) */}
-          <div className="lg:col-span-8 space-y-6">
-            {/* Step 1: Plan Selection Cards */}
-            <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_40px_80px_-60px_rgba(15,23,42,0.4)]">
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-lime-400 via-emerald-400 to-cyan-400" />
-              <div className="p-6 sm:p-8 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-slate-400">
-                      Step 1 of 3
-                    </span>
-                    <h2 className="mt-1 text-xl font-bold text-slate-900">Choose Subscription Plan & Quotas</h2>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                    <Shield className="w-3.5 h-3.5" />
-                    Enforces Authentic RBAC Limits
-                  </span>
-                </div>
+        {provisionSuccess ? (
+          <div className="max-w-2xl mx-auto bg-white border border-slate-200/80 rounded-3xl p-8 sm:p-10 shadow-2xl text-center space-y-6 animate-in fade-in zoom-in-95">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-xl shadow-emerald-500/20">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {(['Standard', 'Professional', 'Enterprise'] as SubscriptionPlan[]).map((planKey) => {
-                    const p = PLAN_TIERS[planKey];
-                    const isSelected = selectedPlan === planKey;
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-widest text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                Tenant Provisioned Successfully
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-3">
+                {companyName} Workspace is Ready
+              </h2>
+              <p className="text-sm text-slate-500 mt-2">
+                Your dedicated enterprise organization, role permissions, and sequence counters have been provisioned in an isolated schema.
+              </p>
+            </div>
 
-                    return (
-                      <button
-                        type="button"
-                        key={planKey}
-                        onClick={() => setSelectedPlan(planKey)}
-                        className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 ${
-                          isSelected
-                            ? 'border-slate-900 bg-slate-900 text-white shadow-[0_40px_60px_-40px_rgba(15,23,42,0.9)]'
-                            : 'border-slate-200/80 bg-white hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_40px_60px_-50px_rgba(15,23,42,0.6)]'
-                        }`}
-                      >
-                        {isSelected && (
-                          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-lime-400 via-emerald-400 to-cyan-400" />
-                        )}
-                        <div className="flex items-center justify-between mb-3">
-                          <span
-                            className={`inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-semibold ${
-                              isSelected ? 'bg-lime-400 text-slate-950' : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {p.title}
-                          </span>
-                          {isSelected && <CheckCircle2 className="w-4 h-4 text-lime-400" />}
-                        </div>
-                        <div className={`text-2xl font-bold ${isSelected ? 'text-white' : 'text-slate-900'}`}>{p.price}</div>
-                        <p className={`mt-1 text-[11px] leading-relaxed ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
-                          {p.description}
-                        </p>
-                        <div className={`mt-4 space-y-1.5 border-t pt-3 text-[11px] ${isSelected ? 'border-white/10' : 'border-slate-100'}`}>
-                          <div className="flex items-center justify-between">
-                            <span className={isSelected ? 'text-slate-300' : 'text-slate-500'}>Seat Limit</span>
-                            <span className={`font-semibold ${isSelected ? 'text-lime-300' : 'text-slate-900'}`}>
-                              {p.maxEmployees >= 999 ? 'Unlimited' : `${p.maxEmployees} Reps & Staff`}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className={isSelected ? 'text-slate-300' : 'text-slate-500'}>Territories</span>
-                            <span className={`font-semibold ${isSelected ? 'text-lime-300' : 'text-slate-900'}`}>
-                              {p.maxRegions >= 999 ? 'Unlimited' : `${p.maxRegions} Regions`}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className={isSelected ? 'text-slate-300' : 'text-slate-500'}>Depot Hubs</span>
-                            <span className={`font-semibold ${isSelected ? 'text-lime-300' : 'text-slate-900'}`}>
-                              {p.maxWarehouses >= 999 ? 'Unlimited' : `${p.maxWarehouses} Warehouses`}
-                            </span>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-5 text-left space-y-3 font-mono text-xs">
+              <div className="flex justify-between items-center py-1 border-b border-slate-200/60 font-sans">
+                <span className="text-slate-500">Tenant Team ID:</span>
+                <span className="font-mono font-bold text-indigo-600 text-sm">{provisionSuccess.teamId}</span>
+              </div>
+              <div className="flex justify-between items-center py-1 border-b border-slate-200/60 font-sans">
+                <span className="text-slate-500">Plan Tier:</span>
+                <span className="font-semibold text-slate-900">{selectedPlan} Edition</span>
+              </div>
+              <div className="flex justify-between items-center py-1 border-b border-slate-200/60 font-sans">
+                <span className="text-slate-500">Admin Account:</span>
+                <span className="text-slate-800">{adminEmail}</span>
+              </div>
+              <div className="flex justify-between items-center py-1 font-sans">
+                <span className="text-slate-500">Verification Token:</span>
+                <span className="text-slate-400 truncate max-w-[200px]">{provisionSuccess.verificationToken}</span>
               </div>
             </div>
 
-            {/* Step 2: Organization & Team Identity */}
+            <div className="pt-2 flex flex-col sm:flex-row gap-3">
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                className="flex-1 justify-center"
+                onClick={() => navigate(provisionSuccess.verificationUrl)}
+              >
+                <span>Verify Email & Finalize Setup</span>
+                <ArrowRight className="w-4 h-4 ml-1.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={() => navigate('/login')}
+              >
+                <span>Go to Login</span>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Column: Form Steps (8 Cols) */}
+          <div className="lg:col-span-8 space-y-6">
+            {/* Step 1: Organization & Team Identity */}
             <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_40px_80px_-60px_rgba(15,23,42,0.4)]">
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500" />
               <div className="p-6 sm:p-8 space-y-6">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-slate-400">
-                    Step 2 of 3
+                    Step 1 of 2
                   </span>
                   <h2 className="mt-1 text-xl font-bold text-slate-900">Organization & Team Workspace Identity</h2>
                 </div>
@@ -340,9 +382,23 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
                         Unique Team ID / Code <span className="text-rose-500">*</span>
                       </label>
                       {cleanTeamId && (
-                        <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${isTeamIdValid ? 'text-emerald-600' : 'text-rose-600'}`}>
-                          {isTeamIdValid ? <Check className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-                          <span>{isTeamIdValid ? 'Available' : 'Already in use'}</span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium">
+                          {isCheckingTeamId ? (
+                            <span className="text-slate-400 flex items-center gap-1">
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                              <span>Checking availability...</span>
+                            </span>
+                          ) : teamIdAvailable === true ? (
+                            <span className="text-emerald-600 flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Available</span>
+                            </span>
+                          ) : teamIdAvailable === false ? (
+                            <span className="text-rose-600 flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5" />
+                              <span>{teamIdMessage || 'Already in use'}</span>
+                            </span>
+                          ) : null}
                         </span>
                       )}
                     </div>
@@ -443,13 +499,13 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
               </div>
             </div>
 
-            {/* Step 3: Executive Administrator Account */}
+            {/* Step 2: Executive Administrator Account */}
             <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_40px_80px_-60px_rgba(15,23,42,0.4)]">
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 via-lime-400 to-teal-400" />
               <div className="p-6 sm:p-8 space-y-6">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-slate-400">
-                    Step 3 of 3
+                    Step 2 of 2
                   </span>
                   <h2 className="mt-1 text-xl font-bold text-slate-900">Primary Executive Administrator Account</h2>
                   <p className="mt-1 text-sm text-slate-500">
@@ -563,6 +619,22 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
               </div>
             </div>
 
+            {/* Terms of Service Acceptance */}
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-slate-200/80">
+              <input
+                type="checkbox"
+                id="termsAccepted"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              />
+              <label htmlFor="termsAccepted" className="text-xs text-slate-600 leading-relaxed cursor-pointer select-none">
+                I confirm that I am authorized to register this organization and accept the{' '}
+                <span className="font-semibold text-slate-900">Master Services Agreement</span>,{' '}
+                <span className="font-semibold text-slate-900">Tenant Data Isolation Policy</span>, and subscription quotas.
+              </label>
+            </div>
+
             {/* Submission Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
               <Link
@@ -633,9 +705,9 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
                     <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-lime-100 text-lime-700">
                       <Zap className="w-4 h-4" />
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900">{selectedPlan} Plan Quotas</h3>
+                    <h3 className="text-sm font-semibold text-slate-900">Enterprise Capabilities</h3>
                   </div>
-                  <span className="text-sm font-semibold text-slate-900">{currentPlanLimits.price}</span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">Active</span>
                 </div>
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center justify-between">
@@ -687,6 +759,7 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
             </div>
           </div>
         </form>
+        )}
       </main>
     </div>
   );

@@ -105,7 +105,7 @@ export const AllRolesActivityTracking: React.FC = () => {
       events.push({
         id: `act-inw-${rcpt.id}`,
         timestamp: rcpt.date || new Date().toISOString(),
-        userId: rcpt.receivedByUserId,
+        userId: rcpt.receivedByUserId || 'system-store',
         userName: rcpt.receivedByUserName || mgr?.name || 'Store Manager',
         userRole: 'store_manager',
         userAvatar: mgr?.avatar,

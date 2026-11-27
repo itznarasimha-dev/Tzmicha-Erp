@@ -1,8 +1,16 @@
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Express } from 'express'
 import { closePool } from './db/pool.js'
 import { resetConfigCache } from './config.js'
+
+vi.mock('./db/pool.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./db/pool.js')>()
+  return {
+    ...actual,
+    queryAsOwner: vi.fn().mockResolvedValue([{ ok: 1 }]),
+  }
+})
 
 let app: Express
 
@@ -110,6 +118,15 @@ const FRONTEND_ENDPOINTS: Array<{ method: 'get' | 'post' | 'patch' | 'delete'; p
   { method: 'get', path: '/api/store/incoming-orders' },
   { method: 'get', path: '/api/store/discrepancies' },
   { method: 'get', path: '/api/store/charges' },
+  { method: 'get', path: '/api/store/overview' },
+  { method: 'get', path: '/api/store/dispatches/queue' },
+  { method: 'get', path: '/api/store/dispatches/returns' },
+  { method: 'get', path: '/api/store/transfers' },
+  { method: 'get', path: '/api/store/service-spares' },
+  { method: 'get', path: '/api/store/inventory' },
+  { method: 'get', path: '/api/store/inventory/batches' },
+  { method: 'get', path: '/api/store/inventory/movements' },
+  { method: 'get', path: '/api/store/inventory/adjustments' },
 
   // Admin Module
   { method: 'get', path: '/api/admin/system-dashboard' },

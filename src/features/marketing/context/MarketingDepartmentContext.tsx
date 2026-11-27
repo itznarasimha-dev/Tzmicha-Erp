@@ -15,6 +15,7 @@ import type {
   LeadDraft,
   LeadFollowUp,
   LeadStage,
+  SalesHandoverStatus,
   MarketingActivity,
   MarketingApprovalRequest,
   MarketingCampaign,
@@ -36,11 +37,58 @@ import type {
   TaskDraft,
   ExpenseDraft,
 } from '../types/marketingDepartment'
-import { buildMarketingDepartmentSeed } from '../data/marketingDepartment'
+import { buildEmptyMarketingDepartmentState } from '../utils/marketingHelpers'
 import { uid } from '../utils/format'
 import { dateOnlyFromNow } from '../utils/dates'
+import { forwardMarketingLeadToSales } from '../utils/salesLeadForward'
+import { mapApiLeadToWorkspaceLead } from '../utils/apiWorkspaceLeads'
+import { useOptionalDemoData } from './DemoDataContext'
+import {
+  SALES_LEAD_BRIDGE_EVENT,
+  listSalesLeadUpdates,
+  type SalesLeadUpdate,
+} from '../../shared/marketingSalesBridge'
+import {
+  createCampaignBudgetRequest,
+  listCampaignBudgetRequests,
+  resubmitFinanceRequestFor,
+  addSharedNotification,
+  SHARED_BRIDGE_EVENT,
+} from '../../shared/marketingFinanceBridge'
+import { useErpStore } from '../../../store/useErpStore'
+import { getAuthToken } from '../../../api/client'
+import { assignLead as assignMarketingLeadApi } from '../../../lib/api/marketing'
+import type { ApiLeadAssignment } from '../../../lib/api/marketing'
+import { publishMarketingLeadHandover } from '../../../lib/appEvents'
+import {
+  HR_STORAGE_KEY,
+  HR_UPDATED_EVENT,
+  mergeHrMarketingEmployees,
+  readHrMarketingEmployees,
+} from '../utils/hrEmployeeSync'
 
 const STORAGE_KEY = 'totally-erp-marketing-department-v1'
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function workspaceSalesStatus(value: string | undefined): SalesHandoverStatus {
+  switch (value) {
+    case 'Assigned':
+      return 'Assigned'
+    case 'Won':
+    case 'Lost':
+      return 'Closed'
+    case 'Customer Follow-up':
+      return 'Customer Follow-up'
+    case 'Contacted':
+    case 'Meeting Scheduled':
+    case 'Proposal Sent':
+    case 'Negotiation':
+    case 'In Progress':
+      return 'In Progress'
+    default:
+      return 'Assigned'
+  }
+}
 
 export interface Actor {
   id: string
@@ -52,6 +100,7 @@ export interface Actor {
 interface HandoverDraft {
   salesRepId: string
   salesRepName: string
+  salesManagerId?: string
   notes: string
   priority: MarketingLead['priority']
   nextActionDate: string
@@ -214,9 +263,11 @@ interface MarketingDepartmentContextValue extends MarketingDepartmentState {
     actor: Actor,
     note: string,
   ) => void
+  /** Re-send a changes-requested/rejected request for the next review stage. */
+  resubmitApprovalRequest: (id: string, actor: Actor, note?: string) => void
 
   logActivity: (draft: Omit<MarketingActivity, 'id' | 'employeeName'>, actor: Actor) => MarketingActivity
-  assignHandover: (leadId: string, draft: HandoverDraft, actor: Actor) => boolean
+  assignHandover: (leadId: string, draft: HandoverDraft, actor: Actor) => Promise<boolean>
   updateSalesHandover: (leadId: string, input: SalesHandoverInput, actor: Actor) => void
   createTeamRequest: (draft: TeamRequestDraft, actor: Actor) => MarketingTeamRequest
   decideTeamRequest: (
@@ -237,7 +288,7 @@ const LEGACY_PLAN_STATUS: Record<string, PlanStatus> = {
 }
 
 function hydrate(): MarketingDepartmentState {
-  const seed = buildMarketingDepartmentSeed()
+  const seed = buildEmptyMarketingDepartmentState()
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return seed
@@ -265,6 +316,9 @@ function hydrate(): MarketingDepartmentState {
     }))
     const leads = (Array.isArray(parsed.leads) ? parsed.leads : seed.leads).map((lead) => ({
       ...lead,
+      // Legacy rows created before the simplified workflow went through a
+      // senior review step. They now belong to the manager's queue.
+      stage: lead.stage === 'Senior Review' ? ('Manager Review' as LeadStage) : lead.stage,
       handover: lead.handover
         ? {
             ...lead.handover,
@@ -277,6 +331,20 @@ function hydrate(): MarketingDepartmentState {
           }
         : null,
     }))
+    const expenses = (Array.isArray(parsed.expenses) ? parsed.expenses : seed.expenses).map((expense) => ({
+      ...expense,
+      status:
+        expense.status === 'Under Senior Review'
+          ? ('Manager Review' as MarketingExpense['status'])
+          : expense.status,
+    }))
+    const ideas = (Array.isArray(parsed.ideas) ? parsed.ideas : seed.ideas).map((idea) => ({
+      ...idea,
+      status:
+        idea.status === 'Under Senior Review'
+          ? ('Pending Manager Review' as MarketingIdea['status'])
+          : idea.status,
+    }))
     return {
       sectors: Array.isArray(parsed.sectors) ? parsed.sectors : seed.sectors,
       employees: Array.isArray(parsed.employees) ? parsed.employees : seed.employees,
@@ -285,8 +353,8 @@ function hydrate(): MarketingDepartmentState {
       campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : seed.campaigns,
       leads,
       followUps,
-      expenses: Array.isArray(parsed.expenses) ? parsed.expenses : seed.expenses,
-      ideas: Array.isArray(parsed.ideas) ? parsed.ideas : seed.ideas,
+      expenses,
+      ideas,
       approvalRequests: Array.isArray(parsed.approvalRequests) ? parsed.approvalRequests : seed.approvalRequests,
       activities: Array.isArray(parsed.activities) ? parsed.activities : seed.activities,
       monthly: Array.isArray(parsed.monthly) ? parsed.monthly : seed.monthly,
@@ -311,16 +379,342 @@ function timeline(actor: Actor, action: string, note: string, tone: MarketingTim
   }
 }
 
+/** Shared notification to the Marketing Manager (common header, green dot). */
+const MARKETING_ERP_USERS: Record<string, string> = {
+  'TOT-MKT-0087': 'usr-mkt-mgr',
+  'TOT-MKT-0218': 'usr-mkt-senior',
+  'TOT-MKT-0142': 'usr-mkt-junior',
+}
+
+function addMarketingSharedNotification(
+  title: string,
+  message: string,
+  actionUrl: string,
+  recipientUserId: string = 'usr-mkt-mgr',
+) {
+  addSharedNotification({
+    userId: recipientUserId,
+    title,
+    message,
+    type: 'info',
+    actionUrl,
+    sourceModule: 'Marketing',
+  })
+}
+
+/**
+ * Register (or re-register) a finance review for a marketing item. Reuses the
+ * existing bridge record whenever possible so a plan/request keeps one finance
+ * ticket across resubmissions — never a duplicate.
+ */
+function ensureFinanceReview(reference: {
+  campaignName: string
+  objective: string
+  requestedAmount: number
+  expectedOutcomes: string
+  marketingPlanId?: string | null
+  approvalRequestId?: string | null
+  requesterName: string
+  campaignStartDate?: string | null
+  campaignEndDate?: string | null
+  targetAudience?: string | null
+  products?: string[] | null
+  expectedSales?: number | null
+  expectedReturn?: number | null
+}) {
+  if (!reference.requestedAmount || reference.requestedAmount <= 0) return null
+  const store = useErpStore.getState?.() as
+    | { currentUser?: { id?: string; name?: string } | null }
+    | undefined
+  const existing = listCampaignBudgetRequests().find(
+    (item) =>
+      (reference.marketingPlanId && item.marketingPlanId === reference.marketingPlanId) ||
+      (reference.approvalRequestId && item.approvalRequestId === reference.approvalRequestId),
+  )
+  if (existing) {
+    if (existing.status === 'pending' || existing.status === 'approved' || existing.status === 'partially_approved') {
+      return existing
+    }
+    return resubmitFinanceRequestFor(
+      {
+        marketingPlanId: reference.marketingPlanId,
+        approvalRequestId: reference.approvalRequestId,
+      },
+      { note: 'Resubmitted for finance review.', resubmittedBy: reference.requesterName },
+    )
+  }
+  return createCampaignBudgetRequest({
+    campaignName: reference.campaignName,
+    objective: reference.objective,
+    requestedAmount: reference.requestedAmount,
+    expectedOutcomes: reference.expectedOutcomes,
+    marketingPlanId: reference.marketingPlanId ?? null,
+    approvalRequestId: reference.approvalRequestId ?? null,
+    requestingUserId: store?.currentUser?.id ?? 'usr-mkt-mgr',
+    requestingUserName: reference.requesterName,
+    department: 'Marketing',
+    campaignStartDate: reference.campaignStartDate ?? undefined,
+    campaignEndDate: reference.campaignEndDate ?? undefined,
+    targetAudience: reference.targetAudience ?? undefined,
+    products: reference.products ?? undefined,
+    expectedSales: reference.expectedSales ?? undefined,
+    expectedReturn: reference.expectedReturn ?? undefined,
+  })
+}
+
 export function MarketingDepartmentProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<MarketingDepartmentState>(hydrate)
+  const demoData = useOptionalDemoData()
+  const dataSource = demoData?.dataSource ?? 'demo'
+  const apiLeads = demoData?.data.leads
+  const refreshFromApi = demoData?.refreshFromApi
+
+  /** API mode uses canonical ERP leads so the handover target is a real UUID. */
+  useEffect(() => {
+    if (dataSource !== 'api' || !apiLeads) return
+    setState((current) => {
+      const fallbackSectorId = current.sectors[0]?.id ?? 'SEC-FIELD'
+      const leads = apiLeads.map((apiLead) => {
+        const existing = current.leads.find(
+          (item) => item.id === apiLead.id || item.backendId === apiLead.id,
+        )
+        return mapApiLeadToWorkspaceLead(apiLead, existing?.sectorId ?? fallbackSectorId)
+      })
+      return { ...current, leads }
+    })
+  }, [apiLeads, dataSource])
+
+  /** Pull HR-owned Marketing employees into the department roster. */
+  const withHrEmployees = useCallback((current: MarketingDepartmentState): MarketingDepartmentState => {
+    const hrEmployees = readHrMarketingEmployees()
+    if (!hrEmployees) return current
+    const merged = mergeHrMarketingEmployees(current.employees, hrEmployees, current.sectors)
+    return merged.changed ? { ...current, employees: merged.employees } : current
+  }, [])
 
   useEffect(() => {
+    if (dataSource === 'api') return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     } catch {
       /* Session-only when browser storage is unavailable. */
     }
-  }, [state])
+  }, [dataSource, state])
+
+  // HR is the source of truth for people. Re-read its demo store on mount and
+  // whenever HR changes, so new hires and deactivations reach Marketing without
+  // a refresh or a duplicated employee record.
+  useEffect(() => {
+    const syncEmployees = () => setState((current) => withHrEmployees(current))
+    syncEmployees()
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === HR_STORAGE_KEY) syncEmployees()
+    }
+    window.addEventListener(HR_UPDATED_EVENT, syncEmployees)
+    window.addEventListener('storage', handleStorage)
+    return () => {
+      window.removeEventListener(HR_UPDATED_EVENT, syncEmployees)
+      window.removeEventListener('storage', handleStorage)
+    }
+  }, [withHrEmployees])
+
+  // Finance decisions made in the Finance dashboard flow back into marketing
+  // records through the shared bridge: plans become Active/Rejected and
+  // approval requests leave the finance stage. Applied exactly once per
+  // decision and never duplicated.
+  useEffect(() => {
+    const applyFinanceDecisions = () => {
+      const requests = listCampaignBudgetRequests()
+      if (!requests.length) return
+      const financeApprovedStatuses = ['approved', 'partially_approved'] as const
+      const isDecided = (status: string) =>
+        status === 'approved' ||
+        status === 'partially_approved' ||
+        status === 'rejected' ||
+        status === 'changes_requested'
+      setState((current) => {
+        let changed = false
+        const now = new Date().toISOString()
+
+        const plans = current.plans.map((plan) => {
+          if (plan.status !== 'Pending Finance Approval') return plan
+          const decided = requests.find(
+            (item) => item.marketingPlanId === plan.id && isDecided(item.status),
+          )
+          if (!decided) return plan
+          changed = true
+          const reviewer = decided.reviewedByUserName || 'Finance'
+          const approved = financeApprovedStatuses.includes(decided.status as (typeof financeApprovedStatuses)[number])
+          const changes = decided.status === 'changes_requested'
+          const status: PlanStatus = approved ? 'Active' : changes ? 'Changes Requested' : 'Rejected'
+          return {
+            ...plan,
+            status,
+            financeReviewedAt: decided.reviewedAt ?? now,
+            financeReviewerName: reviewer,
+            financeRemarks: decided.reviewNotes ?? '',
+            updatedAt: now,
+            history: [
+              timeline(
+                { id: decided.reviewedByUserId ?? 'finance', name: reviewer, role: 'finance', roleLabel: 'Finance' },
+                approved
+                  ? decided.status === 'partially_approved'
+                    ? `Finance partially approved — ₹${(decided.approvedAmount ?? 0).toLocaleString('en-IN')} released`
+                    : 'Finance approved — plan active'
+                  : changes
+                    ? 'Finance requested changes'
+                    : 'Finance rejected the plan',
+                decided.reviewNotes || `Finance decision recorded by ${reviewer}.`,
+                approved ? 'success' : changes ? 'warning' : 'danger',
+              ),
+              ...(plan.history ?? []),
+            ],
+          }
+        })
+
+        const approvalRequests = current.approvalRequests.map((request) => {
+          if (request.stage !== 'finance' || request.status !== 'Pending Finance Approval') return request
+          const decided = requests.find(
+            (item) => item.approvalRequestId === request.id && isDecided(item.status),
+          )
+          if (!decided) return request
+          changed = true
+          const reviewer = decided.reviewedByUserName || 'Finance'
+          const approved = financeApprovedStatuses.includes(decided.status as (typeof financeApprovedStatuses)[number])
+          const changes = decided.status === 'changes_requested'
+          const status: MarketingApprovalRequest['status'] = approved
+            ? 'Approved'
+            : changes
+              ? 'Changes Requested'
+              : 'Rejected'
+          const stage: MarketingApprovalRequest['stage'] = approved || !changes ? 'closed' : 'finance'
+          return {
+            ...request,
+            status,
+            stage,
+            updatedAt: now,
+            timeline: [
+              timeline(
+                { id: decided.reviewedByUserId ?? 'finance', name: reviewer, role: 'finance', roleLabel: 'Finance' },
+                approved
+                  ? decided.status === 'partially_approved'
+                    ? `Finance partially approved — ₹${(decided.approvedAmount ?? 0).toLocaleString('en-IN')} released`
+                    : 'Finance approved'
+                  : changes
+                    ? 'Finance requested changes'
+                    : 'Finance rejected',
+                decided.reviewNotes || `Finance decision recorded by ${reviewer}.`,
+                approved ? 'success' : changes ? 'warning' : 'danger',
+              ),
+              ...request.timeline,
+            ],
+          }
+        })
+
+        return changed ? { ...current, plans, approvalRequests } : current
+      })
+    }
+    applyFinanceDecisions()
+    const handleBridge = () => applyFinanceDecisions()
+    window.addEventListener(SHARED_BRIDGE_EVENT, handleBridge)
+    window.addEventListener('storage', handleBridge)
+    return () => {
+      window.removeEventListener(SHARED_BRIDGE_EVENT, handleBridge)
+      window.removeEventListener('storage', handleBridge)
+    }
+  }, [])
+
+  // Sales owns the outcome after handover. Apply any Sales-side progress
+  // updates (accept / assign / reject / convert) recorded through the shared
+  // bridge so the Marketing handover tracker reflects reality. Updates are
+  // applied by id exactly once and never create new lead records.
+  useEffect(() => {
+    const applySalesUpdates = () => {
+      const updates = listSalesLeadUpdates()
+      if (!updates.length) return
+      setState((current) => {
+        let changed = false
+        const leads = current.leads.map((lead) => {
+          if (!lead.handover) return lead
+          const appliedIds = new Set((lead.handover.updates ?? []).map((item) => item.id))
+          const relevant = updates
+            .filter((update) => update.marketingRecordRef === lead.id && !appliedIds.has(update.id))
+            .sort((a, b) => a.at.localeCompare(b.at))
+          if (!relevant.length) return lead
+          changed = true
+          const mapStatus = (status: string): NonNullable<MarketingLead['handover']>['salesStatus'] => {
+            switch (status) {
+              case 'Assigned':
+                return 'Assigned'
+              case 'Accepted':
+              case 'In Progress':
+              case 'Contacted':
+              case 'Qualified':
+                return 'In Progress'
+              case 'Follow-up':
+              case 'Follow Up':
+                return 'Customer Follow-up'
+              case 'Converted':
+              case 'Won':
+              case 'Closed Won':
+              case 'Rejected':
+              case 'Lost':
+              case 'Closed Lost':
+                return 'Closed'
+              default:
+                return 'In Progress'
+            }
+          }
+          const last = relevant[relevant.length - 1]
+          const bridgeNoteSuffix = (update: SalesLeadUpdate) => {
+            const assignee = update.assignedEmployeeName ?? ''
+            const note = update.note ?? ''
+            // Avoid doubling "Assigned to X — assigned to X" when the Sales
+            // note already names the assignee.
+            if (note && assignee && note.toLowerCase().includes(assignee.toLowerCase())) {
+              return note
+            }
+            return [assignee ? `Assigned to ${assignee}.` : '', note]
+              .filter(Boolean)
+              .join(' ')
+              .trim()
+          }
+          const applied = relevant.map((update) => ({
+            id: update.id,
+            at: update.at,
+            byId: 'sales',
+            byName: update.by ?? 'Sales',
+            status: mapStatus(update.status) ?? 'In Progress',
+            progress: update.progress,
+            note: bridgeNoteSuffix(update) || `Sales updated the lead to ${update.status}.`,
+          }))
+          return {
+            ...lead,
+            stage: last.status === 'Converted' ? ('Won' as const) : lead.stage,
+            updatedAt: last.at,
+            handover: {
+              ...lead.handover,
+              salesStatus: mapStatus(last.status),
+              salesProgress: Math.max(lead.handover.salesProgress ?? 0, last.progress),
+              salesRepId: last.assignedEmployeeId ?? lead.handover.salesRepId,
+              salesRepName: last.assignedEmployeeName ?? lead.handover.salesRepName,
+              lastUpdatedAt: last.at,
+              updates: [...applied.reverse(), ...(lead.handover.updates ?? [])],
+            },
+          }
+        })
+        return changed ? { ...current, leads } : current
+      })
+    }
+    applySalesUpdates()
+    const handleBridge = () => applySalesUpdates()
+    window.addEventListener(SALES_LEAD_BRIDGE_EVENT, handleBridge)
+    window.addEventListener('storage', handleBridge)
+    return () => {
+      window.removeEventListener(SALES_LEAD_BRIDGE_EVENT, handleBridge)
+      window.removeEventListener('storage', handleBridge)
+    }
+  }, [])
 
   const createSector = useCallback<MarketingDepartmentContextValue['createSector']>((draft, actor) => {
     const now = new Date().toISOString()
@@ -517,6 +911,56 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
     [],
   )
 
+  const notifyTaskAssignment = useCallback<
+    (task: MarketingTask, actor: Actor, actionLabel: string) => void
+  >(
+    (task, actor, actionLabel) => {
+      const employeeIds = [task.assignedSeniorId, task.assignedJuniorId].filter(
+        (id): id is string => Boolean(id),
+      )
+      if (!employeeIds.length && task.assigneeType === 'sector') {
+        const leaderId = state.sectors.find((sector) => sector.id === task.sectorId)?.leaderId
+        if (leaderId) employeeIds.push(leaderId)
+      }
+      const store = useErpStore.getState() as {
+        users?: Array<{ id: string; name: string; email?: string; employeeId?: string }>
+        addNotification?: (n: {
+          userId: string
+          title: string
+          message: string
+          type: 'info' | 'warning' | 'success' | 'alert'
+          actionUrl?: string
+          sourceModule?: string
+        }) => void
+      }
+      const users = store.users ?? []
+      const addNotification = store.addNotification
+      if (typeof addNotification !== 'function') return
+      for (const employeeId of employeeIds) {
+        if (employeeId === actor.id) continue
+        const employee = state.employees.find((item) => item.id === employeeId)
+        const employeeEmail = employee?.email
+        const user =
+          users.find((item) => item.employeeId === employeeId) ??
+          (employeeEmail
+            ? users.find((item) => (item.email ?? '').trim().toLowerCase() === employeeEmail.trim().toLowerCase())
+            : undefined)
+        const userId = user?.id ?? MARKETING_ERP_USERS[employeeId]
+        if (!userId) continue
+        addNotification({
+          userId,
+          title: actionLabel === 'reassigned the task' ? 'Marketing task reassigned' : 'Marketing task assigned',
+          message: `${actor.name} ${actionLabel} "${task.title}"${task.deadline ? ` due ${task.deadline}` : ''}.`,
+          type: 'info',
+          actionUrl: `/marketing/workspace/tasks?task=${encodeURIComponent(task.id)}`,
+          sourceModule: 'Marketing',
+        })
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.employees, state.sectors],
+  )
+
   const addTask = useCallback<MarketingDepartmentContextValue['addTask']>((draft, actor) => {
     const now = new Date().toISOString()
     const task: MarketingTask = {
@@ -549,8 +993,9 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
       updatedAt: now,
     }
     setState((current) => ({ ...current, tasks: [task, ...current.tasks] }))
+    notifyTaskAssignment(task, actor, 'assigned a task to you')
     return task
-  }, [])
+  }, [notifyTaskAssignment])
 
   const updateTask = useCallback<MarketingDepartmentContextValue['updateTask']>((id, patch) => {
     setState((current) => ({
@@ -610,55 +1055,65 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
 
   const reassignTask = useCallback<MarketingDepartmentContextValue['reassignTask']>((id, input, actor) => {
     const now = new Date().toISOString()
-    setState((current) => {
-      const task = current.tasks.find((item) => item.id === id)
-      if (!task) return current
-      const event = {
-        id: uid('TSKA'),
-        at: now,
-        assignedById: actor.id,
-        assignedByName: actor.name,
-        fromSeniorId: task.assignedSeniorId,
-        fromJuniorId: task.assignedJuniorId,
-        toSeniorId: input.assignedSeniorId,
-        toJuniorId: input.assignedJuniorId,
-        note: input.note || 'Assignment updated by the manager.',
-      }
-      return {
-        ...current,
-        tasks: current.tasks.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                assigneeType: input.assigneeType,
-                assignedSeniorId: input.assignedSeniorId,
-                assignedJuniorId: input.assignedJuniorId,
-                deadline: input.deadline || item.deadline,
-                originalDeadline: item.originalDeadline ?? item.deadline,
-                assignmentHistory: [event, ...(item.assignmentHistory ?? [])],
-                updatedAt: now,
-              }
-            : item,
-        ),
-        activities: [
-          {
-            id: uid('ACT'),
-            employeeId: actor.id,
-            employeeName: actor.name,
-            sectorId: task.sectorId,
-            type: 'Meeting',
-            title: 'Task reassigned',
-            detail: `${task.title} was reassigned. ${event.note}`,
-            at: now,
-            duration: 0,
-            leadsCaptured: 0,
-            status: 'Completed',
-          },
-          ...current.activities,
-        ],
-      }
-    })
-  }, [])
+    const task = state.tasks.find((item) => item.id === id)
+    if (!task) return
+    const event = {
+      id: uid('TSKA'),
+      at: now,
+      assignedById: actor.id,
+      assignedByName: actor.name,
+      fromSeniorId: task.assignedSeniorId,
+      fromJuniorId: task.assignedJuniorId,
+      toSeniorId: input.assignedSeniorId,
+      toJuniorId: input.assignedJuniorId,
+      note: input.note || 'Assignment updated by the manager.',
+    }
+    setState((current) => ({
+      ...current,
+      tasks: current.tasks.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              assigneeType: input.assigneeType,
+              assignedSeniorId: input.assignedSeniorId,
+              assignedJuniorId: input.assignedJuniorId,
+              deadline: input.deadline || item.deadline,
+              originalDeadline: item.originalDeadline ?? item.deadline,
+              assignmentHistory: [event, ...(item.assignmentHistory ?? [])],
+              updatedAt: now,
+            }
+          : item,
+      ),
+      activities: [
+        {
+          id: uid('ACT'),
+          employeeId: actor.id,
+          employeeName: actor.name,
+          sectorId: task.sectorId,
+          type: 'Meeting',
+          title: 'Task reassigned',
+          detail: `${task.title} was reassigned. ${event.note}`,
+          at: now,
+          duration: 0,
+          leadsCaptured: 0,
+          status: 'Completed',
+        },
+        ...current.activities,
+      ],
+    }))
+    notifyTaskAssignment(
+      {
+        ...task,
+        assigneeType: input.assigneeType,
+        assignedSeniorId: input.assignedSeniorId,
+        assignedJuniorId: input.assignedJuniorId,
+        deadline: input.deadline || task.deadline,
+      },
+      actor,
+      'reassigned the task',
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.tasks, notifyTaskAssignment])
 
   const requestTaskExtension = useCallback<MarketingDepartmentContextValue['requestTaskExtension']>(
     (id, reason, proposedDeadline, actor) => {
@@ -813,6 +1268,7 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
   const decidePlanManager = useCallback<MarketingDepartmentContextValue['decidePlanManager']>(
     (id, decision, actor, note) => {
       const now = new Date().toISOString()
+      const plan = state.plans.find((item) => item.id === id)
       setState((current) => ({
         ...current,
         plans: current.plans.map((plan) => {
@@ -848,8 +1304,25 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
           }
         }),
       }))
+      // Manager approval forwards the plan to Finance: register a finance
+      // review so the request reaches the Finance dashboard exactly once.
+      if (decision === 'approve' && plan) {
+        ensureFinanceReview({
+          campaignName: plan.title,
+          objective: plan.objective,
+          requestedAmount: plan.budget,
+          expectedOutcomes: plan.expectedResults || plan.objective,
+          marketingPlanId: plan.id,
+          requesterName: actor.name,
+          campaignStartDate: plan.startDate,
+          campaignEndDate: plan.deadline,
+          targetAudience: plan.targetAudience,
+          expectedSales: plan.expectedLeads,
+        })
+      }
     },
-    [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.plans],
   )
 
   const decidePlanFinance = useCallback<MarketingDepartmentContextValue['decidePlanFinance']>(
@@ -1012,6 +1485,7 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
 
   const updateLeadStage = useCallback<MarketingDepartmentContextValue['updateLeadStage']>(
     (id, stage, actor, action, note, patch) => {
+      const lead = state.leads.find((item) => item.id === id)
       setState((current) => ({
         ...current,
         leads: current.leads.map((lead) => {
@@ -1036,8 +1510,18 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
           }
         }),
       }))
+      // Juniors/seniors submitting a lead to manager review must notify the
+      // Marketing Manager — the common header shows the green unread dot.
+      if (stage === 'Manager Review' && actor.role !== 'manager' && lead) {
+        addMarketingSharedNotification(
+          `${lead.name} is ready for your review`,
+          `${actor.name} (${actor.roleLabel}) submitted ${lead.businessName || lead.name} for manager review. Lead ${lead.id}.`,
+          '/marketing/workspace/pipeline',
+        )
+      }
     },
-    [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.leads],
   )
 
   const scheduleFollowUp = useCallback<MarketingDepartmentContextValue['scheduleFollowUp']>((input) => {
@@ -1386,7 +1870,9 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
 
   const submitExpense = useCallback<MarketingDepartmentContextValue['submitExpense']>((draft, actor) => {
     const now = new Date().toISOString()
-    const status: MarketingExpense['status'] = actor.role === 'junior' ? 'Under Senior Review' : 'Manager Review'
+    // Junior and senior expenses both route straight to the manager; finance
+    // takes over only after the manager approves.
+    const status: MarketingExpense['status'] = 'Manager Review'
     const expense: MarketingExpense = {
       ...draft,
       id: uid('EXP'),
@@ -1399,6 +1885,15 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
       timeline: [timeline(actor, 'Expense submitted', draft.description, 'info')],
     }
     setState((current) => ({ ...current, expenses: [expense, ...current.expenses] }))
+    if (actor.role !== 'manager') {
+      addMarketingSharedNotification(
+        `Expense from ${actor.name} awaits your review`,
+        `${actor.name} (${actor.roleLabel}) submitted ${draft.description || draft.category || 'an expense'} for ${
+          typeof draft.amount === 'number' ? `₹${draft.amount.toLocaleString('en-IN')}` : 'review'
+        }.`,
+        '/marketing/workspace/expenses',
+      )
+    }
     return expense
   }, [])
 
@@ -1439,8 +1934,8 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
   const submitIdea = useCallback<MarketingDepartmentContextValue['submitIdea']>((draft, actor) => {
     const now = new Date().toISOString()
     const employee = state.employees.find((item) => item.id === actor.id)
-    const status: MarketingIdea['status'] =
-      actor.role === 'junior' && employee?.seniorId ? 'Under Senior Review' : 'Pending Manager Review'
+    // Ideas from juniors and seniors go directly to the manager.
+    const status: MarketingIdea['status'] = 'Pending Manager Review'
     const idea: MarketingIdea = {
       ...draft,
       id: uid('IDEA'),
@@ -1456,6 +1951,17 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
       timeline: [timeline(actor, 'Idea submitted', draft.description, 'info')],
     }
     setState((current) => ({ ...current, ideas: [idea, ...current.ideas] }))
+    if (actor.role !== 'manager') {
+      addMarketingSharedNotification(
+        `Idea from ${actor.name} awaits your review`,
+        `${actor.name} (${actor.roleLabel}) submitted "${idea.title}"${
+          typeof draft.estimatedBudget === 'number' && draft.estimatedBudget > 0
+            ? ` (est. ₹${draft.estimatedBudget.toLocaleString('en-IN')})`
+            : ''
+        }.`,
+        '/marketing/workspace/ideas',
+      )
+    }
     return idea
   }, [state.employees])
 
@@ -1514,20 +2020,22 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
 
   const decideApprovalRequest = useCallback<MarketingDepartmentContextValue['decideApprovalRequest']>(
     (id, status, actor, note) => {
+      const request = state.approvalRequests.find((item) => item.id === id)
+      const forwarding = status === 'Approved' && request?.stage === 'manager'
       setState((current) => ({
         ...current,
         approvalRequests: current.approvalRequests.map((request) => {
           if (request.id !== id) return request
-          const forwarding = status === 'Approved' && request.stage === 'manager'
+          const forwardsHere = status === 'Approved' && request.stage === 'manager'
           return {
             ...request,
-            status: forwarding ? 'Pending Finance Approval' : status,
-            stage: forwarding ? 'finance' : status === 'Approved' ? 'closed' : 'closed',
+            status: forwardsHere ? 'Pending Finance Approval' : status,
+            stage: forwardsHere ? 'finance' : status === 'Approved' ? 'closed' : 'closed',
             updatedAt: new Date().toISOString(),
             timeline: [
               timeline(
                 actor,
-                forwarding ? 'Approved and forwarded to Finance/Admin' : status,
+                forwardsHere ? 'Approved and forwarded to Finance/Admin' : status,
                 note,
                 status === 'Rejected' ? 'danger' : status === 'Changes Requested' ? 'warning' : 'success',
               ),
@@ -1536,8 +2044,61 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
           }
         }),
       }))
+      // Manager approval forwards the request to Finance: register a finance
+      // review so the item actually reaches the Finance dashboard. No-budget
+      // items (e.g. content approvals) are not financial and stay marketing-side.
+      if (forwarding && request && request.amount && request.amount > 0) {
+        ensureFinanceReview({
+          campaignName: request.title,
+          objective: request.summary,
+          requestedAmount: request.amount,
+          expectedOutcomes: request.summary,
+          approvalRequestId: request.id,
+          requesterName: actor.name,
+        })
+      }
     },
-    [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.approvalRequests],
+  )
+
+  const resubmitApprovalRequest = useCallback<MarketingDepartmentContextValue['resubmitApprovalRequest']>(
+    (id, actor, note) => {
+      const request = state.approvalRequests.find((item) => item.id === id)
+      if (!request) return
+      const atFinanceStage = request.stage === 'finance'
+      const targetStatus = atFinanceStage ? 'Pending Finance Approval' : 'Pending Manager Review'
+      setState((current) => ({
+        ...current,
+        approvalRequests: current.approvalRequests.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                status: targetStatus,
+                stage: atFinanceStage ? 'finance' : 'manager',
+                updatedAt: new Date().toISOString(),
+                timeline: [
+                  timeline(
+                    actor,
+                    atFinanceStage ? 'Resubmitted to Finance' : 'Resubmitted for manager review',
+                    note || 'Resubmitted after requested changes.',
+                    'info',
+                  ),
+                  ...item.timeline,
+                ],
+              }
+            : item,
+        ),
+      }))
+      if (atFinanceStage) {
+        resubmitFinanceRequestFor(
+          { approvalRequestId: id },
+          { note: note || 'Resubmitted after requested changes.', resubmittedBy: actor.name },
+        )
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.approvalRequests],
   )
 
   const logActivity = useCallback<MarketingDepartmentContextValue['logActivity']>((draft, actor) => {
@@ -1552,10 +2113,70 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
   }, [])
 
   const assignHandover = useCallback<MarketingDepartmentContextValue['assignHandover']>(
-    (leadId, draft, actor) => {
+    async (leadId, draft, actor) => {
       const lead = state.leads.find((item) => item.id === leadId)
       if (!lead || lead.handover) return false
-      const now = new Date().toISOString()
+
+      let assignment: ApiLeadAssignment | null = null
+      let salesLeadId: string | null = null
+      let bridgeNote: string
+
+      if (getAuthToken()) {
+        if (dataSource !== 'api') {
+          throw new Error('Live ERP data is still loading. Retry the handover when Marketing has finished syncing.')
+        }
+        const backendId = lead.backendId ?? (UUID_PATTERN.test(lead.id) ? lead.id : null)
+        if (!backendId) {
+          throw new Error(
+            'This workspace lead is demo data, not a persisted ERP lead. Open the live Marketing lead before sending it to Sales.',
+          )
+        }
+        const expectedDate = draft.nextActionDate
+          ? new Date(`${draft.nextActionDate}T00:00:00Z`)
+          : null
+        const result = await assignMarketingLeadApi(backendId, {
+          salesRepId: draft.salesRepId,
+          salesManagerId: draft.salesManagerId,
+          expectedFirstContact:
+            expectedDate && !Number.isNaN(expectedDate.getTime()) ? expectedDate.toISOString() : undefined,
+          handoffNote: draft.notes,
+          requirementSummary: lead.requirements || lead.product || undefined,
+        })
+        // sendData() wraps mutation results in `{ data }`.
+        assignment = ((result as unknown as { data?: ApiLeadAssignment })?.data ?? result) as ApiLeadAssignment
+        salesLeadId = assignment.leadId
+        bridgeNote = ` Sent to Sales through the live ERP API (handover ${assignment.handoverId}).`
+      } else {
+        const bridge = forwardMarketingLeadToSales(
+          lead,
+          draft.salesRepId,
+          draft.salesRepName,
+          actor,
+          draft.notes,
+          draft.priority,
+        )
+        if (!bridge.ok) throw new Error(bridge.reason || 'The Sales receiver blocked this handover.')
+        salesLeadId = bridge.salesLeadId ?? null
+        bridgeNote =
+          bridge.mode === 'storage-bridge'
+            ? ' Sales receiver was not mounted; the lead was queued into the Sales demo queue for the Sales Manager.'
+            : ` Sales receiver accepted the handover (${bridge.salesLeadId ?? 'Sales lead created'}).`
+      }
+
+      const now = assignment?.assignedAt ?? new Date().toISOString()
+      const salesRepId = assignment?.salesRepId ?? draft.salesRepId
+      const salesRepName = assignment?.salesRepName ?? draft.salesRepName
+      const salesManagerId = assignment
+        ? assignment.salesManagerId ?? null
+        : draft.salesManagerId ?? (dataSource === 'api' ? undefined : 'SALES-MGR-01')
+      const salesManagerName =
+        !assignment && salesManagerId === 'SALES-MGR-01'
+          ? 'Vikram Sethi'
+          : salesManagerId
+            ? 'Sales Manager'
+            : undefined
+      const salesStatus = workspaceSalesStatus(assignment?.salesStatus)
+
       setState((current) => ({
         ...current,
         leads: current.leads.map((item) =>
@@ -1565,16 +2186,17 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
                 stage: 'Sent to Sales',
                 updatedAt: now,
                 handover: {
-                  id: uid('HO'),
+                  id: assignment?.handoverId ?? uid('HO'),
                   handoverAt: now,
-                  handoverById: actor.id,
+                  handoverById: assignment?.assignedBy ?? actor.id,
                   handoverByName: actor.name,
-                  salesRepId: draft.salesRepId,
-                  salesRepName: draft.salesRepName,
-                  salesManagerId: 'SALES-MGR-01',
-                  salesManagerName: 'Vikram Sethi',
-                  salesStatus: 'Assigned',
+                  salesRepId,
+                  salesRepName,
+                  salesManagerId,
+                  salesManagerName,
+                  salesStatus,
                   salesProgress: 10,
+                  salesLeadId,
                   lastUpdatedAt: now,
                   updates: [
                     {
@@ -1582,9 +2204,9 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
                       at: now,
                       byId: actor.id,
                       byName: actor.name,
-                      status: 'Assigned',
+                      status: salesStatus,
                       progress: 10,
-                      note: `Handed over to ${draft.salesRepName}. ${draft.notes}`.trim(),
+                      note: `Handed over to ${salesRepName}. ${draft.notes}${bridgeNote}`.trim(),
                     },
                   ],
                   notes: draft.notes,
@@ -1601,7 +2223,7 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
                     action: 'Sales handover completed',
                     fromStage: item.stage,
                     toStage: 'Sent to Sales',
-                    note: `Assigned to ${draft.salesRepName}. ${draft.notes}`,
+                    note: `Assigned to ${salesRepName}. ${draft.notes}${bridgeNote}`,
                   },
                   ...item.reviews,
                 ],
@@ -1609,9 +2231,14 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
             : item,
         ),
       }))
+
+      if (assignment) await refreshFromApi?.()
+      // Backend/demo handover is confirmed; tell any mounted Sales view to
+      // refetch its inbound list instead of keeping a stale snapshot.
+      publishMarketingLeadHandover(salesLeadId ?? leadId)
       return true
     },
-    [state.leads],
+    [dataSource, refreshFromApi, state.leads],
   )
 
   const updateSalesHandover = useCallback<MarketingDepartmentContextValue['updateSalesHandover']>(
@@ -1672,6 +2299,11 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
         addedAt: null,
       }
       setState((current) => ({ ...current, teamRequests: [request, ...current.teamRequests] }))
+      addMarketingSharedNotification(
+        `Team hiring request from ${actor.name}`,
+        `${actor.name} (${actor.roleLabel}) requested a new junior for ${request.sectorId}: ${request.employeeName}. Review in the Approval Center.`,
+        '/marketing/workspace/approvals',
+      )
       return request
     },
     [],
@@ -1680,6 +2312,7 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
   const decideTeamRequest = useCallback<MarketingDepartmentContextValue['decideTeamRequest']>(
     (id, decision, actor, note) => {
       const now = new Date().toISOString()
+      const existing = state.teamRequests.find((item) => item.id === id)
       setState((current) => {
         const request = current.teamRequests.find((item) => item.id === id)
         if (!request) return current
@@ -1743,8 +2376,24 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
           ],
         }
       })
+      if (existing) {
+        const recipient = MARKETING_ERP_USERS[existing.seniorId]
+        if (recipient) {
+          addMarketingSharedNotification(
+            decision === 'approve'
+              ? `Your team request for ${existing.employeeName} was approved`
+              : `Your team request for ${existing.employeeName} was rejected`,
+            decision === 'approve'
+              ? `${actor.name} approved the request. ${note}`.trim()
+              : `${actor.name} rejected the request. ${note}`.trim(),
+            '/marketing/workspace/department',
+            recipient,
+          )
+        }
+      }
     },
-    [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.teamRequests],
   )
 
   const allocateWallet = useCallback<MarketingDepartmentContextValue['allocateWallet']>(
@@ -1789,13 +2438,13 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
   )
 
   const resetDepartment = useCallback(() => {
-    setState(buildMarketingDepartmentSeed())
+    setState(withHrEmployees(buildEmptyMarketingDepartmentState()))
     try {
       localStorage.removeItem(STORAGE_KEY)
     } catch {
       /* ignore */
     }
-  }, [])
+  }, [withHrEmployees])
 
   const value = useMemo<MarketingDepartmentContextValue>(
     () => ({
@@ -1839,6 +2488,7 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
       reviewIdea,
       createApprovalRequest,
       decideApprovalRequest,
+      resubmitApprovalRequest,
       logActivity,
       assignHandover,
       updateSalesHandover,
@@ -1888,6 +2538,7 @@ export function MarketingDepartmentProvider({ children }: { children: ReactNode 
       reviewIdea,
       createApprovalRequest,
       decideApprovalRequest,
+      resubmitApprovalRequest,
       logActivity,
       assignHandover,
       updateSalesHandover,

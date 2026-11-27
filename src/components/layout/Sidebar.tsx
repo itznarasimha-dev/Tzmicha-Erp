@@ -95,6 +95,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     invoices,
     financeClaims,
     budgetRequests,
+    batches,
+    purchaseOrders,
+    customerReturns,
+    storeTasks,
   } = useErpStore();
 
   const location = useLocation();
@@ -254,72 +258,99 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  // 2. Store Keeper Role Nav Items (8 Workspaces)
+  // 2. Store Keeper Role Nav Items (Regional & Real-time Database Driven)
+  const userRegion = currentUser.assignedRegionId || 'all';
+  const pendingDamageClaimsCount = inwardReceipts.filter(
+    (r) =>
+      (userRegion === 'all' || r.regionId === userRegion) &&
+      (r.status === 'pending_admin_approval' || (r.damagedQuantity && r.damagedQuantity > 0))
+  ).length;
+
+  const pendingReturnsCount = (customerReturns || []).filter(
+    (ret) =>
+      (userRegion === 'all' || !ret.restockedRegionId || ret.restockedRegionId === userRegion) &&
+      ret.status === 'admin_approved_awaiting_store'
+  ).length;
+
+  const incomingPosCount = (purchaseOrders || []).filter(
+    (po) =>
+      (userRegion === 'all' || !po.destinationRegionId || po.destinationRegionId === userRegion) &&
+      (po.status === 'approved' || po.status === 'sent_to_supplier')
+  ).length;
+
+  const regionalBatchesCount = (batches || []).filter(
+    (b) => userRegion === 'all' || !b.regionId || b.regionId === userRegion
+  ).length;
+
+  const openStoreQueries = (roleQueries || []).filter(
+    (q) => (q.requesterRole === 'store_manager' || q.requesterId === currentUser?.id) && q.status === 'open'
+  ).length;
+
+  const pendingStoreTasksCount = (storeTasks || []).filter(
+    (t) => (userRegion === 'all' || !t.regionId || t.regionId === userRegion) && t.status === 'pending'
+  ).length;
+
   const storeKeeperNavItems: NavEntry[] = [
-    { group: 'Store Overview' },
+    { group: 'Regional Store Hub' },
     {
-      name: 'Store Manager Overview',
+      name: 'Regional Overview Command',
       path: '/store-manager/overview',
       icon: <LayoutDashboard className="w-4 h-4" />,
     },
     {
-      name: 'Tasks & Dispatch Reports',
+      name: 'Store Tasks & Admin Rulings',
       path: '/store-manager/tasks',
-      icon: <CheckSquare className="w-4 h-4" />,
-      badge: 7,
-    },
-    { group: 'Inward & Stock Traceability' },
-    {
-      name: 'Receiving Centre & GRN',
-      path: '/store-manager/receiving',
-      icon: <PackageCheck className="w-4 h-4" />,
-      badge: pendingInwards > 0 ? `${pendingInwards} QC` : 7,
+      icon: <ClipboardList className="w-4 h-4" />,
+      badge: pendingStoreTasksCount > 0 ? `${pendingStoreTasksCount} Tasks` : undefined,
       badgeVariant: 'warning',
     },
+    { group: 'Inward Receiving & QC (4 Tabs)' },
     {
-      name: 'Inventory & Traceability',
+      name: 'Dock Inward & Inspection',
+      path: '/store-manager/inward-receipts',
+      icon: <PackageCheck className="w-4 h-4" />,
+      badge: pendingDamageClaimsCount > 0 ? `${pendingDamageClaimsCount} Damage` : undefined,
+      badgeVariant: 'danger',
+    },
+    {
+      name: 'Suppliers & Incoming POs',
+      path: '/store-manager/suppliers-pos',
+      icon: <Truck className="w-4 h-4" />,
+      badge: incomingPosCount > 0 ? `${incomingPosCount} POs` : undefined,
+      badgeVariant: 'warning',
+    },
+    { group: 'Returns & Recovery' },
+    {
+      name: 'Customer Returns Receiving Desk',
+      path: '/store-manager/customer-returns',
+      icon: <RotateCcw className="w-4 h-4" />,
+      badge: pendingReturnsCount > 0 ? `${pendingReturnsCount} Ready` : undefined,
+      badgeVariant: 'purple',
+    },
+    { group: 'Stock & Category Traceability' },
+    {
+      name: 'Regional Stock & Categories',
       path: '/store-manager/inventory',
       icon: <Boxes className="w-4 h-4" />,
-      badge: 5,
-    },
-    { group: 'Production & Quality' },
-    {
-      name: 'Production Materials',
-      path: '/store-manager/production-materials',
-      icon: <Factory className="w-4 h-4" />,
-      badge: 4,
+      badge: `${regionalBatchesCount} Lots`,
+      badgeVariant: 'neutral',
     },
     {
-      name: 'Finished Goods & Quality Release',
-      path: '/store-manager/finished-goods',
-      icon: <ShieldCheck className="w-4 h-4" />,
-      badge: 3,
-    },
-    { group: 'Transfers & Fulfilment' },
-    {
-      name: 'Transfers & Stock Count',
+      name: 'Inter-Region Transfers',
       path: '/store-manager/transfers',
       icon: <ArrowRightLeft className="w-4 h-4" />,
-      badge: 3,
     },
+    { group: 'Claims & Support' },
     {
-      name: 'Sales Fulfilment & Returns',
-      path: '/store-manager/sales-fulfilment',
-      icon: <Truck className="w-4 h-4" />,
-      badge: 9,
-    },
-    { group: 'Expenses & Local Claims' },
-    {
-      name: 'Expenses & Delivery Claims',
+      name: 'Store & Freight Expenses',
       path: '/store-manager/expenses',
       icon: <Receipt className="w-4 h-4" />,
     },
-    { group: 'Support & Queries' },
     {
-      name: 'Store Queries & Chat',
+      name: 'Store Helpdesk & Chat',
       path: '/store-manager/queries',
       icon: <MessageSquare className="w-4 h-4" />,
-      badge: (roleQueries || []).filter((q) => (q.requesterRole === 'store_manager' || q.requesterId === currentUser?.id) && q.status === 'open').length || undefined,
+      badge: openStoreQueries || undefined,
       badgeVariant: 'warning',
     },
   ];
@@ -602,7 +633,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badgeVariant: 'warning',
     },
     {
-      name: 'Inter-Depot Transfers & Audits',
+      name: 'Inter-Region Transfers & Stock Audits',
       path: '/admin/transfers-audits',
       icon: <ArrowRightLeft className="w-4 h-4" />,
       badge: pendingAdjustments > 0 ? `${pendingAdjustments} Audits` : undefined,
@@ -739,7 +770,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       path: '/admin/audit-logs',
       icon: <History className="w-4 h-4" />,
     },
+    {
+      name: 'Data Health & Invariants',
+      path: '/admin/data-health',
+      icon: <ShieldCheck className="w-4 h-4 text-emerald-500" />,
+    },
     { group: 'Settings & Administration' },
+    {
+      name: 'Billing & Document Settings',
+      path: '/admin/billing-settings',
+      icon: <Landmark className="w-4 h-4" />,
+    },
     {
       name: 'Subscription Plans',
       path: '/admin/subscription',
@@ -754,6 +795,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const pendingRemittancesCount = (salesRemittances || []).filter((r) => r.status === 'pending_verification').length;
   const pendingBudgetRequestsCount = (budgetRequests || []).filter((b) => b.status === 'pending').length;
 
+  const isAccountant =
+    currentUser?.role === 'accountant' ||
+    currentUser?.financeSubRole === 'accountant' ||
+    activeRole === 'accountant';
+
+  const accountantNavItems: NavEntry[] = [
+    { group: 'Accounting & Ledger' },
+    {
+      name: 'General Ledger & Accounts',
+      path: '/finance/general-ledger',
+      icon: <Landmark className="w-4 h-4" />,
+    },
+    {
+      name: 'Journal Vouchers & Entries',
+      path: '/finance/journal',
+      icon: <FileSpreadsheet className="w-4 h-4" />,
+    },
+    { group: 'Transactions & Records' },
+    {
+      name: 'Customer Receipts & Payments',
+      path: '/finance/receivables',
+      icon: <DollarSign className="w-4 h-4" />,
+      badge: pendingRemittancesCount > 0 ? pendingRemittancesCount : undefined,
+      badgeVariant: 'warning',
+    },
+    {
+      name: 'Invoices Register',
+      path: '/finance/invoices',
+      icon: <Receipt className="w-4 h-4" />,
+    },
+    {
+      name: 'Supplier Bills & Payables',
+      path: '/finance/payables',
+      icon: <Building2 className="w-4 h-4" />,
+    },
+    {
+      name: 'Expense Vouchers',
+      path: '/finance/expenses',
+      icon: <Receipt className="w-4 h-4" />,
+    },
+    { group: 'Support' },
+    {
+      name: 'Accounts Helpdesk & Queries',
+      path: '/finance/queries',
+      icon: <MessageSquare className="w-4 h-4" />,
+      badge: (roleQueries || []).filter((q) => (q.requesterRole === 'finance' || q.requesterId === currentUser?.id) && q.status === 'open').length || undefined,
+      badgeVariant: 'warning',
+    },
+  ];
+
   const financeNavItems: NavEntry[] = [
     { group: 'Executive Treasury' },
     {
@@ -762,9 +853,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <LayoutDashboard className="w-4 h-4" />,
     },
     {
-      name: 'Company Profiles & Templates',
-      path: '/finance/companies',
-      icon: <Building2 className="w-4 h-4" />,
+      name: 'Billing Settings',
+      path: '/finance/billing-settings',
+      icon: <Landmark className="w-4 h-4" />,
     },
     { group: 'Revenue & Receivables' },
     {
@@ -789,6 +880,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       name: 'Suppliers & Accounts Payable',
       path: '/finance/payables',
       icon: <Building2 className="w-4 h-4" />,
+    },
+    {
+      name: 'Inward Consignments & Damage Desk',
+      path: '/finance/inward-receipts',
+      icon: <PackageCheck className="w-4 h-4" />,
     },
     {
       name: 'Refunds & Damage Claims',
@@ -1041,6 +1137,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ? storeKeeperNavItems
       : activeRole === 'marketing'
       ? marketingNavItems
+      : activeRole === 'accountant' || (activeRole === 'finance' && isAccountant)
+      ? accountantNavItems
       : activeRole === 'finance'
       ? financeNavItems
       : activeRole === 'service'
@@ -1105,6 +1203,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         : currentUser.marketingSubRole === 'marketing_senior'
                         ? 'Senior Marketing Exec'
                         : 'Junior Marketing Exec')
+                    : activeRole === 'accountant' || (activeRole === 'finance' && isAccountant)
+                    ? 'Accountant Desk'
                     : activeRole === 'finance'
                     ? 'Finance Hub'
                     : activeRole === 'service'

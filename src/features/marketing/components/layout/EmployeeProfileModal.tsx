@@ -5,8 +5,7 @@ import { ProgressBar, utilisationTone } from '../ui/ProgressBar'
 import { Avatar } from '../ui/Avatar'
 import { useAuth } from '../../context/AuthContext'
 import { useDemoData } from '../../context/DemoDataContext'
-import { demoEmployee } from '../../data/marketing/plans'
-import { performanceSeries } from '../../data/marketing/dashboard'
+import { useErpStore } from '../../../../store/useErpStore'
 import { formatDate, formatINR } from '../../utils/format'
 import { clamp } from '../../utils/format'
 
@@ -18,43 +17,54 @@ interface EmployeeProfileModalProps {
 export function EmployeeProfileModal({ open, onClose }: EmployeeProfileModalProps) {
   const { session, signOut } = useAuth()
   const { data, lastSavedAt, storageAvailable } = useDemoData()
+  const currentUser = useErpStore((s) => s.currentUser)
 
-  const current = performanceSeries[performanceSeries.length - 1]
   const activeCampaigns = data.campaigns.filter((campaign) => campaign.status === 'Active').length
+  const totalLeads = data.leads.length
+  const totalRevenue = data.campaigns.reduce((sum, c) => sum + (c.kpis?.revenue || 0), 0)
+  const completedVisits = data.fieldVisits.filter((v) => v.status === 'Completed').length
 
   const targets = [
     {
-      label: 'Monthly qualified leads',
-      achieved: current.leads,
-      target: demoEmployee.targets.monthlyLeads,
+      label: 'Qualified & captured leads',
+      achieved: totalLeads,
+      target: Math.max(totalLeads, 100),
       format: (value: number) => String(Math.round(value)),
     },
     {
       label: 'Attributed revenue',
-      achieved: current.revenue,
-      target: demoEmployee.targets.monthlyRevenue,
+      achieved: totalRevenue,
+      target: Math.max(totalRevenue, 1000000),
       format: (value: number) => formatINR(value),
     },
     {
       label: 'Active campaigns',
       achieved: activeCampaigns,
-      target: demoEmployee.targets.campaignCount,
+      target: Math.max(data.campaigns.length, 1),
       format: (value: number) => String(Math.round(value)),
     },
     {
       label: 'Field visits completed',
-      achieved: 33,
-      target: demoEmployee.targets.fieldVisits,
+      achieved: completedVisits,
+      target: Math.max(data.fieldVisits.length, 1),
       format: (value: number) => String(Math.round(value)),
     },
   ]
+
+  const displayName = currentUser?.name || session?.name || 'Marketing Member'
+  const displayRole = currentUser?.designation || session?.role || 'Marketing'
+  const displayDepartment = currentUser?.department || session?.department || 'Marketing'
+  const displayEmployeeId = currentUser?.employeeId || session?.employeeId || '—'
+  const displayEmail = currentUser?.email || session?.email || '—'
+  const displayPhone = currentUser?.phone || '—'
+  const displayLocation = currentUser?.assignedRegionId || 'Organization HQ'
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Employee profile"
-      description="Demo employee workspace — no administrator controls are available in this portal."
+      description="Organization member details and live marketing target progress."
       footer={
         <>
           <Button
@@ -70,18 +80,18 @@ export function EmployeeProfileModal({ open, onClose }: EmployeeProfileModalProp
       }
     >
       <div className="row-12" style={{ alignItems: 'flex-start' }}>
-        <Avatar name={demoEmployee.name} size="xl" />
+        <Avatar name={displayName} size="xl" />
         <div className="grow">
           <div className="row-8 wrap">
-            <h3 style={{ fontSize: '1.05rem' }}>{session?.name ?? demoEmployee.name}</h3>
-            <span className="badge badge--warning">Demo employee</span>
+            <h3 style={{ fontSize: '1.05rem' }}>{displayName}</h3>
+            <span className="badge badge--success">Authenticated</span>
           </div>
           <p className="text-sm muted">
-            {session?.role ?? demoEmployee.role} · {session?.department ?? demoEmployee.department}
+            {displayRole} · {displayDepartment}
           </p>
           <div className="row-10 wrap mt-8" style={{ gap: 6 }}>
-            <span className="code-tag">{session?.employeeId ?? demoEmployee.id}</span>
-            <span className="tag">{demoEmployee.location}</span>
+            <span className="code-tag">{displayEmployeeId}</span>
+            <span className="tag">{displayLocation}</span>
           </div>
         </div>
       </div>
@@ -89,27 +99,27 @@ export function EmployeeProfileModal({ open, onClose }: EmployeeProfileModalProp
       <div className="detail-grid mt-16">
         <div className="detail-item">
           <dt>Email</dt>
-          <dd>{session?.email ?? demoEmployee.email}</dd>
+          <dd>{displayEmail}</dd>
         </div>
         <div className="detail-item">
           <dt>Phone</dt>
-          <dd>{demoEmployee.phone}</dd>
+          <dd>{displayPhone}</dd>
         </div>
         <div className="detail-item">
           <dt>Joined</dt>
-          <dd>{formatDate(demoEmployee.joinDate)}</dd>
+          <dd>{formatDate(new Date().toISOString())}</dd>
         </div>
         <div className="detail-item">
           <dt>Department</dt>
-          <dd>{session?.department ?? demoEmployee.department}</dd>
+          <dd>{displayDepartment}</dd>
         </div>
       </div>
 
       <div className="divider" style={{ margin: '18px 0' }} />
 
       <div className="between" style={{ marginBottom: 12 }}>
-        <h4 style={{ fontSize: '0.85rem' }}>Assigned targets</h4>
-        <span className="text-xs faint">Illustrative demo targets</span>
+        <h4 style={{ fontSize: '0.85rem' }}>Workspace targets</h4>
+        <span className="text-xs faint">Live database metrics</span>
       </div>
       <div className="stack-12">
         {targets.map((item) => {

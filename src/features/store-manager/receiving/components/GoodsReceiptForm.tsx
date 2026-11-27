@@ -331,9 +331,9 @@ export function GoodsReceiptForm({ po, onClose, onSuccess }: GoodsReceiptFormPro
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-              <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleReview} id="grn-to-review">
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', position: 'sticky', bottom: 0, background: 'var(--clr-bg-card, #ffffff)', padding: '12px 0', borderTop: '1px solid var(--clr-border, #f1f5f9)', zIndex: 10 }}>
+              <button className="btn btn-ghost" onClick={onClose} style={{ minHeight: '44px', minWidth: '88px' }}>Cancel</button>
+              <button className="btn btn-primary" onClick={handleReview} style={{ minHeight: '44px' }} id="grn-to-review">
                 Review Receipt →
               </button>
             </div>
@@ -420,9 +420,9 @@ export function GoodsReceiptForm({ po, onClose, onSuccess }: GoodsReceiptFormPro
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-              <button className="btn btn-ghost" onClick={() => setStep('form')}>← Back</button>
-              <button className="btn btn-primary" onClick={handleSubmit} disabled={isSubmitting} id="grn-submit">
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', position: 'sticky', bottom: 0, background: 'var(--clr-bg-card, #ffffff)', padding: '12px 0', borderTop: '1px solid var(--clr-border, #f1f5f9)', zIndex: 10 }}>
+              <button className="btn btn-ghost" onClick={() => setStep('form')} style={{ minHeight: '44px' }}>← Back</button>
+              <button className="btn btn-primary" onClick={handleSubmit} disabled={isSubmitting} style={{ minHeight: '44px' }} id="grn-submit">
                 {isSubmitting ? 'Posting…' : totalDamagedQty > 0 ? 'Submit for Admin Review & Record Intake' : 'Post GRN to Warehouse'}
               </button>
             </div>

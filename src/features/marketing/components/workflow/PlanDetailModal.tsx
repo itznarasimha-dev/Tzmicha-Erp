@@ -15,7 +15,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import type { MonthlyPlan } from '../../types/workflow'
-import { workflowMonthLabel } from '../../data/marketing/roleWorkflow'
+import { workflowMonthLabel } from '../../utils/marketingHelpers'
 import { useWorkflow, type ExecutionUpdateInput } from '../../hooks/useWorkflow'
 import {
   canDecidePlan,

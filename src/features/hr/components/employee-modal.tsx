@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { fullName, todayISO } from '../lib/utils'
 import { runHrApiAction, hrActions } from '../api-actions'
 import { Button, Field, Input, Modal, Select, Textarea } from './ui'
+import { notifyDepartmentManagerForEmployee } from '../notifications'
 
 interface EmployeeModalProps {
   open: boolean
@@ -13,9 +14,36 @@ interface EmployeeModalProps {
 }
 
 const blank = {
+  employeeId: '',
   firstName: '', lastName: '', email: '', phone: '', gender: 'Female', dob: '', address: '', emergencyContact: '',
-  department: '', designation: '', managerId: '', employmentType: 'Full-time' as EmploymentType, joiningDate: todayISO(),
+  department: '', designation: '', role: '', managerId: '', employmentType: 'Full-time' as EmploymentType, joiningDate: todayISO(),
   status: 'Active' as EmployeeStatus, location: '', salary: '', bankAccount: '', photo: '', bio: '', skills: '',
+}
+
+const ROLE_OPTIONS_BY_DEPARTMENT: Record<string, string[]> = {
+  Marketing: ['Manager', 'Senior', 'Junior'],
+  Sales: ['Coordinator', 'Manager', 'Junior', 'Senior'],
+  Store: ['Store Keeper'],
+  Service: ['Service Manager', 'Service Coordinator', 'Service Engineer', 'Service Employee'],
+  Admin: ['Finance Lead'],
+}
+
+function roleOptionsForDepartment(department: string): string[] {
+  return ROLE_OPTIONS_BY_DEPARTMENT[department] ?? []
+}
+
+function roleCodeForLabel(role: string, department?: string): string | undefined {
+  const label = role.trim().toLowerCase()
+  if (!label) return undefined
+  if (label === 'marketing manager') return 'marketing_manager'
+  if (label === 'marketing senior') return 'marketing_senior'
+  if (label === 'marketing junior') return 'marketing_junior'
+  if (label === 'sales coordinator' || label === 'sales manager' || label === 'sales junior' || label === 'sales senior') return 'sales'
+  if (label === 'store keeper') return 'store_manager'
+  if (label === 'service manager' || label === 'service coordinator' || label === 'service engineer' || label === 'service employee') return 'service'
+  if (label === 'finance lead') return 'finance_controller'
+  if (department === 'Admin') return 'finance_controller'
+  return 'employee'
 }
 
 export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
@@ -29,6 +57,7 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
     setErrors({})
     if (employee) {
       setForm({
+        employeeId: employee.id,
         firstName: employee.firstName,
         lastName: employee.lastName,
         email: employee.email,
@@ -39,6 +68,7 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
         emergencyContact: employee.emergencyContact,
         department: employee.department,
         designation: employee.designation,
+        role: employee.role ?? '',
         managerId: employee.managerId || '',
         employmentType: employee.employmentType,
         joiningDate: employee.joiningDate,
@@ -56,9 +86,17 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
   }, [open, employee, db.settings.departments])
 
   const designations = useMemo(() => {
-    const list = db.settings.designations.filter((d) => !form.department || d.department === form.department)
-    return list.length ? list : db.settings.designations
+    if (!form.department) return []
+    return db.settings.designations.filter((d) => d.department === form.department)
   }, [db.settings.designations, form.department])
+
+  const managerOptions = useMemo(
+    () =>
+      db.employees.filter(
+        (e) => e.status !== 'Terminated' && e.id !== employee?.id && (!form.department || e.department === form.department),
+      ),
+    [db.employees, employee?.id, form.department],
+  )
 
   const set = (key: keyof typeof blank, value: string) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -72,9 +110,11 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
     if (!form.email.trim()) next.email = 'Email is required'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = 'Enter a valid email address'
     else if (db.employees.some((e) => e.email.toLowerCase() === form.email.toLowerCase() && e.id !== employee?.id)) next.email = 'This email is already in use'
-    if (!form.phone.trim()) next.phone = 'Phone is required'
+    if (!employee && form.employeeId.trim() && db.employees.some((e) => e.id === form.employeeId.trim())) next.employeeId = 'Employee ID is already in use'
     if (!form.department) next.department = 'Select a department'
-    if (!form.designation) next.designation = 'Select or enter a designation'
+    if (form.department && !roleOptionsForDepartment(form.department).includes(form.designation)) next.designation = 'Select a valid designation for this department'
+    if (form.role && form.department && !roleOptionsForDepartment(form.department).includes(form.role)) next.role = 'Select a valid role for this department'
+    if (!form.phone.trim()) next.phone = 'Phone is required'
     if (!form.joiningDate) next.joiningDate = 'Joining date is required'
     if (!form.salary || Number(form.salary) <= 0) next.salary = 'Enter a valid annual salary'
     if (form.dob && form.dob >= form.joiningDate) next.dob = 'Date of birth must be before joining date'
@@ -90,19 +130,20 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
     if (dataSource === 'api') {
       const dept = (db.settings.departments as Array<{ id?: string; name: string }>).find((d) => d.name === form.department)
       const desig = (db.settings.designations as Array<{ id?: string; name: string; department?: string }>).find(
-        (d) => d.name === form.designation && (!form.department || d.department === form.department || !d.department),
+        (d) => d.name === form.designation && d.department === form.department,
       )
       if (!dept?.id) {
-        toast('Department mapping missing', 'error', 'Cannot save to API: selected department has no server ID. Refresh HR data and try again.')
+        toast('Invalid department', 'error', 'The selected department is not available for employee management.')
         return
       }
       if (!desig?.id) {
-        toast('Designation mapping missing', 'error', 'Cannot save to API: selected designation has no server ID. Refresh HR data and try again.')
+        toast('Invalid designation', 'error', 'The selected designation is not valid for the selected department.')
         return
       }
       setSaving(true)
       const ui = { dataSource, refreshFromApi, toast }
       const basePayload = {
+        roleCode: roleCodeForLabel(form.role, dept.name),
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
         email: form.email.trim(),
@@ -153,6 +194,7 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
         emergencyContact: form.emergencyContact.trim(),
         department: form.department,
         designation: form.designation,
+        role: form.role.trim(),
         managerId: form.managerId || null,
         manager: manager ? fullName(manager) : 'Executive Office',
         employmentType: form.employmentType,
@@ -174,14 +216,17 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
         toast('Employee profile updated (demo)', 'success', `${payload.firstName} ${payload.lastName} saved in demo data only.`)
       } else {
         const maxId = Math.max(...db.employees.map((e) => Number(e.id.replace(/\D/g, '')) || 0), 0)
-        const id = `EMP-${String(maxId + 1).padStart(3, '0')}`
+        const generatedId = `EMP-${String(maxId + 1).padStart(3, '0')}`
+        const id = form.employeeId.trim() || generatedId
         const newEmployee: Employee = {
           ...payload,
           id,
+          role: form.role.trim(),
           photo: form.photo.trim(),
           documents: [],
         }
         update((d) => ({ ...d, employees: [newEmployee, ...d.employees] }))
+        notifyDepartmentManagerForEmployee({ ...newEmployee })
         logActivity('employee', 'New employee added', `${newEmployee.firstName} ${newEmployee.lastName} - ${newEmployee.designation}`)
         toast('Employee added (demo)', 'success', `${newEmployee.firstName} ${newEmployee.lastName} added as ${id} (demo data only).`)
       }
@@ -211,6 +256,9 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
             <h3 className="text-sm font-semibold">Personal information</h3>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Employee ID" required error={errors.employeeId} hint={dataSource === 'api' ? 'API mode: server-generated employee ID' : undefined}>
+              <Input value={form.employeeId} disabled={dataSource === 'api' && !employee} onChange={(e) => set('employeeId', e.target.value)} placeholder={employee ? 'Employee ID' : 'e.g. EMP-2026-07'} invalid={!!errors.employeeId} />
+            </Field>
             <Field label="First name" required error={errors.firstName}><Input value={form.firstName} onChange={(e) => set('firstName', e.target.value)} placeholder="e.g. Nadia" invalid={!!errors.firstName} /></Field>
             <Field label="Last name" required error={errors.lastName}><Input value={form.lastName} onChange={(e) => set('lastName', e.target.value)} placeholder="e.g. Rahman" invalid={!!errors.lastName} /></Field>
             <Field label="Work email" required error={errors.email}><Input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="name@titanhr.demo" invalid={!!errors.email} /></Field>
@@ -230,21 +278,27 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Department" required error={errors.department}>
-              <Select value={form.department} onChange={(e) => { set('department', e.target.value); setForm((f) => ({ ...f, department: e.target.value, designation: '' })) }}>
+              <Select value={form.department} onChange={(e) => { set('department', e.target.value); setForm((f) => ({ ...f, department: e.target.value, designation: '', role: roleOptionsForDepartment(e.target.value)[0] || '' })) }}>
                 <option value="">Select department</option>
                 {db.settings.departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
               </Select>
             </Field>
             <Field label="Designation" required error={errors.designation}>
-              <Select value={form.designation} onChange={(e) => set('designation', e.target.value)}>
+              <Select value={form.designation} onChange={(e) => set('designation', e.target.value)} disabled={!form.department || designations.length === 0}>
                 <option value="">Select designation</option>
                 {designations.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
               </Select>
             </Field>
+            <Field label="Role">
+              <Select value={form.role} onChange={(e) => set('role', e.target.value)}>
+                <option value="">None</option>
+                {roleOptionsForDepartment(form.department).map((role) => <option key={role} value={role}>{role}</option>)}
+              </Select>
+            </Field>
             <Field label="Reporting manager">
               <Select value={form.managerId} onChange={(e) => set('managerId', e.target.value)}>
-                <option value="">Executive Office</option>
-                {db.employees.filter((e) => e.status !== 'Terminated' && e.id !== employee?.id).map((e) => <option key={e.id} value={e.id}>{fullName(e)} · {e.designation}</option>)}
+                <option value="">No reporting manager</option>
+                {managerOptions.map((e) => <option key={e.id} value={e.id}>{fullName(e)} · {e.designation} · {e.department}</option>)}
               </Select>
             </Field>
             <Field label="Employment type">

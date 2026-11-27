@@ -9,8 +9,7 @@ import {
   Search,
   Filter,
   ChevronLeft,
-  ChevronRight,
-  RotateCcw
+  ChevronRight
 } from 'lucide-react';
 import { useSchedule } from '../../../context/ScheduleContext';
 import { useRole } from '../../../context/RoleContext';
@@ -27,8 +26,7 @@ export default function MyScheduleTab() {
     checkIn,
     checkOut,
     rescheduleSchedule,
-    reassignEngineer,
-    resetToDemoData
+    reassignEngineer
   } = useSchedule();
   const { roleId, currentRole } = useRole();
 
@@ -322,16 +320,6 @@ export default function MyScheduleTab() {
             </label>
           )}
 
-          {/* Reset Demo Data Button */}
-          <button
-            type="button"
-            className="btn-compact btn-secondary-outline"
-            title="Reset demonstration data"
-            onClick={resetToDemoData}
-          >
-            <RotateCcw size={13} />
-            <span>Reset Demo</span>
-          </button>
         </div>
       </div>
 

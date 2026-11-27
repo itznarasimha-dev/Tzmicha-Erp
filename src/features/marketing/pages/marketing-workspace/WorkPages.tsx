@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowRight,
@@ -90,9 +91,9 @@ export function WorkAssignmentPage({ mode = 'center' }: { mode?: 'center' | 'sen
   const sectors = mode === 'senior' ? scope.mySectors : department.sectors
   const tasks = scope.tasks
   const stats = taskStats(tasks)
-  const team = mode === 'senior' ? scope.team : department.employees.filter((employee) => employee.role === 'junior')
-  const seniors = department.employees.filter((employee) => employee.role === 'senior')
-  const juniors = department.employees.filter((employee) => employee.role === 'junior')
+  const team = mode === 'senior' ? scope.team : department.employees.filter((employee) => employee.role === 'junior' && employee.status === 'Active')
+  const seniors = department.employees.filter((employee) => employee.role === 'senior' && employee.status === 'Active')
+  const juniors = department.employees.filter((employee) => employee.role === 'junior' && employee.status === 'Active')
   const sectorOptions = sectors.map((sector) => ({ value: sector.id, label: sector.name }))
   const taskTemplates = [
     { title: 'Field visits and lead capture', detail: 'Visit target businesses, capture verified leads and schedule the first follow-up.', quantity: 30 },
@@ -412,8 +413,8 @@ function TaskReassignModal({ task, onClose }: { task: MarketingTask | null; onCl
   }, [task?.id])
 
   if (!task) return null
-  const seniors = employees.filter((employee) => employee.role === 'senior')
-  const juniors = employees.filter((employee) => employee.role === 'junior' && employee.sectorId === task.sectorId)
+  const seniors = employees.filter((employee) => employee.role === 'senior' && employee.status === 'Active')
+  const juniors = employees.filter((employee) => employee.role === 'junior' && employee.status === 'Active' && employee.sectorId === task.sectorId)
   const valid = assigneeType === 'sector' ? Boolean(seniorId) : assigneeType === 'senior' ? Boolean(seniorId) : Boolean(juniorId)
 
   return (
@@ -593,6 +594,7 @@ export function TasksPage() {
   const department = useMarketingDepartment()
   const scope = useMmsScope()
   const actor = useMmsActor()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [view, setView] = useState<'board' | 'list'>('board')
   const [filter, setFilter] = useState('active')
   const [query, setQuery] = useState('')
@@ -602,6 +604,17 @@ export function TasksPage() {
   const [progressTask, setProgressTask] = useState<MarketingTask | null>(null)
   const [reviewTask, setReviewTask] = useState<MarketingTask | null>(null)
   const [noteTask, setNoteTask] = useState<MarketingTask | null>(null)
+
+  useEffect(() => {
+    const requested = searchParams.get('task')
+    if (!requested) return
+    const match = scope.tasks.find((task) => task.id === requested)
+    if (!match) return
+    setDetailTask(match)
+    const next = new URLSearchParams(searchParams)
+    next.delete('task')
+    setSearchParams(next, { replace: true })
+  }, [scope.tasks, searchParams, setSearchParams])
 
   const stats = taskStats(scope.tasks)
   const sectors = scope.mySectors.length ? scope.mySectors : department.sectors

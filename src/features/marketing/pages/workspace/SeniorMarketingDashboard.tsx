@@ -59,17 +59,17 @@ import { Avatar } from '../../components/ui/Avatar'
 import { useRoleWorkspace } from '../../context/RoleWorkspaceContext'
 import { useDemoRole } from '../../context/DemoRoleContext'
 import { useToast } from '../../context/ToastContext'
+import { useMarketingDepartment } from '../../context/MarketingDepartmentContext'
 import {
-  CONVERSION_FUNNEL,
-  DAILY_LEAD_SERIES,
-  EMPLOYEE_PERFORMANCE,
-  LEAD_LOCATION_SERIES,
-  LEAD_SOURCE_SERIES,
-  MONTHLY_LEAD_SERIES,
-  TOTAL_BUDGET_SPENT,
-} from '../../data/marketing/workspace'
-import { seedCampaigns } from '../../data/marketing/campaigns'
-import { seedLeads } from '../../data/marketing/leads'
+  buildCampaignViews,
+  buildConversionFunnel,
+  buildDailyLeadSeries,
+  buildEmployeePerformance,
+  buildLocationSeries,
+  buildMonthlyLeadSeries,
+  buildSourceSeries,
+  recentMonths,
+} from '../../utils/teamAdapters'
 import type { WorkspaceIdea, WorkspaceLead, WorkspaceTask } from '../../types/workspace'
 import { formatINR, formatINRCompact, formatNumber, formatPercent } from '../../utils/format'
 import { formatDateShort } from '../../utils/format'
@@ -86,8 +86,8 @@ const BOARD_COLUMNS: Array<{ id: WorkspaceTask['status']; label: string }> = [
 export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: string }) {
   const navigate = useNavigate()
   const { profile } = useDemoRole()
-  const { pushToast } = useToast()
   const exportCsv = useCsvExport()
+  const department = useMarketingDepartment()
   const {
     tasks,
     ideas,
@@ -98,6 +98,31 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
     logActivity,
   } = useRoleWorkspace()
   const chartAnim = useChartAnimation()
+
+  const months = useMemo(() => recentMonths(6), [])
+  const perf = useMemo(
+    () =>
+      buildEmployeePerformance(
+        department,
+        (employee) =>
+          employee.status === 'Active' && (employee.role === 'senior' || employee.role === 'junior'),
+        months,
+      ),
+    [department, months],
+  )
+  const seedCampaigns = useMemo(() => buildCampaignViews(department), [department])
+  const CONVERSION_FUNNEL = useMemo(() => buildConversionFunnel(department), [department])
+  const DAILY_LEAD_SERIES = useMemo(() => buildDailyLeadSeries(department), [department])
+  const MONTHLY_LEAD_SERIES = useMemo(() => buildMonthlyLeadSeries(department, months), [department, months])
+  const LEAD_LOCATION_SERIES = useMemo(() => buildLocationSeries(department), [department])
+  const LEAD_SOURCE_SERIES = useMemo(() => buildSourceSeries(department), [department])
+  const mySectors = useMemo(
+    () => department.sectors.filter((sector) => sector.leaderId === profile.employeeId),
+    [department.sectors, profile.employeeId],
+  )
+  const sectorBudget = mySectors.reduce((sum, sector) => sum + sector.budget, 0)
+  const sectorSpent = mySectors.reduce((sum, sector) => sum + sector.spent, 0)
+  const previousLeadPoint = MONTHLY_LEAD_SERIES[MONTHLY_LEAD_SERIES.length - 2]
 
   const [kpiDetail, setKpiDetail] = useState<KpiDetail | null>(null)
   const [taskModal, setTaskModal] = useState(false)
@@ -119,20 +144,28 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
   const [leadFilter, setLeadFilter] = useState('All')
 
   const teamMembers = useMemo(
-    () => EMPLOYEE_PERFORMANCE.filter((member) => member.seniorId === profile.employeeId),
-    [profile.employeeId],
+    () => perf.filter((member) => member.roleId === 'junior' && member.seniorId === profile.employeeId),
+    [perf, profile.employeeId],
   )
-  const myPerformance = EMPLOYEE_PERFORMANCE.find((member) => member.employeeId === profile.employeeId)
+  const myPerformance = perf.find((member) => member.employeeId === profile.employeeId)
   const teamIds = teamMembers.map((member) => member.employeeId)
   const myTasks = tasks.filter((task) => task.assignedToId === profile.employeeId)
   const teamTasks = tasks.filter((task) => teamIds.includes(task.assignedToId) || task.assignedById === profile.employeeId)
   const allVisibleTasks = tasks.filter((task) => task.assignedToId === profile.employeeId || teamIds.includes(task.assignedToId) || task.assignedById === profile.employeeId)
-  const pendingIdeas = ideas.filter((idea) => idea.status === 'Under Senior Review' && (idea.seniorId === profile.employeeId || !idea.seniorId))
-  const pendingExpenses = expenses.filter((expense) => expense.status === 'Under Senior Review' && (expense.seniorId === profile.employeeId || !expense.seniorId))
+  const pendingIdeas = ideas.filter(
+    (idea) =>
+      idea.status === 'Pending Manager Review' &&
+      (idea.seniorId === profile.employeeId || teamIds.includes(idea.submittedById)),
+  )
+  const pendingExpenses = expenses.filter(
+    (expense) =>
+      expense.status === 'Manager Review' &&
+      (expense.seniorId === profile.employeeId || teamIds.includes(expense.submittedById)),
+  )
   const financeExpenses = expenses.filter((expense) => expense.status === 'Finance Review' && (expense.seniorId === profile.employeeId || teamIds.includes(expense.submittedById)))
   const reviewedExpenses = expenses.filter((expense) => teamIds.includes(expense.submittedById))
   const selectedExpense = expenses.find((expense) => expense.id === selectedExpenseId) ?? null
-  const selectedEmployeeData = EMPLOYEE_PERFORMANCE.find((member) => member.employeeId === selectedEmployee)
+  const selectedEmployeeData = perf.find((member) => member.employeeId === selectedEmployee)
   const selectedCampaignData = seedCampaigns.find((campaign) => campaign.id === selectedCampaign)
 
   const teamStats = useMemo(() => {
@@ -164,38 +197,38 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
   })
 
   const teamTrend = useMemo(() => {
-    const months = ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct']
     return months.map((month, index) => {
-      const row: Record<string, string | number> = { month }
+      const row: Record<string, string | number> = { month: month.label }
       teamMembers.forEach((member) => { row[member.name.split(' ')[0]] = member.monthlyTrend[index] ?? 0 })
       row.Team = teamMembers.reduce((sum, member) => sum + (member.monthlyTrend[index] ?? 0), 0)
       return row
     })
-  }, [teamMembers])
+  }, [teamMembers, months])
 
   const teamLeads = [...leads.filter((lead) => lead.ownerId === profile.employeeId || teamIds.includes(lead.ownerId))]
-  const sampleTeamLeads = seedLeads.filter((lead) => teamMembers.some((member) => member.name === lead.assignedTo) || lead.assignedTo === profile.name)
-  const displayedLeads = [...teamLeads, ...sampleTeamLeads].filter((lead) => {
-    if (leadFilter === 'All') return true
-    if (leadFilter === 'Follow-up') return ['Follow-up', 'Interested', 'Contacted'].includes(lead.status)
-    if (leadFilter === 'Qualified') return ['Qualified', 'Converted'].includes(lead.status)
-    if (leadFilter === 'Rejected') return ['Rejected', 'Lost', 'Not Interested'].includes(lead.status)
-    return true
-  }).slice(0, 8)
+  const displayedLeads = teamLeads
+    .filter((lead) => {
+      if (leadFilter === 'All') return true
+      if (leadFilter === 'Follow-up') return lead.status === 'Follow-up'
+      if (leadFilter === 'Qualified') return lead.status === 'Qualified'
+      if (leadFilter === 'Rejected') return lead.status === 'Rejected'
+      return true
+    })
+    .slice(0, 8)
 
   const campaignsInFlight = seedCampaigns.filter((campaign) => campaign.status === 'Active' || campaign.status === 'Planned')
   const campaignActivities = allVisibleTasks.filter((task) => task.category.includes('Campaign') || task.category.includes('Activation') || task.category.includes('Trade')).length
 
   const kpiDetails: Record<string, KpiDetail> = {
-    myTasks: { label: 'My Assigned Tasks', value: String(myTasks.length), previous: '5', change: '+1 task', description: 'Tasks assigned to you by the marketing manager.', points: ['Two tasks are already under review.', 'The weekly team report is due today.', 'Deadlines are set by the manager.'] },
-    members: { label: 'Team Members', value: String(teamMembers.length), previous: '3', change: 'No change', description: 'Junior executives who report to you for marketing delivery.', points: ['Ananya Rao, Vikram Shetty and Rohan Mehta.', 'All three have active lead-generation targets.', 'Neha Kapoor and Aarav Joshi report to Kavya Nair.'] },
-    teamCompleted: { label: 'Team Tasks Completed', value: String(teamTasks.filter((task) => task.status === 'Completed').length), previous: '8', change: '+2 tasks', description: 'Team tasks completed in the current demonstration cycle.', points: ['Completion is based on local workspace task state.', 'You can approve work that is under review.', 'Blocked tasks are excluded from completion.'] },
-    pending: { label: 'Pending Activities', value: String(teamStats.pendingActivities), previous: '11', change: '-2 activities', description: 'Tasks and activities across your own and team assignments that are still open.', points: ['Overdue follow-ups need attention first.', 'One dealer task is blocked on a venue decision.', 'Use the team board to rebalance work.'] },
-    leads: { label: 'Team Leads Generated', value: formatNumber(teamStats.generated), previous: '828', change: '+7.4%', description: 'Combined leads generated by you and your direct junior team.', points: ['Ananya Rao is the largest contributor.', 'Lead generation is tracked to the individual owner.', 'Figures are local demonstration data.'] },
-    qualified: { label: 'Qualified Leads', value: formatNumber(teamStats.qualified), previous: '394', change: '+5.8%', description: 'Qualified leads from your team pipeline.', points: ['Qualification follows the agreed field standard.', 'Qualified leads are ready for the existing conversion workflow.', 'No customer contact is made by this demo.'] },
-    target: { label: 'Team Target Progress', value: formatPercent(teamStats.targetProgress, 1), previous: '91.2%', change: '+4.1 pts', description: 'Combined lead target achievement for you and your direct reports.', points: [`${formatNumber(teamStats.generated)} leads against ${formatNumber(teamStats.target)} target.`, 'Targets include your own senior executive target.', 'Progress is recalculated from demo data.'] },
-    approvals: { label: 'Pending Approvals', value: String(teamStats.pendingApprovals), previous: '2', change: 'Needs action', description: 'Junior ideas and expense claims waiting for your review.', points: ['Expense claims must be forwarded to the manager.', 'You can recommend ideas but cannot give final budget approval.', 'Finance/Admin remains the final financial approver.'] },
-    campaigns: { label: 'Campaign Activities', value: String(campaignActivities), previous: '6', change: '+2 activities', description: 'Team assignments linked to live campaign or activation execution.', points: ['Diwali Retail Blitz is the largest active campaign.', 'Retail and trade activities dominate this week.', 'Campaign outcomes are demonstration data.'] },
+    myTasks: { label: 'My Assigned Tasks', value: String(myTasks.length), previous: '—', change: 'Live', description: 'Tasks assigned to you by the marketing manager.', points: [`${myTasks.filter((task) => task.status === 'Under Review').length} of your tasks are waiting for review.`, `${myTasks.filter((task) => task.status !== 'Completed').length} of your tasks are still open.`, 'Deadlines are set by the manager or the assignment owner.'] },
+    members: { label: 'Team Members', value: String(teamMembers.length), previous: '—', change: 'Live', description: 'Junior executives who report to you for marketing delivery.', points: teamMembers.length ? [`${teamMembers.slice(0, 3).map((member) => member.name).join(', ')} report to you.`, 'Each junior has an individual lead target.', 'Reporting lines come from the shared HR/department employee records.'] : ['No junior executives are currently assigned to you.', 'Ask the manager to assign juniors to your team.', 'Reporting lines come from the shared HR/department employee records.'] },
+    teamCompleted: { label: 'Team Tasks Completed', value: String(teamTasks.filter((task) => task.status === 'Completed').length), previous: '—', change: 'Live', description: 'Team tasks completed in the current cycle.', points: [`${teamStats.completion.toFixed(0)}% of visible team tasks are complete.`, 'Completion is based on shared department task state.', 'Blocked tasks are excluded from completion.'] },
+    pending: { label: 'Pending Activities', value: String(teamStats.pendingActivities), previous: '—', change: 'Live', description: 'Tasks and activities across your own and team assignments that are still open.', points: [`${teamStats.pendingActivities} items are open across you and the team.`, 'Overdue follow-ups need attention first.', 'Use the team board to rebalance work.'] },
+    leads: { label: 'Team Leads Generated', value: formatNumber(teamStats.generated), previous: formatNumber(previousLeadPoint?.leads ?? 0), change: 'Live', description: 'Combined leads generated by you and your direct junior team.', points: [`${teamStats.target ? Math.round((teamStats.generated / teamStats.target) * 100) : 0}% of the combined team target is achieved.`, 'Lead generation is tracked to the individual owner.', 'Figures come from the shared department store.'] },
+    qualified: { label: 'Qualified Leads', value: formatNumber(teamStats.qualified), previous: formatNumber(previousLeadPoint?.qualified ?? 0), change: 'Live', description: 'Qualified leads from your team pipeline.', points: ['Qualification follows the agreed field standard.', 'Qualified leads are visible to the manager in the shared pipeline.', 'Customer contact flows through the existing Sales handover.'] },
+    target: { label: 'Team Target Progress', value: formatPercent(teamStats.targetProgress, 1), previous: '—', change: 'Live', description: 'Combined lead target achievement for you and your direct reports.', points: [`${formatNumber(teamStats.generated)} leads against ${formatNumber(teamStats.target)} target.`, 'Targets include your own senior executive target.', 'Progress is recalculated from the shared department records.'] },
+    approvals: { label: 'In Manager Review', value: String(teamStats.pendingApprovals), previous: '—', change: 'Live', description: 'Team ideas and expense claims currently with the marketing manager.', points: ['Expenses and ideas route directly to the manager.', 'You can monitor progress and coach your team.', 'Finance/Admin remains the final financial approver.'] },
+    campaigns: { label: 'Campaign Activities', value: String(campaignActivities), previous: '—', change: 'Live', description: 'Team assignments linked to live campaign or activation execution.', points: [`${campaignActivities} team tasks reference campaign or activation work.`, `${seedCampaigns.filter((campaign) => campaign.status === 'Active').length} campaigns are active in the department register.`, 'Campaign outcomes update from the shared department store.'] },
   }
 
   const pageMap: Record<string, { title: string; subtitle: string; eyebrow: string }> = {
@@ -205,8 +238,8 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
     leads: { title: 'Lead Generation', subtitle: 'Team lead volume, follow-up quality and the next conversion-ready opportunities.', eyebrow: 'Pipeline execution' },
     campaigns: { title: 'Campaign Execution', subtitle: 'Track live campaign activity, field execution and team contribution.', eyebrow: 'Campaign delivery' },
     performance: { title: 'Team Performance', subtitle: 'Junior executive delivery, client outcomes and target achievement.', eyebrow: 'Performance review' },
-    expenses: { title: 'Expense Review', subtitle: 'Review junior claims, add comments and forward them to the manager.', eyebrow: 'Team expenses' },
-    ideas: { title: 'Ideas & Recommendations', subtitle: 'Submit practical ideas and review what your junior team is proposing.', eyebrow: 'Innovation' },
+    expenses: { title: 'Team Expenses', subtitle: 'Monitor sector claims as they move directly to the manager and Finance.', eyebrow: 'Team expenses' },
+    ideas: { title: 'Ideas & Recommendations', subtitle: 'Submit practical ideas, monitor team proposals and add coaching guidance.', eyebrow: 'Innovation' },
     reports: { title: 'Senior Reports', subtitle: 'Daily, weekly and campaign reporting for your team.', eyebrow: 'Reporting' },
   }
   const page = pageMap[section] ?? pageMap.dashboard
@@ -231,7 +264,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
         <>
           <StatPill icon={<Users size={13} />} label="Direct reports" value={teamMembers.length} />
           <StatPill icon={<ClipboardList size={13} />} label="Open team tasks" value={teamTasks.filter((task) => task.status !== 'Completed').length} />
-          <StatPill icon={<BadgeCheck size={13} />} label="Awaiting my review" value={teamStats.pendingApprovals} />
+          <StatPill icon={<BadgeCheck size={13} />} label="With manager" value={teamStats.pendingApprovals} />
         </>
       }
     >
@@ -241,10 +274,10 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
             <div className="ws-team-hero__copy">
               <span className="ws-team-hero__eyebrow"><Sparkles size={13} /> Today’s team focus</span>
               <h2>Keep the festive field plan moving, then clear the review queue.</h2>
-              <p>You have {myTasks.filter((task) => task.status !== 'Completed').length} open assignments, {pendingExpenses.length} expenses to review and {pendingIdeas.length} junior idea waiting for your recommendation.</p>
+              <p>You have {myTasks.filter((task) => task.status !== 'Completed').length} open assignments, {pendingExpenses.length} team expenses and {pendingIdeas.length} team ideas with the manager.</p>
               <div className="row-8 wrap mt-12">
                 <Button variant="primary" size="sm" icon={<ClipboardCheck size={14} />} onClick={() => navigate(roleWorkspacePath('tasks'))}>Open my board</Button>
-                <Button variant="soft" size="sm" icon={<ReceiptText size={14} />} onClick={() => navigate(roleWorkspacePath('expenses'))}>Review expenses</Button>
+                <Button variant="soft" size="sm" icon={<ReceiptText size={14} />} onClick={() => navigate(roleWorkspacePath('expenses'))}>View expenses</Button>
                 <Button variant="ghost" size="sm" icon={<Activity size={14} />} onClick={() => setActivityModal(true)}>Log today’s activity</Button>
               </div>
             </div>
@@ -256,15 +289,15 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
           </div>
 
           <KpiGrid columns={3}>
-            <KpiCard index={0} label="My Assigned Tasks" value={myTasks.length} format={formatNumber} icon={<ClipboardList size={17} />} tone="var(--chart-2)" trend={{ value: 12.5, label: 'vs last week' }} hint="Assigned by the marketing manager" onClick={() => setKpiDetail(kpiDetails.myTasks)} />
+            <KpiCard index={0} label="My Assigned Tasks" value={myTasks.length} format={formatNumber} icon={<ClipboardList size={17} />} tone="var(--chart-2)" hint="Assigned by the marketing manager" onClick={() => setKpiDetail(kpiDetails.myTasks)} />
             <KpiCard index={1} label="Team Members" value={teamMembers.length} format={formatNumber} icon={<Users size={17} />} tone="var(--chart-1)" hint="Direct junior reports" onClick={() => setKpiDetail(kpiDetails.members)} />
-            <KpiCard index={2} label="Team Tasks Completed" value={teamTasks.filter((task) => task.status === 'Completed').length} format={formatNumber} icon={<Check size={17} />} tone="var(--chart-7)" trend={{ value: 9.4, label: 'vs last week' }} hint={`${teamStats.completion.toFixed(0)}% completion`} onClick={() => setKpiDetail(kpiDetails.teamCompleted)} />
-            <KpiCard index={3} label="Pending Activities" value={teamStats.pendingActivities} format={formatNumber} icon={<CalendarClock size={17} />} tone="var(--chart-3)" trend={{ value: -4.2, label: 'vs last week', positiveIsGood: false }} hint="Open across you and the team" onClick={() => setKpiDetail(kpiDetails.pending)} />
-            <KpiCard index={4} label="Total Leads Generated" value={teamStats.generated} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-5)" trend={{ value: 7.4, label: 'vs September' }} spark={MONTHLY_LEAD_SERIES.map((item) => item.leads)} hint="You + direct reports" onClick={() => setKpiDetail(kpiDetails.leads)} />
-            <KpiCard index={5} label="Qualified Leads" value={teamStats.qualified} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-6)" trend={{ value: 5.8, label: 'vs September' }} spark={MONTHLY_LEAD_SERIES.map((item) => item.qualified)} hint="Team qualification quality" onClick={() => setKpiDetail(kpiDetails.qualified)} />
-            <KpiCard index={6} label="Team Target Progress" value={teamStats.targetProgress} format={(value) => `${value.toFixed(1)}%`} icon={<TrendingUp size={17} />} tone="var(--chart-2)" trend={{ value: 4.1, label: 'pts vs September' }} hint={`${formatNumber(teamStats.generated)} of ${formatNumber(teamStats.target)} target`} onClick={() => setKpiDetail(kpiDetails.target)} />
-            <KpiCard index={7} label="Pending Approvals" value={teamStats.pendingApprovals} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-4)" hint="Ideas + expenses waiting on you" onClick={() => setKpiDetail(kpiDetails.approvals)} />
-            <KpiCard index={8} label="Campaign Activities" value={campaignActivities} format={formatNumber} icon={<Rocket size={17} />} tone="var(--chart-8)" trend={{ value: 14.3, label: 'vs last week' }} hint="Campaign-linked team tasks" onClick={() => setKpiDetail(kpiDetails.campaigns)} />
+            <KpiCard index={2} label="Team Tasks Completed" value={teamTasks.filter((task) => task.status === 'Completed').length} format={formatNumber} icon={<Check size={17} />} tone="var(--chart-7)" hint={`${teamStats.completion.toFixed(0)}% completion`} onClick={() => setKpiDetail(kpiDetails.teamCompleted)} />
+            <KpiCard index={3} label="Pending Activities" value={teamStats.pendingActivities} format={formatNumber} icon={<CalendarClock size={17} />} tone="var(--chart-3)" hint="Open across you and the team" onClick={() => setKpiDetail(kpiDetails.pending)} />
+            <KpiCard index={4} label="Total Leads Generated" value={teamStats.generated} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-5)" spark={MONTHLY_LEAD_SERIES.map((item) => item.leads)} hint="You + direct reports" onClick={() => setKpiDetail(kpiDetails.leads)} />
+            <KpiCard index={5} label="Qualified Leads" value={teamStats.qualified} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-6)" spark={MONTHLY_LEAD_SERIES.map((item) => item.qualified)} hint="Team qualification quality" onClick={() => setKpiDetail(kpiDetails.qualified)} />
+            <KpiCard index={6} label="Team Target Progress" value={teamStats.targetProgress} format={(value) => `${value.toFixed(1)}%`} icon={<TrendingUp size={17} />} tone="var(--chart-2)" hint={`${formatNumber(teamStats.generated)} of ${formatNumber(teamStats.target)} target`} onClick={() => setKpiDetail(kpiDetails.target)} />
+            <KpiCard index={7} label="With Manager" value={teamStats.pendingApprovals} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-4)" hint="Team ideas and expenses in review" onClick={() => setKpiDetail(kpiDetails.approvals)} />
+            <KpiCard index={8} label="Campaign Activities" value={campaignActivities} format={formatNumber} icon={<Rocket size={17} />} tone="var(--chart-8)" hint="Campaign-linked team tasks" onClick={() => setKpiDetail(kpiDetails.campaigns)} />
           </KpiGrid>
 
           <div className="ws-grid ws-grid--2-1 mt-18">
@@ -307,7 +340,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
                 ))}
                 {!teamStats.pendingApprovals ? <EmptyBlock title="Review queue is clear" description="New junior submissions will appear here." icon={<BadgeCheck size={20} />} /> : null}
               </div>
-              <PermissionNote role="senior">You can recommend and forward. You cannot give final marketing or financial approval.</PermissionNote>
+              <PermissionNote role="senior">You can monitor, assign and coach. You cannot give final marketing or financial approval.</PermissionNote>
             </SectionCard>
           </div>
 
@@ -476,10 +509,10 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
       {section === 'leads' ? (
         <>
           <KpiGrid columns={4}>
-            <KpiCard index={0} label="Team leads" value={teamStats.generated} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-2)" trend={{ value: 7.4, label: 'vs September' }} spark={DAILY_LEAD_SERIES.map((item) => item.leads)} hint="You and your direct team" />
-            <KpiCard index={1} label="Qualified" value={teamStats.qualified} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-1)" trend={{ value: 5.8, label: 'vs September' }} hint={`${((teamStats.qualified / teamStats.generated) * 100).toFixed(1)}% qualification`} />
-            <KpiCard index={2} label="Follow-ups due" value={teamLeads.filter((lead) => lead.status === 'Follow-up').length + sampleTeamLeads.filter((lead) => ['Follow-up', 'Interested', 'Contacted'].includes(lead.status)).length} format={formatNumber} icon={<CalendarClock size={17} />} tone="var(--chart-3)" hint="Team-wide next contacts" />
-            <KpiCard index={3} label="Conversions" value={teamStats.conversions} format={formatNumber} icon={<TrendingUp size={17} />} tone="var(--chart-5)" trend={{ value: 3.9, label: 'vs September' }} hint="Team-attributed customers" />
+            <KpiCard index={0} label="Team leads" value={teamStats.generated} format={formatNumber} icon={<Target size={17} />} tone="var(--chart-2)" spark={DAILY_LEAD_SERIES.map((item) => item.leads)} hint="You and your direct team" />
+            <KpiCard index={1} label="Qualified" value={teamStats.qualified} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-1)" hint={`${((teamStats.qualified / teamStats.generated) * 100).toFixed(1)}% qualification`} />
+            <KpiCard index={2} label="Follow-ups due" value={teamLeads.filter((lead) => lead.status === 'Follow-up').length} format={formatNumber} icon={<CalendarClock size={17} />} tone="var(--chart-3)" hint="Team-wide next contacts" />
+            <KpiCard index={3} label="Conversions" value={teamStats.conversions} format={formatNumber} icon={<TrendingUp size={17} />} tone="var(--chart-5)" hint="Team-attributed customers" />
           </KpiGrid>
 
           <div className="ws-grid ws-grid--2-1 mt-18">
@@ -500,20 +533,16 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
           <SectionCard title="Team lead workspace" subtitle="Add leads, update follow-ups and keep quality visible." className="mt-18" actions={<Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={() => setLeadModal(true)}>Add lead</Button>}>
             <div className="ws-inline-toolbar muted-toolbar">
               <FilterTabs ariaLabel="Team lead filter" value={leadFilter} onChange={setLeadFilter} options={[{ id: 'All', label: 'All' }, { id: 'Follow-up', label: 'Follow-up' }, { id: 'Qualified', label: 'Qualified' }, { id: 'Rejected', label: 'Rejected' }]} />
-              <span className="text-xs muted">{displayedLeads.length} sample leads</span>
+              <span className="text-xs muted">{displayedLeads.length} team leads</span>
             </div>
             <div className="ws-lead-grid">
               {displayedLeads.map((lead) => (
-                <button type="button" className="ws-lead-card" key={lead.id} onClick={() => {
-                  const workspaceLead = leads.find((item) => item.id === lead.id)
-                  if (workspaceLead) setSelectedLead(workspaceLead)
-                  else pushToast({ title: lead.name, description: 'This is a read-only sample lead from the existing ERP lead module. Add a workspace lead to update follow-ups here.', tone: 'info' })
-                }}>
+                <button type="button" className="ws-lead-card" key={lead.id} onClick={() => setSelectedLead(lead)}>
                   <div className="ws-lead-card__head"><Avatar name={lead.name} size="sm" /><StatusBadge status={lead.status} /></div>
                   <h3>{lead.name}</h3>
                   <p>{lead.company}</p>
                   <div className="ws-lead-card__meta"><span>{lead.location}</span><span>{lead.source}</span></div>
-                  <div className="ws-lead-card__foot"><span>Owner · {'assignedTo' in lead ? lead.assignedTo : lead.ownerName}</span><span>{formatDateShort(lead.createdAt)}</span></div>
+                  <div className="ws-lead-card__foot"><span>Owner · {lead.ownerName}</span><span>{formatDateShort(lead.createdAt)}</span></div>
                 </button>
               ))}
             </div>
@@ -528,7 +557,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
               <div className="ws-checklist">
                 {['Follow-up within 24 hours of lead capture', 'Capture requirement and decision timeline', 'Mark qualified only with a verified next step', 'Hand qualified leads to the existing sales workflow', 'Record every field activity for manager visibility'].map((item) => <div key={item} className="ws-checklist__row"><span><Check size={12} /></span>{item}</div>)}
               </div>
-              <div className="callout callout--info mt-12"><Target size={14} /><span>Qualified leads remain in the workspace for demonstration. The existing ERP lead module continues to own conversion.</span></div>
+              <div className="callout callout--info mt-12"><Target size={14} /><span>Qualified leads stay visible in the shared pipeline until the manager moves them to the existing Sales handover flow.</span></div>
             </SectionCard>
           </div>
           <DemoFooter />
@@ -629,35 +658,34 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
         <>
           <KpiGrid columns={4}>
             <KpiCard index={0} label="Team expenses" value={reviewedExpenses.reduce((sum, expense) => sum + expense.amount, 0)} format={formatINRCompact} icon={<ReceiptText size={17} />} tone="var(--chart-2)" hint={`${reviewedExpenses.length} junior claims`} />
-            <KpiCard index={1} label="Awaiting my review" value={pendingExpenses.length} format={formatNumber} icon={<ClipboardCheck size={17} />} tone="var(--chart-3)" hint="Forward reviewed claims to the manager" />
+            <KpiCard index={1} label="With Manager" value={pendingExpenses.length} format={formatNumber} icon={<ClipboardCheck size={17} />} tone="var(--chart-3)" hint="Manager reviews and forwards to Finance" />
             <KpiCard index={2} label="With Finance/Admin" value={financeExpenses.length} format={formatNumber} icon={<ShieldCheck size={17} />} tone="var(--chart-5)" hint="Final financial approval pending" />
             <KpiCard index={3} label="Approved claims" value={reviewedExpenses.filter((expense) => expense.status === 'Approved').length} format={formatNumber} icon={<BadgeCheck size={17} />} tone="var(--chart-7)" hint="Demo-approved records" />
           </KpiGrid>
 
           <div className="ws-grid ws-grid--2-1 mt-18">
-            <SectionCard title="Assigned team budget" subtitle="Field and activity spend available to your team" actions={<Badge tone="info" dot={false}>Local demo</Badge>}>
+            <SectionCard title="Assigned sector budgets" subtitle="Field and activity spend available to your team" actions={<Badge tone="info" dot={false}>{mySectors.length ? `${mySectors.length} sectors` : 'Not assigned'}</Badge>}>
               <div className="ws-budget-band">
-                <div><span>Assigned budget</span><strong>{formatINR(1650000)}</strong><small>Field, travel and activation support</small></div>
-                <div><span>Committed claims</span><strong>{formatINR(TOTAL_BUDGET_SPENT * 0.16)}</strong><small>Local team estimate</small></div>
-                <div><span>Available</span><strong>{formatINR(1650000 - TOTAL_BUDGET_SPENT * 0.16)}</strong><small>Before pending approvals</small></div>
+                <div><span>Assigned budget</span><strong>{formatINR(sectorBudget)}</strong><small>{mySectors.length ? mySectors.map((sector) => sector.name).join(', ') : 'Ask the manager to assign a sector'}</small></div>
+                <div><span>Committed spend</span><strong>{formatINR(sectorSpent)}</strong><small>Recorded across your sectors</small></div>
+                <div><span>Available</span><strong>{formatINR(Math.max(0, sectorBudget - sectorSpent))}</strong><small>Before pending approvals</small></div>
               </div>
-              <div className="mt-16"><ProgressBar showValue label="Budget utilisation" value={Math.min(100, (TOTAL_BUDGET_SPENT * 0.16 / 1650000) * 100)} tone="success" /></div>
-              <div className="callout callout--warning mt-12"><ShieldCheck size={14} /><span>Your review is a recommendation. The manager reviews the business need and Finance/Admin gives final approval.</span></div>
+              <div className="mt-16"><ProgressBar showValue label="Budget utilisation" value={sectorBudget ? Math.min(100, (sectorSpent / sectorBudget) * 100) : 0} tone="success" /></div>
+              <div className="callout callout--warning mt-12"><ShieldCheck size={14} /><span>Claims go directly to the manager. Manager approval then routes the claim to Finance/Admin for final approval.</span></div>
             </SectionCard>
             <SectionCard title="Expense workflow" subtitle="Who acts next">
-              <ApprovalStepper currentStage="senior" status="Under Senior Review" />
+              <ApprovalStepper currentStage="manager" status="Manager Review" />
               <div className="ws-route-list mt-12">
-                <div><span>1</span><strong>Junior submits</strong><small>Claim linked to an assigned task</small></div>
-                <div><span>2</span><strong>You review</strong><small>Verify evidence and forward with comments</small></div>
-                <div><span>3</span><strong>Manager</strong><small>Checks budget and marketing need</small></div>
-                <div><span>4</span><strong>Finance/Admin</strong><small>Final financial approval only</small></div>
+                <div><span>1</span><strong>Team member submits</strong><small>Claim linked to an assigned task</small></div>
+                <div><span>2</span><strong>Manager reviews</strong><small>Checks budget and marketing need</small></div>
+                <div><span>3</span><strong>Finance/Admin</strong><small>Final financial approval only</small></div>
               </div>
             </SectionCard>
           </div>
 
           <div className="ws-inline-toolbar mt-18">
             <FilterTabs ariaLabel="Expense review queue" value={expenseTab} onChange={setExpenseTab} options={[
-              { id: 'pending', label: 'Awaiting review', count: pendingExpenses.length },
+              { id: 'pending', label: 'With manager', count: pendingExpenses.length },
               { id: 'finance', label: 'Finance stage', count: financeExpenses.length },
               { id: 'all', label: 'All team claims', count: reviewedExpenses.length },
             ]} />
@@ -666,9 +694,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
           <div className="ws-expense-grid">
             {(expenseTab === 'pending' ? pendingExpenses : expenseTab === 'finance' ? financeExpenses : reviewedExpenses).map((expense) => (
               <ExpenseCard key={expense.id} expense={expense} onClick={() => setSelectedExpenseId(expense.id)} actions={
-                expense.status === 'Under Senior Review'
-                  ? <Button variant="soft" size="xs" onClick={() => setSelectedExpenseId(expense.id)}>Review claim</Button>
-                  : <Badge tone="neutral">Read-only</Badge>
+                <Badge tone="neutral">Read-only</Badge>
               } />
             ))}
           </div>
@@ -681,19 +707,19 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
       {section === 'ideas' ? (
         <>
           <div className="ws-inline-toolbar">
-            <FilterTabs ariaLabel="Idea scope" value={ideaTab} onChange={setIdeaTab} options={[{ id: 'junior', label: 'From my juniors', count: pendingIdeas.length }, { id: 'mine', label: 'My ideas', count: ideas.filter((idea) => idea.submittedById === profile.employeeId).length }, { id: 'all', label: 'All visible', count: ideas.length }]} />
+            <FilterTabs ariaLabel="Idea scope" value={ideaTab} onChange={setIdeaTab} options={[{ id: 'junior', label: 'From my team', count: pendingIdeas.length }, { id: 'mine', label: 'My ideas', count: ideas.filter((idea) => idea.submittedById === profile.employeeId).length }, { id: 'all', label: 'All visible', count: ideas.length }]} />
             <Button variant="primary" size="sm" icon={<Lightbulb size={14} />} onClick={() => setIdeaModal(true)}>Submit new idea</Button>
           </div>
 
           {ideaTab === 'junior' ? (
             <>
-              <SectionHeading title="Junior ideas awaiting recommendation" subtitle="Review the opportunity and either recommend it to the manager or return it with feedback." />
+              <SectionHeading title="Team ideas with the manager" subtitle="Monitor progress and add coaching guidance. The manager owns the approval decision." />
               <div className="ws-idea-grid">
                 {pendingIdeas.map((idea) => (
-                  <IdeaCard key={idea.id} idea={idea} actions={<><Button variant="ghost" size="xs" onClick={() => setSelectedIdea(idea)}>Open</Button><Button variant="soft" size="xs" onClick={() => setSelectedIdea(idea)}>Review</Button></>} />
+                  <IdeaCard key={idea.id} idea={idea} actions={<Button variant="ghost" size="xs" onClick={() => setSelectedIdea(idea)}>Open</Button>} />
                 ))}
               </div>
-              {!pendingIdeas.length ? <EmptyBlock title="No junior ideas waiting" description="New submissions from your direct reports will appear here." icon={<Lightbulb size={20} />} /> : null}
+              {!pendingIdeas.length ? <EmptyBlock title="No team ideas in review" description="New submissions from your team will appear here while the manager reviews them." icon={<Lightbulb size={20} />} /> : null}
             </>
           ) : null}
 
@@ -702,7 +728,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
               <SectionHeading title={ideaTab === 'mine' ? 'My submitted ideas' : 'All visible ideas'} subtitle="Track the manager’s response and the status of each recommendation." />
               <div className="ws-idea-grid">
                 {(ideaTab === 'mine' ? ideas.filter((idea) => idea.submittedById === profile.employeeId) : ideas).map((idea) => (
-                  <IdeaCard key={idea.id} idea={idea} actions={idea.status === 'Under Senior Review' && idea.submittedById !== profile.employeeId ? <Button variant="soft" size="xs" onClick={() => setSelectedIdea(idea)}>Review</Button> : <Badge tone="neutral">View only</Badge>} />
+                  <IdeaCard key={idea.id} idea={idea} actions={<Badge tone="neutral">View only</Badge>} />
                 ))}
               </div>
             </>
@@ -715,9 +741,9 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
               </div>
             </SectionCard>
             <SectionCard title="Approval route" subtitle="Idea progression">
-              <ApprovalStepper currentStage="senior" status="Under Senior Review" />
-              <p className="text-sm muted mt-12">Junior → Senior recommendation → Manager marketing decision → Finance/Admin only when a budget is required.</p>
-              <PermissionNote role="senior">You can recommend, request changes or return an idea. The manager owns the marketing approval.</PermissionNote>
+              <ApprovalStepper currentStage="manager" status="Pending Manager Review" />
+              <p className="text-sm muted mt-12">Team member → Manager marketing decision → Finance/Admin only when a budget is required.</p>
+              <PermissionNote role="senior">You can monitor team ideas and coach the team. The manager owns the marketing approval decision.</PermissionNote>
             </SectionCard>
           </div>
           <DemoFooter />
@@ -742,7 +768,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
             ].map((report) => (
               <article className="ws-report-card" key={report.id}>
                 <span className="ws-report-card__icon" style={{ background: report.tone }}>{report.icon}</span>
-                <div className="grow"><h3>{report.title}</h3><p>{report.detail}</p><small>Updated today · local demo data</small></div>
+                <div className="grow"><h3>{report.title}</h3><p>{report.detail}</p><small>Updated today · shared records</small></div>
                 <div className="ws-report-card__actions"><Button variant="ghost" size="xs" onClick={() => setPreview(report.id)}>Preview</Button><Button variant="soft" size="xs" icon={<Download size={12} />} onClick={() => exportCsv(`senior-${report.id}-report`, [{ header: 'Employee', value: (row) => row.name }, { header: 'Target', value: (row) => row.targetLeads }, { header: 'Leads', value: (row) => row.leadsGenerated }, { header: 'Qualified', value: (row) => row.qualifiedLeads }, { header: 'Follow-ups', value: (row) => row.followUps }], teamMembers)}>CSV</Button></div>
               </article>
             ))}
@@ -756,11 +782,11 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
                 {teamMembers.map((member, index) => <Area key={member.employeeId} type="monotone" dataKey={member.name.split(' ')[0]} stroke={`var(--chart-${(index % 6) + 1})`} fill={`url(#senior-area-${index})`} strokeWidth={2} isAnimationActive={chartAnim} />)}
               </AreaChart>
             </ChartCard>
-            <SectionCard title="Report contents" subtitle="Built from the local workspace">
+            <SectionCard title="Report contents" subtitle="Built from shared department records">
               <div className="ws-checklist">
                 {['Team tasks and completion status', 'Individual lead and quality metrics', 'Campaign-linked activity', 'Expense review and finance stage', 'Coaching notes and blockers', 'No real customer or finance data'].map((item) => <div key={item} className="ws-checklist__row"><span><Check size={12} /></span>{item}</div>)}
               </div>
-              <div className="callout callout--info mt-12"><FileText size={14} /><span>Reports are downloadable CSV demonstrations. They are not official financial or performance records.</span></div>
+              <div className="callout callout--info mt-12"><FileText size={14} /><span>Reports are CSV exports from shared department records; they are not a substitute for official financial sign-off.</span></div>
             </SectionCard>
           </div>
           <DemoFooter />
@@ -774,7 +800,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
       <LeadFormModal open={leadModal} onClose={() => setLeadModal(false)} />
       <LeadUpdateModal open={Boolean(selectedLead)} onClose={() => setSelectedLead(null)} lead={selectedLead} />
       <ActivityLogModal open={activityModal} onClose={() => setActivityModal(false)} />
-      <ExpenseReviewModal open={Boolean(selectedExpense)} onClose={() => setSelectedExpenseId(null)} expense={selectedExpense} mode="senior" />
+      <ExpenseReviewModal open={Boolean(selectedExpense)} onClose={() => setSelectedExpenseId(null)} expense={selectedExpense} mode="view" />
       <SeniorIdeaReviewModal idea={selectedIdea} onClose={() => setSelectedIdea(null)} />
 
       <Modal
@@ -808,7 +834,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
                 <StatusBadge status={task.status} />
               </button>
             ))}
-            <div className="callout callout--info mt-12"><TrendingUp size={14} /><span>Performance is a demonstration composite. Coaching decisions and targets remain local UI state.</span></div>
+            <div className="callout callout--info mt-12"><TrendingUp size={14} /><span>Performance is a composite from shared department records. Coaching decisions remain with you and the manager.</span></div>
           </div>
         ) : null}
       </Modal>
@@ -840,7 +866,7 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
                 <StatusBadge status={task.status} />
               </button>
             ))}
-            <div className="callout callout--info mt-12"><Activity size={14} /><span>Log field or digital activity to update the demonstration execution record.</span></div>
+            <div className="callout callout--info mt-12"><Activity size={14} /><span>Log field or digital activity to update the shared department execution log.</span></div>
           </div>
         ) : null}
       </Modal>
@@ -849,19 +875,19 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
         open={Boolean(preview)}
         onClose={() => setPreview(null)}
         title="Senior team report preview"
-        description="A demonstration report generated from local workspace records."
+        description="Generated from the shared Marketing department records."
         size="wide"
         footer={<><Button variant="ghost" onClick={() => setPreview(null)}>Close</Button><Button variant="primary" icon={<Download size={14} />} onClick={() => { exportCsv('senior-team-report-preview', [{ header: 'Employee', value: (row) => row.name }, { header: 'Leads', value: (row) => row.leadsGenerated }, { header: 'Qualified', value: (row) => row.qualifiedLeads }, { header: 'Target', value: (row) => row.targetLeads }], teamMembers); setPreview(null) }}>Download CSV</Button></>}
       >
         <div className="ws-report-preview">
-          <div className="ws-report-preview__head"><Badge tone="warning">Demo data</Badge><span>{reportPeriod === 'today' ? 'Today' : reportPeriod === 'month' ? 'October 2026' : 'Week 44 · 2026'}</span></div>
+          <div className="ws-report-preview__head"><Badge tone="info" dot={false}>Shared records</Badge><span>{reportPeriod === 'today' ? 'Today' : reportPeriod === 'month' ? new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' }) : 'This week'}</span></div>
           <div className="ws-report-preview__grid">
             <div><span>Team leads</span><strong>{formatNumber(teamStats.generated)}</strong><small>{formatNumber(teamStats.qualified)} qualified</small></div>
             <div><span>Target progress</span><strong>{formatPercent(teamStats.targetProgress, 1)}</strong><small>{formatNumber(teamStats.target)} target</small></div>
             <div><span>Task completion</span><strong>{teamStats.completion.toFixed(0)}%</strong><small>{teamTasks.length} tasks</small></div>
             <div><span>Pending reviews</span><strong>{teamStats.pendingApprovals}</strong><small>Ideas + expenses</small></div>
           </div>
-          <p className="text-sm muted mt-12">This is a local frontend demonstration. It contains no real employee, customer or financial records and is not sent to a manager or Finance/Admin automatically.</p>
+          <p className="text-sm muted mt-12">Assembled from the shared Marketing department records. No employee, customer or financial data is fabricated in this preview.</p>
         </div>
       </Modal>
 
@@ -870,41 +896,16 @@ export function SeniorMarketingDashboard({ section = 'dashboard' }: { section?: 
 }
 
 function SeniorIdeaReviewModal({ idea, onClose }: { idea: WorkspaceIdea | null; onClose: () => void }) {
-  const { updateIdeaStatus } = useRoleWorkspace()
-  const { profile } = useDemoRole()
-  const { pushToast } = useToast()
-  const [comment, setComment] = useState('')
-
   if (!idea) return null
-
-  const decide = (next: 'Pending Manager Review' | 'Changes Requested' | 'Rejected') => {
-    updateIdeaStatus(
-      idea.id,
-      next,
-      {
-        actor: profile.name,
-        role: profile.roleLabel,
-        note: comment.trim() || (next === 'Pending Manager Review' ? 'Recommended to the marketing manager.' : next === 'Rejected' ? 'Returned by the senior executive.' : 'Changes requested before recommendation.'),
-        tone: next === 'Rejected' ? 'danger' : next === 'Changes Requested' ? 'warning' : 'success',
-      },
-      { seniorFeedback: comment.trim() || (next === 'Pending Manager Review' ? 'Recommended for manager review based on field feasibility.' : 'Please refine the idea and resubmit.') },
-    )
-    pushToast({
-      title: next === 'Pending Manager Review' ? 'Recommended to manager' : next === 'Changes Requested' ? 'Changes requested' : 'Idea closed',
-      description: 'The junior executive will see your feedback in the local idea timeline.',
-      tone: next === 'Rejected' ? 'warning' : 'success',
-    })
-    onClose()
-  }
 
   return (
     <Modal
       open={Boolean(idea)}
       onClose={onClose}
       title={idea.title}
-      description={`Submitted by ${idea.submittedByName} · ${idea.createdAt ? formatDateShort(idea.createdAt) : 'Local demo'}`}
+      description={`Submitted by ${idea.submittedByName} · ${idea.createdAt ? formatDateShort(idea.createdAt) : 'Date unavailable'}`}
       size="wide"
-      footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button variant="danger" onClick={() => decide('Rejected')}>Reject</Button><Button variant="soft" onClick={() => decide('Changes Requested')}>Request changes</Button><Button variant="primary" onClick={() => decide('Pending Manager Review')} icon={<Send size={14} />}>Recommend to manager</Button></>}
+      footer={<Button variant="ghost" onClick={onClose}>Close</Button>}
     >
       <div className="ws-idea-detail">
         <p className="text-sm">{idea.description}</p>
@@ -915,8 +916,7 @@ function SeniorIdeaReviewModal({ idea, onClose }: { idea: WorkspaceIdea | null; 
           <div><span>Current status</span><strong>{idea.status}</strong></div>
         </div>
         {idea.seniorFeedback ? <div className="ws-feedback mt-12"><span>Senior feedback</span><p>{idea.seniorFeedback}</p></div> : null}
-        <div className="field mt-16"><label htmlFor="senior-idea-comment">Your recommendation / feedback</label><textarea id="senior-idea-comment" className="textarea" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Explain why this should move to the manager, or what needs to change." /></div>
-        <div className="callout callout--warning mt-12"><ShieldCheck size={14} /><span>Your recommendation is not a budget approval. The manager decides whether to take the idea forward and Finance/Admin gives final financial approval if required.</span></div>
+        <div className="callout callout--warning mt-12"><ShieldCheck size={14} /><span>The manager owns the marketing approval decision. Finance/Admin gives final financial approval if a budget is required.</span></div>
       </div>
     </Modal>
   )

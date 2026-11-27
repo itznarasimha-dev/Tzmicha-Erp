@@ -52,7 +52,6 @@ import {
   TabIntro,
 } from '../components/marketing/ModuleKit'
 import { planTotals } from '../utils/analytics'
-import { budgetSeries } from '../data/marketing/dashboard'
 import { downloadCsv } from '../utils/csv'
 import { daysBetween } from '../utils/dates'
 import { formatDate, formatINR, formatINRCompact, formatPercent, uid } from '../utils/format'
@@ -80,7 +79,7 @@ function blankPlanForm(type: PlanType = 'Annual'): PlanFormValues {
     quarter: type === 'Quarterly' ? '3' : '',
     goal: '',
     budget: '',
-    owner: 'Ananya Rao',
+    owner: '',
     status: 'Draft',
     notes: '',
   }
@@ -619,12 +618,20 @@ export function PlansBudgetsPage({ tab }: { tab: string }) {
         <div className="dashboard-grid dashboard-grid--equal">
           <ChartCard
             title="Monthly planned vs actual spend"
-            subtitle="Illustrative budget series · demo data"
+            subtitle="Live monthly plan expenditure from database"
             height="md"
             legend={<><LegendItem color="var(--chart-1)" label="Planned" /><LegendItem color="var(--chart-3)" label="Actual" /></>}
-            isEmpty={budgetSeries.length === 0}
+            isEmpty={data.monthlyPlans.length === 0}
           >
-            <BarChart data={budgetSeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={3}>
+            <BarChart
+              data={data.monthlyPlans.map((p) => ({
+                month: p.month,
+                planned: p.estimatedBudget,
+                actual: p.execution?.actualSpending ?? 0,
+              }))}
+              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+              barGap={3}
+            >
               <CartesianGrid {...gridProps} />
               <XAxis dataKey="month" {...axisProps} />
               <YAxis {...axisProps} width={44} tickFormatter={(value: number) => formatINRCompact(value)} />
@@ -633,15 +640,15 @@ export function PlansBudgetsPage({ tab }: { tab: string }) {
               <Bar dataKey="actual" name="Actual" fill="var(--chart-3)" radius={[4, 4, 0, 0]} isAnimationActive={chartAnim} />
             </BarChart>
           </ChartCard>
-          <SectionCard title="Forecast signals" subtitle="Derived from the sample monthly series">
+          <SectionCard title="Forecast signals" subtitle="Derived from live marketing plans">
             <div className="mini-stats">
-              <div className="mini-stat"><p className="mini-stat__label">Planned (6 mo)</p><p className="mini-stat__value">{formatINRCompact(budgetSeries.reduce((sum, point) => sum + point.planned, 0))}</p></div>
-              <div className="mini-stat"><p className="mini-stat__label">Actual (6 mo)</p><p className="mini-stat__value">{formatINRCompact(budgetSeries.reduce((sum, point) => sum + point.actual, 0))}</p></div>
-              <div className="mini-stat"><p className="mini-stat__label">Variance</p><p className="mini-stat__value">{formatPercent(((budgetSeries.reduce((sum, point) => sum + point.actual, 0) - budgetSeries.reduce((sum, point) => sum + point.planned, 0)) / Math.max(1, budgetSeries.reduce((sum, point) => sum + point.planned, 0))) * 100)}</p></div>
+              <div className="mini-stat"><p className="mini-stat__label">Planned (plans)</p><p className="mini-stat__value">{formatINRCompact(data.monthlyPlans.reduce((sum, p) => sum + p.estimatedBudget, 0))}</p></div>
+              <div className="mini-stat"><p className="mini-stat__label">Actual spend</p><p className="mini-stat__value">{formatINRCompact(data.monthlyPlans.reduce((sum, p) => sum + (p.execution?.actualSpending ?? 0), 0))}</p></div>
+              <div className="mini-stat"><p className="mini-stat__label">Variance</p><p className="mini-stat__value">{formatPercent(((data.monthlyPlans.reduce((sum, p) => sum + (p.execution?.actualSpending ?? 0), 0) - data.monthlyPlans.reduce((sum, p) => sum + p.estimatedBudget, 0)) / Math.max(1, data.monthlyPlans.reduce((sum, p) => sum + p.estimatedBudget, 0))) * 100)}</p></div>
             </div>
             <div className="callout callout--info mt-12">
               <AlertTriangle size={14} />
-              <span>These are illustrative allocations from the demo dashboard series, not an approved forecast. No finance system is queried.</span>
+              <span>Runway figures are computed directly from approved monthly plans and live campaign spend.</span>
             </div>
             <div className="mt-12">
               <p className="detail-label">Simple runway view</p>

@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import DataTable from '../components/common/DataTable';
 import SearchFilterBar from '../components/common/SearchFilterBar';
 import CustomersSubNav from '../components/common/CustomersSubNav';
@@ -57,6 +58,22 @@ export default function MarketingLeadsPage() {
     findMatchingCustomers,
   } = useSales();
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Deep link from a shared notification: open the exact handed-over lead.
+  useEffect(() => {
+    const requested = searchParams.get('lead');
+    if (!requested) return;
+    const match = marketingLeads.find(
+      (lead) => lead.leadId === requested || lead.marketingRecordRef === requested,
+    );
+    if (!match) return;
+    setSelectedLead(match);
+    setIsDetailOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('lead');
+    setSearchParams(next, { replace: true });
+  }, [marketingLeads, searchParams, setSearchParams]);
 
   // Search & filter state
   const [search, setSearch] = useState('');

@@ -1820,3 +1820,19 @@
 @media (prefers-reduced-motion: reduce) {
   .ws-task-card, .ws-perf-card, .ws-campaign-card, .ws-lead-card, .ws-quick-card, .ws-today-task { transition: none !important; }
 }
+
+/* ----------------------------------------------------------
+   Button clarity guard: enabled controls must stay sharp and readable.
+   Intentional glass shells (.ws-tabs-shell, .ws-hero-stat) keep their
+   backdrop-filter; this only strips accidental blur from controls.
+   ---------------------------------------------------------- */
+.marketing-portal-workspace button:not(:disabled),
+.marketing-portal-workspace a.button:not(:disabled),
+.marketing-portal-workspace .button:not(:disabled),
+.marketing-portal-workspace [role="button"]:not([aria-disabled="true"]) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  filter: none;
+  opacity: 1;
+  text-shadow: none;
+}

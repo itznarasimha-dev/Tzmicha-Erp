@@ -35,7 +35,7 @@ import { useHRData } from '../../context/HRContext'
 import { useDemoRole } from '../../context/DemoRoleContext'
 import { hrPermissionSummary } from '../../config/hrNavigation'
 import { FilterTabs, useCsvExport } from '../workspace/workspaceShared'
-import { HR_TODAY } from '../../data/hr'
+import { HR_TODAY } from '../../utils/marketingHelpers'
 import {
   attendanceMetrics,
   attendanceTrend,

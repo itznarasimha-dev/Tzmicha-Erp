@@ -54,7 +54,7 @@ import {
   MetricGrid,
   TabIntro,
 } from '../components/marketing/ModuleKit'
-import { campaignName } from '../data/marketing'
+import { campaignName } from '../utils/marketingHelpers'
 import { downloadCsv } from '../utils/csv'
 import { dateOnlyFromNow } from '../utils/dates'
 import { formatDate, formatNumber, formatPercent, uid } from '../utils/format'

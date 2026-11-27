@@ -13,10 +13,9 @@ import {
   Receipt
 } from 'lucide-react';
 import { useSchedule } from '../../../context/ScheduleContext';
-import { DEMO_ENGINEERS, DEMO_EMPLOYEES } from '../../../data/initialServiceData';
 
 export default function CreateAssignmentModal({ serviceRequest, initialEngineerId, onClose, onAssigned }) {
-  const { createWorkAssignment, schedules } = useSchedule();
+  const { createWorkAssignment, schedules, engineers = [], employees = [] } = useSchedule();
 
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -44,8 +43,8 @@ export default function CreateAssignmentModal({ serviceRequest, initialEngineerI
 
   // Conflict Detection
   const selectedEngineer = useMemo(() => {
-    return DEMO_ENGINEERS.find((e) => e.id === assignedEngineerId);
-  }, [assignedEngineerId]);
+    return engineers.find((e) => e.id === assignedEngineerId);
+  }, [assignedEngineerId, engineers]);
 
   const conflictingSchedule = useMemo(() => {
     if (!assignedEngineerId || !scheduledDate) return null;
@@ -75,9 +74,9 @@ export default function CreateAssignmentModal({ serviceRequest, initialEngineerI
       return;
     }
 
-    const engineer = DEMO_ENGINEERS.find((e) => e.id === assignedEngineerId);
+    const engineer = engineers.find((e) => e.id === assignedEngineerId);
     const employee = supportingEmployeeId
-      ? DEMO_EMPLOYEES.find((emp) => emp.id === supportingEmployeeId)
+      ? employees.find((emp) => emp.id === supportingEmployeeId)
       : null;
 
     const payload = {
@@ -216,7 +215,7 @@ export default function CreateAssignmentModal({ serviceRequest, initialEngineerI
                   required
                 >
                   <option value="">-- Select Field Engineer --</option>
-                  {DEMO_ENGINEERS.map((eng) => (
+                  {engineers.map((eng) => (
                     <option key={eng.id} value={eng.id}>
                       {eng.name} ({eng.id}) — {eng.status} • {eng.specialization}
                     </option>
@@ -232,7 +231,7 @@ export default function CreateAssignmentModal({ serviceRequest, initialEngineerI
                   onChange={(e) => setSupportingEmployeeId(e.target.value)}
                 >
                   <option value="">-- No Supporting Staff Needed --</option>
-                  {DEMO_EMPLOYEES.map((emp) => (
+                  {employees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
                       {emp.name} ({emp.id}) — {emp.role}
                     </option>

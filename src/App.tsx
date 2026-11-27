@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { SignInPage } from './features/shared/SignInPage';
 import { RegisterOrganizationPage } from './features/shared/RegisterOrganizationPage';
+import { VerifyEmailPage } from './features/shared/VerifyEmailPage';
 import { AccessDeniedPage } from './features/shared/AccessDeniedPage';
+import { PublicDocumentShareView } from './features/shared/PublicDocumentShareView';
 
 // Admin Views (Core Production Module)
 import { ExecutiveDashboard } from './features/admin/ExecutiveDashboard';
@@ -31,6 +33,7 @@ import { AdminOrganizationsOverview } from './features/admin/AdminOrganizationsO
 import { SubscriptionBillingView } from './features/admin/SubscriptionBillingView';
 import { AdminAttendanceLeaveView } from './features/admin/AdminAttendanceLeaveView';
 import { AdminInvoicesView } from './features/admin/AdminInvoicesView';
+import { AdminDataHealthView } from './features/admin/AdminDataHealthView';
 import { CustomersDirectoryView } from './features/shared/CustomersDirectoryView';
 import { FinanceComingSoonView } from './features/shared/FinanceComingSoonView';
 import { ServicePortalLayout } from './features/service/ServicePortalLayout';
@@ -50,6 +53,10 @@ import { FinanceBudgetRequestsView } from './features/finance/FinanceBudgetReque
 import { FinanceGeneralLedgerView } from './features/finance/FinanceGeneralLedgerView';
 import { FinanceReportsAuditView } from './features/finance/FinanceReportsAuditView';
 import { FinanceCompanyProfilesView } from './features/finance/FinanceCompanyProfilesView';
+import { FinanceFixedAssetsView } from './features/finance/FinanceFixedAssetsView';
+import { BillingSettingsView } from './features/finance/BillingSettingsView';
+import { UserSecuritySettingsView } from './features/shared/UserSecuritySettingsView';
+import { StandaloneDocumentPrintView } from './features/shared/StandaloneDocumentPrintView';
 import { useErpStore } from './store/useErpStore';
 
 import { RoleGuard } from './components/auth/RoleGuard';
@@ -72,6 +79,7 @@ const RoleBasedRedirect: React.FC = () => {
   if (currentRole === 'store_manager') return <Navigate to="/store-manager/overview" replace />;
   if (currentRole === 'marketing') return <Navigate to="/marketing" replace />;
   if (currentRole === 'finance') return <Navigate to="/finance" replace />;
+  if (currentRole === 'accountant') return <Navigate to="/finance/general-ledger" replace />;
   if (currentRole === 'service') return <Navigate to="/service" replace />;
   if (currentRole === 'hr') return <Navigate to="/hr" replace />;
   return <Navigate to="/admin/dashboard" replace />;
@@ -112,7 +120,7 @@ const PayrollRedirect: React.FC = () => {
 const PaymentsRedirect: React.FC = () => {
   const { currentRole } = useErpStore();
   if (currentRole === 'hr') return <Navigate to="/hr/payments" replace />;
-  if (currentRole === 'finance') return <Navigate to="/finance/payments" replace />;
+  if (currentRole === 'finance' || currentRole === 'accountant') return <Navigate to="/finance/general-ledger" replace />;
   return <Navigate to="/admin/dashboard" replace />;
 };
 
@@ -123,9 +131,18 @@ const RequestsRedirect: React.FC = () => {
   return <Navigate to="/admin/dashboard" replace />;
 };
 
+const SessionHydrator: React.FC = () => {
+  const hydrateSessionFromToken = useErpStore((s) => s.hydrateSessionFromToken);
+  useEffect(() => {
+    void hydrateSessionFromToken();
+  }, [hydrateSessionFromToken]);
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
+      <SessionHydrator />
       <Routes>
         {/* Public / Entry Routes */}
         <Route path="/login" element={<SignInPage />} />
@@ -134,13 +151,16 @@ export const App: React.FC = () => {
         <Route path="/register-team" element={<RegisterOrganizationPage />} />
         <Route path="/create-organization" element={<RegisterOrganizationPage />} />
         <Route path="/create-team" element={<RegisterOrganizationPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/access-denied" element={<AccessDeniedPage />} />
+        <Route path="/documents/share/:token" element={<PublicDocumentShareView />} />
+        <Route path="/share/:token" element={<PublicDocumentShareView />} />
 
         {/* Authenticated Application Shell (All Roles: Admin, Sales, Store Keeper, Marketing, Finance, Service, HR) */}
         <Route
           path="/"
           element={
-            <RoleGuard allowedRoles={['admin', 'sales', 'store_manager', 'marketing', 'finance', 'service', 'hr']}>
+            <RoleGuard allowedRoles={['admin', 'sales', 'store_manager', 'marketing', 'finance', 'accountant', 'service', 'hr']}>
               <AppLayout />
             </RoleGuard>
           }
@@ -206,15 +226,20 @@ export const App: React.FC = () => {
           {/* Finance Role Dedicated Portal */}
           <Route path="finance" element={<FinanceDashboard />} />
           <Route path="finance/dashboard" element={<FinanceDashboard />} />
-          <Route path="finance/companies" element={<FinanceCompanyProfilesView />} />
-          <Route path="finance/templates" element={<Navigate to="/finance/companies" replace />} />
-          <Route path="finance/profiles" element={<Navigate to="/finance/companies" replace />} />
+          <Route path="finance/billing-settings" element={<BillingSettingsView />} />
+          <Route path="finance/companies" element={<Navigate to="/finance/billing-settings" replace />} />
+          <Route path="finance/templates" element={<Navigate to="/finance/billing-settings" replace />} />
+          <Route path="finance/profiles" element={<Navigate to="/finance/billing-settings" replace />} />
+          <Route path="billing-settings" element={<Navigate to="/finance/billing-settings" replace />} />
           <Route path="finance/receivables" element={<FinanceReceivablesPaymentsView />} />
           <Route path="finance/payments" element={<Navigate to="/finance/receivables" replace />} />
           <Route path="finance/invoices" element={<FinanceInvoicesQuotationsView />} />
           <Route path="finance/quotations" element={<FinanceInvoicesQuotationsView />} />
           <Route path="finance/payables" element={<FinanceSuppliersPayablesView />} />
           <Route path="finance/suppliers" element={<Navigate to="/finance/payables" replace />} />
+          <Route path="finance/inward-receipts" element={<AdminInwardReceivingView />} />
+          <Route path="finance/inward" element={<Navigate to="/finance/inward-receipts" replace />} />
+          <Route path="finance/damage-desk" element={<Navigate to="/finance/inward-receipts" replace />} />
           <Route path="finance/refunds" element={<FinanceRefundsClaimsView />} />
           <Route path="finance/claims" element={<Navigate to="/finance/refunds" replace />} />
           <Route path="finance/payroll" element={<FinancePayrollAttendanceView />} />
@@ -225,10 +250,20 @@ export const App: React.FC = () => {
           <Route path="finance/delivery-costs" element={<FinanceDeliveryCostsView />} />
           <Route path="finance/logistics" element={<Navigate to="/finance/delivery-costs" replace />} />
           <Route path="finance/budget-requests" element={<FinanceBudgetRequestsView />} />
+          <Route path="finance/fixed-assets" element={<FinanceFixedAssetsView />} />
+          <Route path="finance/assets" element={<Navigate to="/finance/fixed-assets" replace />} />
+          <Route path="finance/day-book" element={<FinanceGeneralLedgerView initialTab="day_book" />} />
+          <Route path="finance/journal-vouchers" element={<FinanceGeneralLedgerView initialTab="journal" />} />
+          <Route path="finance/journal" element={<FinanceGeneralLedgerView initialTab="journal" />} />
+          <Route path="finance/cash-bank-book" element={<FinanceGeneralLedgerView initialTab="reconciliation" />} />
+          <Route path="finance/bank-book" element={<FinanceGeneralLedgerView initialTab="reconciliation" />} />
+          <Route path="finance/period-lock" element={<FinanceGeneralLedgerView initialTab="period_close" />} />
+          <Route path="finance/gst-center" element={<FinanceReportsAuditView initialTab="gst_tax_center" />} />
+          <Route path="finance/tax" element={<FinanceReportsAuditView initialTab="gst_tax_center" />} />
           <Route path="finance/general-ledger" element={<FinanceGeneralLedgerView />} />
           <Route path="finance/ledger" element={<Navigate to="/finance/general-ledger" replace />} />
           <Route path="finance/reports" element={<FinanceReportsAuditView />} />
-          <Route path="finance/audit-trail" element={<FinanceReportsAuditView />} />
+          <Route path="finance/audit-trail" element={<FinanceReportsAuditView initialTab="audit_trail" />} />
 
           {/* Service Role Dedicated Portal (Coming Soon Experience) */}
           <Route
@@ -326,12 +361,25 @@ export const App: React.FC = () => {
           <Route path="admin/activity" element={<AllRolesActivityTracking />} />
           <Route path="admin/activity-tracking" element={<Navigate to="/admin/activity" replace />} />
           <Route path="activity" element={<Navigate to="/admin/activity" replace />} />
+          <Route path="admin/period-lock" element={<FinanceGeneralLedgerView initialTab="period_close" />} />
+          <Route path="admin/system-health" element={<Navigate to="/admin/data-health" replace />} />
+          <Route path="admin/security" element={<UserSecuritySettingsView />} />
+          <Route path="admin/mfa" element={<Navigate to="/admin/security" replace />} />
+          <Route path="admin/sessions" element={<Navigate to="/admin/security" replace />} />
+          <Route path="settings/security" element={<UserSecuritySettingsView />} />
+          <Route path="settings/mfa" element={<Navigate to="/settings/security" replace />} />
+          <Route path="settings/sessions" element={<Navigate to="/settings/security" replace />} />
+          <Route path="security" element={<Navigate to="/settings/security" replace />} />
+          <Route path="admin/data-health" element={<RoleGuard allowedRoles={['admin']}><AdminDataHealthView /></RoleGuard>} />
+          <Route path="admin/health" element={<Navigate to="/admin/data-health" replace />} />
+          <Route path="data-health" element={<Navigate to="/admin/data-health" replace />} />
           <Route path="admin/audit-logs" element={<RoleGuard allowedRoles={['admin']}><AuditLogsView /></RoleGuard>} />
           <Route path="admin/subscription" element={<RoleGuard allowedRoles={['admin']}><SubscriptionBillingView /></RoleGuard>} />
           <Route path="subscription" element={<Navigate to="/admin/subscription" replace />} />
           <Route path="admin/invoices" element={<AdminInvoicesView />} />
           <Route path="invoices" element={<Navigate to="/admin/invoices" replace />} />
-          <Route path="admin/billing" element={<Navigate to="/admin/invoices" replace />} />
+          <Route path="admin/billing-settings" element={<BillingSettingsView />} />
+          <Route path="admin/billing" element={<Navigate to="/admin/billing-settings" replace />} />
           <Route path="billing" element={<Navigate to="/admin/invoices" replace />} />
           <Route path="admin/attendance" element={<AdminAttendanceLeaveView />} />
           <Route path="admin/leaves" element={<AdminAttendanceLeaveView />} />
@@ -346,6 +394,12 @@ export const App: React.FC = () => {
           <Route path="offboarding" element={<Navigate to="/hr/offboarding" replace />} />
           <Route path="payments" element={<PaymentsRedirect />} />
           <Route path="requests" element={<RequestsRedirect />} />
+
+          {/* Universal Document Printing & PDF Engine */}
+          <Route path="documents/print" element={<StandaloneDocumentPrintView />} />
+          <Route path="print" element={<StandaloneDocumentPrintView />} />
+          <Route path="print/:docType" element={<StandaloneDocumentPrintView />} />
+          <Route path="print/:docType/:docId" element={<StandaloneDocumentPrintView />} />
 
           {/* Role Queries & Helpdesk Chat Module (All Roles) */}
           <Route path="queries" element={<RoleQueriesChatView />} />

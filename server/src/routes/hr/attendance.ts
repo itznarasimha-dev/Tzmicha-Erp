@@ -91,6 +91,10 @@ const attendanceCreateSchema = z.object({
   hours: z.coerce.number().min(0).max(24).optional(),
   note: optionalText(500),
   source: z.enum(['Biometric', 'Web', 'Manual', 'Mobile']).default('Manual'),
+  planOfAction: optionalText(2000),
+  planOfActionItems: z.array(z.any()).optional(),
+  planStatus: z.enum(['planned','in_progress','completed','partially_completed']).optional(),
+  targets: z.record(z.any()).optional(),
 })
 
 attendanceRouter.post(
@@ -123,8 +127,10 @@ attendanceRouter.post(
       const row = await one(
         client,
         `insert into erp.hr_attendance
-           (org_id, employee_id, attendance_date, check_in, check_out, status, hours, note, source, recorded_by)
-         values (erp.current_org_id(), $1, $2, $3, $4, $5, coalesce($6, 0), $7, $8, erp.current_user_id())
+           (org_id, employee_id, attendance_date, check_in, check_out, status, hours, note, source, recorded_by,
+            plan_of_action, plan_of_action_items, plan_status, targets)
+         values (erp.current_org_id(), $1, $2, $3, $4, $5, coalesce($6, 0), $7, $8, erp.current_user_id(),
+                 $9, $10, $11, $12)
          on conflict (org_id, employee_id, attendance_date) do update
            set check_in = excluded.check_in,
                check_out = excluded.check_out,
@@ -134,6 +140,10 @@ attendanceRouter.post(
                source = excluded.source,
                corrected = true,
                recorded_by = excluded.recorded_by,
+               plan_of_action = coalesce(excluded.plan_of_action, erp.hr_attendance.plan_of_action),
+               plan_of_action_items = coalesce(excluded.plan_of_action_items, erp.hr_attendance.plan_of_action_items),
+               plan_status = coalesce(excluded.plan_status, erp.hr_attendance.plan_status),
+               targets = coalesce(excluded.targets, erp.hr_attendance.targets),
                updated_at = now()
          returning *`,
         [
@@ -145,6 +155,10 @@ attendanceRouter.post(
           hours ?? null,
           input.note ?? null,
           input.source,
+          input.planOfAction ?? null,
+          input.planOfActionItems ? JSON.stringify(input.planOfActionItems) : null,
+          input.planStatus ?? null,
+          input.targets ? JSON.stringify(input.targets) : null,
         ],
       )
 

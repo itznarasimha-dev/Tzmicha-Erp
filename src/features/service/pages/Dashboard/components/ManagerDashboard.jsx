@@ -66,62 +66,25 @@ export default function ManagerDashboard() {
     };
   });
 
-  // Recent Service Activities
-  const recentActivities = [
-    {
-      id: 'act-1',
-      action: 'Emergency SR-2026-011 Logged (High Priority)',
-      customer: 'Apex Heavy Industries Ltd',
-      time: 'Today 03:30 PM',
-      type: 'alert'
-    },
-    {
-      id: 'act-2',
-      action: 'David Chen Checked In for SCH-101 (Turbine Maintenance)',
-      customer: 'Apex Heavy Industries Ltd',
-      time: 'Today 09:28 AM',
-      type: 'progress'
-    },
-    {
-      id: 'act-3',
-      action: 'Vikram Singh Assigned to SCH-103 (Lab Scanner Alignment)',
-      customer: 'MedLife Diagnostics & Labs',
-      time: 'Yesterday 04:30 PM',
-      type: 'assignment'
-    },
-    {
-      id: 'act-4',
-      action: 'SteriClave Inspection Completed & Certified (SCH-105)',
-      customer: 'Sterling Pharma Solutions',
-      time: '2026-11-01 01:15 PM',
-      type: 'completed'
-    }
-  ];
+  // Derive recent activities and priority alerts strictly from live service requests & schedules
+  const recentActivities = serviceRequests.slice(0, 4).map((sr) => ({
+    id: sr.id,
+    action: `${sr.id} • ${sr.serviceCategory || 'Service'} (${sr.status})`,
+    customer: sr.customerName || 'Customer',
+    time: sr.preferredDate || sr.createdAt || 'Recent',
+    type: sr.priority === 'Very High' || sr.priority === 'High' ? 'alert' : 'assignment',
+  }));
 
-  // Priority Alerts
-  const priorityAlerts = [
-    {
-      id: 'al-1',
-      title: 'SR-2026-011: Hydraulic Stamping Press 800T Failure',
-      desc: 'High-pressure cylinder leak under 400 bar working pressure. Line 3 halted.',
+  const priorityAlerts = serviceRequests
+    .filter((sr) => sr.priority === 'Very High' || sr.priority === 'High')
+    .slice(0, 3)
+    .map((sr) => ({
+      id: sr.id,
+      title: `${sr.id}: ${sr.productName || 'Equipment'} (${sr.priority})`,
+      desc: sr.issueDescription || sr.serviceCategory || 'Requires immediate triage.',
       link: '/service-requests',
-      linkLabel: 'Approve & Triage'
-    },
-    {
-      id: 'al-2',
-      title: 'SCH-106 Overdue: HeavyDrive 450kW Motor Overhaul',
-      desc: 'Plant inspection delayed by highway corridor block. Reassignment required.',
-      link: '/work-assignment',
-      linkLabel: 'Reassign Engineer'
-    },
-    {
-      id: 'al-3',
-      title: 'Schedule Conflict: Vikram Singh (SCH-103 & SCH-104)',
-      desc: 'Overlapping dispatch window on 2026-11-02. Buffer period compromised.',
-      link: '/work-assignment',
-      linkLabel: 'Resolve Conflict'
-    }
-  ];
+      linkLabel: 'Review Request',
+    }));
 
   return (
     <div className="tab-content-wrapper">

@@ -13,12 +13,14 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useSchedule } from '../../../context/ScheduleContext';
+import { useErpStore } from '../../../../../store/useErpStore';
 import { useRole } from '../../../context/RoleContext';
 import SubmitWorkUpdateModal from './SubmitWorkUpdateModal';
 
 export default function WorkUpdatesTab() {
   const { workUpdates } = useSchedule();
   const { roleId } = useRole();
+  const currentUser = useErpStore((s) => s.currentUser);
 
   const isEngineer = roleId === 'engineer';
   const isEmployee = roleId === 'employee';
@@ -29,16 +31,15 @@ export default function WorkUpdatesTab() {
   // Scoped updates by role
   const roleScopedUpdates = useMemo(() => {
     return workUpdates.filter((item) => {
-      if (isEngineer && item.engineerId !== 'ENG-01') {
+      if (isEngineer && currentUser?.id && item.engineerId !== currentUser.id && item.engineerId !== currentUser.employeeId && item.engineerName !== currentUser.name) {
         return false;
       }
-      if (isEmployee && item.supportingEmployeeName !== 'Alex Taylor') {
-        // Employees see updates for tasks they support
+      if (isEmployee && currentUser?.id && item.supportingEmployeeId !== currentUser.id && item.supportingEmployeeName !== currentUser.name) {
         return false;
       }
       return true;
     });
-  }, [workUpdates, isEngineer, isEmployee]);
+  }, [workUpdates, isEngineer, isEmployee, currentUser]);
 
   // Filtered by status
   const filteredUpdates = useMemo(() => {
