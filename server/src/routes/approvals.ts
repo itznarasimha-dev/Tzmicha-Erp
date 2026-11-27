@@ -63,23 +63,23 @@ approvalsRouter.get('/', validateQuery(approvalQuery), async (req, res) => {
   const pagination = parsePagination(query)
 
   const result = await withRls(auth, async (client) => {
-    const conditions: string[] = ['org_id = erp.current_org_id()']
+    const conditions: string[] = ['a.org_id = erp.current_org_id()']
     const values: unknown[] = []
     const bind = (value: unknown) => {
       values.push(value)
       return `$${values.length}`
     }
 
-    if (query.entityType) conditions.push(`entity_type = ${bind(query.entityType)}`)
-    if (query.status) conditions.push(`status = ${bind(query.status)}`)
-    if (query.mine === 'requested') conditions.push(`requested_by = erp.current_user_id()`)
-    if (query.mine === 'assigned') conditions.push(`assigned_to = erp.current_user_id()`)
+    if (query.entityType) conditions.push(`a.entity_type = ${bind(query.entityType)}`)
+    if (query.status) conditions.push(`a.status = ${bind(query.status)}`)
+    if (query.mine === 'requested') conditions.push(`a.requested_by = erp.current_user_id()`)
+    if (query.mine === 'assigned') conditions.push(`a.assigned_to = erp.current_user_id()`)
     if (!canDecide) {
-      conditions.push(`(requested_by = erp.current_user_id() or assigned_to = erp.current_user_id())`)
+      conditions.push(`(a.requested_by = erp.current_user_id() or a.assigned_to = erp.current_user_id())`)
     }
 
     const where = `where ${conditions.join(' and ')}`
-    const total = await count(client, `select count(*)::text as total from erp.approval_requests ${where}`, values)
+    const total = await count(client, `select count(*)::text as total from erp.approval_requests a ${where}`, values)
     const limit = `$${values.length + 1}`
     const offset = `$${values.length + 2}`
     const rows = await many(

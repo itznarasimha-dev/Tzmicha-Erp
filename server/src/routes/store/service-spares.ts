@@ -26,7 +26,7 @@ storeServiceSparesRouter.get('/', async (req, res) => {
                 'id', l.id,
                 'productId', l.product_id,
                 'productName', p.name,
-                'productSku', p.sku,
+                'productSku', p.code,
                 'quantityRequested', l.quantity_requested,
                 'quantityIssued', l.quantity_issued,
                 'binLocation', l.bin_location,

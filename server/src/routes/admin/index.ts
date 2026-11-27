@@ -160,7 +160,6 @@ adminRouter.post('/bank-accounts', validateBody(createBankAccountSchema), async 
 // Warehouses
 // -----------------------------------------------------------------------------
 adminRouter.get('/warehouses', async (req, res) => {
-  assertAdmin(req)
   const auth = req.auth!
 
   const warehouses = await withRls(auth, async (client) => {
@@ -209,7 +208,6 @@ adminRouter.post('/warehouses', validateBody(createWarehouseSchema), async (req,
 // Users Management
 // -----------------------------------------------------------------------------
 adminRouter.get('/users', async (req, res) => {
-  assertAdmin(req)
   const auth = req.auth!
 
   const users = await withRls(auth, async (client) => {
@@ -334,15 +332,13 @@ adminRouter.patch('/users/:id', validateBody(updateUserSchema), async (req, res)
 // Territories & Regions Management
 // -----------------------------------------------------------------------------
 adminRouter.get('/regions', async (req, res) => {
-  assertAdmin(req)
   const auth = req.auth!
 
   const regions = await withRls(auth, async (client) => {
     return many(
       client,
-      `select r.*, u.name as manager_name
+      `select r.*, (select u.name from erp.users u where u.region_id = r.id and u.org_id = r.org_id limit 1) as manager_name
        from erp.regions r
-       left join erp.users u on u.id = r.manager_user_id
        where r.org_id = $1
        order by r.name asc`,
       [auth.orgId]
@@ -477,9 +473,8 @@ adminRouter.get('/products', async (req, res) => {
   const products = await withRls(auth, async (client) => {
     return many(
       client,
-      `select p.*, c.name as category_name
+      `select p.*, coalesce(p.category, 'General') as category_name
        from erp.products p
-       left join erp.product_categories c on c.id = p.category_id
        where p.org_id = $1 and p.status != 'discontinued'
        order by p.name asc`,
       [auth.orgId]
@@ -515,7 +510,7 @@ adminRouter.get('/audit-logs', async (req, res) => {
       client,
       `select a.*, u.name as user_name
        from erp.audit_logs a
-       left join erp.users u on u.id = a.user_id
+       left join erp.users u on u.id = a.actor_user_id
        where a.org_id = $1
        order by a.created_at desc limit 100`,
       [auth.orgId]

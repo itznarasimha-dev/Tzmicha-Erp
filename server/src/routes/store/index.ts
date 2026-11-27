@@ -49,7 +49,7 @@ function verifyWarehouseScoping(auth: any, orderWarehouseId: string | null) {
 // -----------------------------------------------------------------------------
 // 1. Incoming Purchase Orders (Scoped to Store Manager's Assigned Warehouse)
 // -----------------------------------------------------------------------------
-storeRouter.get('/incoming-orders', async (req, res) => {
+storeRouter.get(['/incoming-orders', '/purchase-orders'], async (req, res) => {
   const auth = req.auth!
   const statusFilter = req.query.status ? String(req.query.status) : null
 
@@ -83,8 +83,8 @@ storeRouter.get('/incoming-orders', async (req, res) => {
                 'id', pol.id,
                 'productId', pol.product_id,
                 'productName', p.name,
-                'productSku', p.sku,
-                'unit', p.unit,
+                'productSku', p.code,
+                'unit', coalesce(p.uom, 'Nos'),
                 'orderedQuantity', pol.quantity,
                 'receivedQuantity', pol.received_quantity,
                 'outstandingQuantity', greatest(0, pol.quantity - pol.received_quantity)
@@ -444,7 +444,7 @@ storeRouter.get('/discrepancies', async (req, res) => {
       select 
         d.*,
         p.name as product_name,
-        p.sku as product_sku,
+        p.code as product_sku,
         po.code as po_number,
         grn.grn_number,
         s.name as supplier_name
@@ -489,7 +489,7 @@ storeRouter.get('/3-way-match/:id', async (req, res) => {
       `select 
          pol.id,
          p.name as product_name,
-         p.sku as product_sku,
+         p.code as product_sku,
          pol.quantity as ordered_qty,
          pol.received_quantity as received_qty,
          pol.unit_price,
@@ -561,7 +561,7 @@ storeRouter.get('/grns', async (req, res) => {
                 'id', gl.id,
                 'productId', gl.product_id,
                 'productName', p.name,
-                'productSku', p.sku,
+                'productSku', p.code,
                 'orderedQuantity', gl.ordered_quantity,
                 'receivedQuantity', gl.received_quantity,
                 'acceptedQuantity', gl.accepted_quantity,
@@ -807,7 +807,7 @@ storeRouter.get('/supplier-returns', async (req, res) => {
                 'id', rl.id,
                 'productId', rl.product_id,
                 'productName', p.name,
-                'productSku', p.sku,
+                'productSku', p.code,
                 'quantity', rl.quantity,
                 'unitCost', rl.unit_cost,
                 'batchNumber', rl.batch_number,

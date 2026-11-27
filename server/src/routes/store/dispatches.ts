@@ -43,8 +43,8 @@ storeDispatchesRouter.get('/queue', async (req, res) => {
               jsonb_build_object(
                 'productId', p.id,
                 'productName', p.name,
-                'productSku', p.sku,
-                'unit', p.unit,
+                'productSku', p.code,
+                'unit', coalesce(p.uom, 'Nos'),
                 'orderedQuantity', 10,
                 'availableQuantity', 45,
                 'reservedQuantity', 10

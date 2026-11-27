@@ -58,6 +58,7 @@ const DEPARTMENTS = [
   'Field Marketing & Outreach',
   'Finance & Accounts',
   'Customer Service & Technical Support',
+  'Human Resources & Personnel',
 ];
 
 // Baseline System Roles with definitions and module access
@@ -174,15 +175,15 @@ const SYSTEM_ROLES_CATALOG: RoleDefinition[] = [
   },
   {
     id: 'finance',
-    title: 'Finance & Accounts Specialist',
+    title: 'Finance Controller & Treasury Head',
     department: 'Finance & Accounts',
-    description: 'Accounts receivable tracking, customer credit limit vetting, payment remittance verification, and tax audit compliance.',
+    description: 'Executive treasury oversight, payout authorizations, refund approvals, customer credit holds, and GST audit compliance.',
     badgeVariant: 'success',
     responsibilities: [
-      'Cash & bank remittance verification',
-      'A/R aging & overdue payment follow-ups',
-      'GST tax audit & recoverable input tax credit (ITC)',
-      'Customer credit assessment & credit notes',
+      'Treasury balance & bank account oversight',
+      'Vendor payouts & customer refund approvals',
+      'Credit limit & overdue collection governance',
+      'Statutory taxation & GST filing audit',
     ],
     defaultPermissions: {
       'Dashboard (Financial Overview)': true,
@@ -194,6 +195,31 @@ const SYSTEM_ROLES_CATALOG: RoleDefinition[] = [
       'Finance (Full Cash & Bank Ledgers)': true,
       'Marketing (Expense Audit)': true,
       'Attendance (Payroll Integration)': true,
+      'Reports (Financial Statements & P&L)': true,
+    },
+  },
+  {
+    id: 'accountant',
+    title: 'General Ledger Accountant',
+    department: 'Finance & Accounts',
+    description: 'Double-entry journal vouchers, chart of accounts reconciliations, vendor bill matching, and customer receipt allocations.',
+    badgeVariant: 'primary',
+    responsibilities: [
+      'Double-entry journal voucher postings',
+      'Bank reconciliation & accounts ledger matching',
+      'Customer payment remittances & supplier bills',
+      'Trial balance preparation & accounting vouchers',
+    ],
+    defaultPermissions: {
+      'Dashboard (Financial Overview)': true,
+      'Sales (Invoicing & Credit Notes)': true,
+      'Customers (Credit & Ledgers)': true,
+      'Quotations (Margin & Payment Terms)': false,
+      'Inventory (Inventory Valuation)': true,
+      'Suppliers (Vendor Payables)': true,
+      'Finance (Full Cash & Bank Ledgers)': true,
+      'Marketing (Expense Audit)': false,
+      'Attendance (Self Punch Only)': true,
       'Reports (Financial Statements & P&L)': true,
     },
   },
@@ -220,6 +246,31 @@ const SYSTEM_ROLES_CATALOG: RoleDefinition[] = [
       'Marketing (Demo Assistance)': true,
       'Attendance (Self Punch Only)': true,
       'Reports (Complaint Resolution Metrics)': true,
+    },
+  },
+  {
+    id: 'hr',
+    title: 'Human Resources Manager',
+    department: 'Human Resources & Personnel',
+    description: 'Personnel records, employee onboarding, attendance approvals, leave management, and payroll compliance.',
+    badgeVariant: 'purple',
+    responsibilities: [
+      'Employee onboarding & profile management',
+      'Daily attendance tracking & plan-of-action audits',
+      'Leave approvals & encashment records',
+      'Payroll structure & salary disbursement',
+    ],
+    defaultPermissions: {
+      'Dashboard (HR Overview)': true,
+      'Sales (Read-Only Directory)': false,
+      'Customers (Directory)': false,
+      'Quotations (Pricing)': false,
+      'Inventory (Sample Stock)': false,
+      'Suppliers (Vendor Directory)': false,
+      'Finance (Payroll Records)': true,
+      'Marketing (Team Overview)': false,
+      'Attendance (Punches & Approvals)': true,
+      'Reports (Personnel & Headcount)': true,
     },
   },
 ];
@@ -393,9 +444,13 @@ export const UserManagement: React.FC = () => {
       case 'marketing':
         return <Badge variant="warning">Ground Marketing</Badge>;
       case 'finance':
-        return <Badge variant="success">Finance & Accounts</Badge>;
+        return <Badge variant="success">Finance Controller</Badge>;
+      case 'accountant':
+        return <Badge variant="primary">General Accountant</Badge>;
       case 'service':
         return <Badge variant="info">Field Service</Badge>;
+      case 'hr':
+        return <Badge variant="purple">HR Manager</Badge>;
       default:
         return <Badge variant="neutral">{role}</Badge>;
     }

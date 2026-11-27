@@ -89,7 +89,7 @@ select r.id, p.code
 from erp.roles r
 join erp.permissions p
   on p.module = 'finance'
-  or p.code in ('approval.decide', 'hr.payroll.read', 'hr.payroll', 'sales.quotation.read', 'sales.invoice.read', 'sales.order.read', 'marketing.expense.approve', 'hr.expense.approve')
+  or p.code in ('approval.decide', 'hr.payroll.read', 'hr.payroll', 'sales.customer.read', 'sales.quotation.read', 'sales.invoice.read', 'sales.order.read', 'marketing.expense.approve', 'hr.expense.approve', 'hr.attendance.read', 'hr.leave.read')
 where r.code in ('finance', 'finance_controller')
 on conflict do nothing;
 
@@ -101,7 +101,8 @@ join erp.permissions p
   on p.code in (
     'finance.read', 'finance:read', 'finance.ledger.read', 'finance.ledger.write',
     'finance.payment.read', 'finance.expense.read', 'finance.document.read', 'finance.document.write',
-    'sales.invoice.read', 'sales.quotation.read', 'sales.order.read'
+    'sales.customer.read', 'sales.invoice.read', 'sales.quotation.read', 'sales.order.read',
+    'hr.attendance.read', 'hr.leave.read'
   )
 where r.code = 'accountant'
 on conflict do nothing;

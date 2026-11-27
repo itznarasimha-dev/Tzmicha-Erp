@@ -31,7 +31,7 @@ storeTransfersRouter.get('/', async (req, res) => {
                 'id', tl.id,
                 'productId', tl.product_id,
                 'productName', p.name,
-                'productSku', p.sku,
+                'productSku', p.code,
                 'requestedQty', tl.requested_qty,
                 'dispatchedQty', tl.dispatched_qty,
                 'receivedQty', tl.received_qty,

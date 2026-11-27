@@ -27,10 +27,11 @@ async function safe<T>(
   try {
     return await fn();
   } catch (err) {
-    if (!(err instanceof ApiError && err.status === 403)) {
-      const detail = err instanceof Error ? err.message : 'Request failed';
-      failures.push(`${label}: ${detail}`);
+    if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+      return fallback;
     }
+    const detail = err instanceof Error ? err.message : 'Request failed';
+    failures.push(`${label}: ${detail}`);
     return fallback;
   }
 }

@@ -447,6 +447,30 @@ financeRouter.get('/ledgers', async (req, res) => {
   sendData(res, result)
 })
 
+financeRouter.get('/accounts', async (req, res) => {
+  const auth = req.auth!
+  const accounts = await withRls(auth, async (client) => {
+    return many(
+      client,
+      `select * from erp.chart_of_accounts where org_id = $1 order by code asc`,
+      [auth.orgId]
+    )
+  }, { readOnly: true })
+  sendData(res, accounts)
+})
+
+financeRouter.get('/journal', async (req, res) => {
+  const auth = req.auth!
+  const journalEntries = await withRls(auth, async (client) => {
+    return many(
+      client,
+      `select * from erp.journal_entries where org_id = $1 order by entry_date desc limit 100`,
+      [auth.orgId]
+    )
+  }, { readOnly: true })
+  sendData(res, journalEntries)
+})
+
 financeRouter.post('/incentives', async (req, res) => {
   const auth = req.auth!
   const body = req.body || {}
