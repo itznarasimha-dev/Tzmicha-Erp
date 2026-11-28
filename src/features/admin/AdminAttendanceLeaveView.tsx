@@ -112,12 +112,14 @@ export const AdminAttendanceLeaveView: React.FC = () => {
   const filteredAttendance = useMemo(() => {
     return attendanceRecords.filter((record) => {
       const matchesDate = record.date === selectedDate;
+      const q = String(attendanceSearch || '').toLowerCase().trim();
       const matchesSearch =
-        record.employeeName.toLowerCase().includes(attendanceSearch.toLowerCase()) ||
-        record.employeeId.toLowerCase().includes(attendanceSearch.toLowerCase()) ||
-        record.roleTitle.toLowerCase().includes(attendanceSearch.toLowerCase()) ||
-        record.department.toLowerCase().includes(attendanceSearch.toLowerCase()) ||
-        (record.planOfAction || '').toLowerCase().includes(attendanceSearch.toLowerCase());
+        !q ||
+        String(record.employeeName || '').toLowerCase().includes(q) ||
+        String(record.employeeId || '').toLowerCase().includes(q) ||
+        String(record.roleTitle || '').toLowerCase().includes(q) ||
+        String(record.department || '').toLowerCase().includes(q) ||
+        String(record.planOfAction || '').toLowerCase().includes(q);
       const matchesDept = departmentFilter === 'all' || record.department === departmentFilter;
       const matchesStatus = statusFilter === 'all' || record.status === statusFilter;
       const matchesPoa =
@@ -167,11 +169,13 @@ export const AdminAttendanceLeaveView: React.FC = () => {
   const filteredLeaves = useMemo(() => {
     return leaveRequests.filter((req) => {
       const matchesTab = leaveStatusTab === 'all' || req.status === leaveStatusTab;
+      const q = String(leaveSearch || '').toLowerCase().trim();
       const matchesSearch =
-        req.employeeName.toLowerCase().includes(leaveSearch.toLowerCase()) ||
-        req.employeeId.toLowerCase().includes(leaveSearch.toLowerCase()) ||
-        req.department.toLowerCase().includes(leaveSearch.toLowerCase()) ||
-        req.reason.toLowerCase().includes(leaveSearch.toLowerCase());
+        !q ||
+        String(req.employeeName || '').toLowerCase().includes(q) ||
+        String(req.employeeId || '').toLowerCase().includes(q) ||
+        String(req.department || '').toLowerCase().includes(q) ||
+        String(req.reason || '').toLowerCase().includes(q);
       const matchesType = leaveTypeFilter === 'all' || req.leaveType === leaveTypeFilter;
 
       return matchesTab && matchesSearch && matchesType;

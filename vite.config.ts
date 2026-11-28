@@ -18,6 +18,10 @@ export default defineConfig({
         target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:4000',
         changeOrigin: true,
       },
+      '/auth': {
+        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:4000/api',
+        changeOrigin: true,
+      },
     },
   },
 });

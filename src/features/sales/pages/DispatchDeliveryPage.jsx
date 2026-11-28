@@ -99,20 +99,21 @@ export default function DispatchDeliveryPage() {
   }, [scopedDispatches]);
 
   const filteredDispatches = useMemo(() => {
-    return scopedDispatches.filter((d) => {
-      const searchLower = search.toLowerCase();
+    return (scopedDispatches || []).filter((d) => {
+      if (!d) return false;
+      const searchLower = String(search || '').toLowerCase().trim();
       const customer = getCustomerForDispatch(d);
       const customerDisplayId = customer?.customerId || d.customerId || '';
 
       const matchesSearch =
-        !search.trim() ||
-        d.dispatchNo.toLowerCase().includes(searchLower) ||
-        d.orderNo.toLowerCase().includes(searchLower) ||
-        d.customerName.toLowerCase().includes(searchLower) ||
-        customerDisplayId.toLowerCase().includes(searchLower) ||
-        (d.carrier && d.carrier.toLowerCase().includes(searchLower)) ||
-        (d.trackingNo && d.trackingNo.toLowerCase().includes(searchLower)) ||
-        (d.items && d.items.some((i) => i.productName.toLowerCase().includes(searchLower)));
+        !searchLower ||
+        String(d.dispatchNo || '').toLowerCase().includes(searchLower) ||
+        String(d.orderNo || '').toLowerCase().includes(searchLower) ||
+        String(d.customerName || '').toLowerCase().includes(searchLower) ||
+        String(customerDisplayId || '').toLowerCase().includes(searchLower) ||
+        (d.carrier && String(d.carrier).toLowerCase().includes(searchLower)) ||
+        (d.trackingNo && String(d.trackingNo).toLowerCase().includes(searchLower)) ||
+        (d.items && d.items.some((i) => String(i?.productName || '').toLowerCase().includes(searchLower)));
 
       const matchesStatus =
         filterValues.status === 'all' || d.status === filterValues.status;

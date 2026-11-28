@@ -11,12 +11,9 @@
     <script>
       (function() {
         try {
-          var theme = localStorage.getItem('apex_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-          if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
+          localStorage.removeItem('apex_theme');
+          localStorage.removeItem('apex_erp_theme');
+          document.documentElement.classList.remove('dark');
         } catch (e) {}
       })();
     </script>

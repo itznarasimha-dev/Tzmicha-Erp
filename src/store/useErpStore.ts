@@ -724,7 +724,7 @@ export const useErpStore = create<ErpState>()(
       bankStatementLines: [],
       storedDocumentAttachments: [],
       apiError: null,
-      theme: (typeof window !== 'undefined' && localStorage.getItem('apex_erp_theme') === 'dark') ? 'dark' : 'light',
+      theme: 'light',
 
       // Database-Backed Authentication & Session Lifecycle
       loginWithApi: async (email: string, password: string, teamId?: string) => {
@@ -3410,30 +3410,27 @@ export const useErpStore = create<ErpState>()(
         }));
       },
 
-      // Theme Management
+      // Theme Management (Light Theme Enforced Application-Wide)
       toggleTheme: () => {
-        const next = get().theme === 'dark' ? 'light' : 'dark';
         if (typeof window !== 'undefined') {
-          localStorage.setItem('apex_erp_theme', next);
-          if (next === 'dark') {
-            document.documentElement.classList.add('dark');
-          } else {
+          try {
+            localStorage.removeItem('apex_erp_theme');
+            localStorage.removeItem('apex_theme');
             document.documentElement.classList.remove('dark');
-          }
+          } catch {}
         }
-        set({ theme: next });
+        set({ theme: 'light' });
       },
 
-      setTheme: (theme: 'light' | 'dark') => {
+      setTheme: () => {
         if (typeof window !== 'undefined') {
-          localStorage.setItem('apex_erp_theme', theme);
-          if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-          } else {
+          try {
+            localStorage.removeItem('apex_erp_theme');
+            localStorage.removeItem('apex_theme');
             document.documentElement.classList.remove('dark');
-          }
+          } catch {}
         }
-        set({ theme });
+        set({ theme: 'light' });
       },
 
       // Attendance & Leave Actions

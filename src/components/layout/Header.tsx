@@ -13,8 +13,6 @@ import {
   LogOut,
   ChevronDown,
   Settings,
-  Sun,
-  Moon,
   Users,
   Building2,
   Tag,
@@ -124,8 +122,6 @@ export const Header: React.FC<HeaderProps> = ({
     markAllNotificationsRead,
     roleQueries,
     logoutUser,
-    theme,
-    toggleTheme,
     updateUserProfilePic,
     leaveRequests,
     submitLeaveRequest,
@@ -362,15 +358,6 @@ export const Header: React.FC<HeaderProps> = ({
           title="Search"
         >
           <Search className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={toggleTheme}
-          type="button"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        >
-          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
         <button

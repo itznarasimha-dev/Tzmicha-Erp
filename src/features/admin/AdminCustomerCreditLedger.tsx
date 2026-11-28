@@ -46,10 +46,12 @@ export const AdminCustomerCreditLedger: React.FC = () => {
       (riskFilter === 'watchlist' && utilization >= 80 && utilization < 100) ||
       (riskFilter === 'normal' && utilization < 80);
 
+    const q = String(searchTerm || '').toLowerCase().trim();
     const matchesSearch =
-      c.businessName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.phone.includes(searchTerm);
+      !q ||
+      String(c.businessName || '').toLowerCase().includes(q) ||
+      String(c.name || '').toLowerCase().includes(q) ||
+      String(c.phone || '').includes(q);
 
     return matchesRegion && matchesRisk && matchesSearch;
   });

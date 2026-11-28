@@ -93,15 +93,20 @@ export const AdminSuppliersView: React.FC = () => {
 
   // Filtered Suppliers
   const filteredSuppliers = suppliers.filter((s) => {
+    if (!s) return false;
+    const q = String(searchTerm || '').toLowerCase().trim();
     const matchesSearch =
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.contactPerson.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (s.gstin && s.gstin.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      s.address.toLowerCase().includes(searchTerm.toLowerCase());
+      !q ||
+      String(s.name || '').toLowerCase().includes(q) ||
+      String(s.code || '').toLowerCase().includes(q) ||
+      String(s.contactPerson || '').toLowerCase().includes(q) ||
+      String(s.gstin || '').toLowerCase().includes(q) ||
+      String(s.address || '').toLowerCase().includes(q);
 
     const matchesStatus = statusFilter === 'all' || s.status === statusFilter;
-    const matchesTerms = paymentTermsFilter === 'all' || s.paymentTerms.toLowerCase().includes(paymentTermsFilter.toLowerCase());
+    const pTerm = String(s.paymentTerms || '').toLowerCase();
+    const pFilter = String(paymentTermsFilter || '').toLowerCase();
+    const matchesTerms = paymentTermsFilter === 'all' || pTerm.includes(pFilter);
 
     return matchesSearch && matchesStatus && matchesTerms;
   });

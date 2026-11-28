@@ -82,20 +82,22 @@ export const AdminOrdersView: React.FC = () => {
   const userMap = new Map(users.map((u) => [u.id, u]));
 
   // Filter Sales Orders
-  const filteredSalesOrders = salesOrders.filter((o) => {
+  const filteredSalesOrders = (salesOrders || []).filter((o) => {
+    if (!o) return false;
     const matchesRegion = selectedRegionId === 'all' || o.regionId === selectedRegionId;
-    const cust = customerMap.get(o.customerId);
-    const custCode = cust?.code || '';
-    const rep = userMap.get(o.salesUserId);
+    const cust = o.customerId ? customerMap.get(o.customerId) : undefined;
+    const custCode = cust?.code || (o.customerId ? `CUST-${String(o.customerId).slice(-4).toUpperCase()}` : '');
+    const rep = o.salesUserId ? userMap.get(o.salesUserId) : undefined;
     const repEmpId = rep?.employeeId || '';
 
-    const query = searchTerm.toLowerCase();
+    const query = String(searchTerm || '').toLowerCase().trim();
     const matchesSearch =
-      (o.orderNumber || '').toLowerCase().includes(query) ||
-      (o.customerName || '').toLowerCase().includes(query) ||
-      (custCode || '').toLowerCase().includes(query) ||
-      (o.salesUserName || '').toLowerCase().includes(query) ||
-      (repEmpId || '').toLowerCase().includes(query);
+      !query ||
+      String(o.orderNumber || o.id || '').toLowerCase().includes(query) ||
+      String(o.customerName || '').toLowerCase().includes(query) ||
+      String(custCode || '').toLowerCase().includes(query) ||
+      String(o.salesUserName || '').toLowerCase().includes(query) ||
+      String(repEmpId || '').toLowerCase().includes(query);
 
     const matchesStatus = statusFilter === 'all' || o.status === statusFilter;
     return matchesRegion && matchesSearch && matchesStatus;
@@ -103,22 +105,24 @@ export const AdminOrdersView: React.FC = () => {
 
   // Filter Purchase Orders
   const filteredPurchaseOrders = (purchaseOrders || []).filter((po: any) => {
-    const supp = supplierMap.get(po.supplierId);
-    const suppCode = supp?.code || '';
-    const creator = userMap.get(po.createdByUserId);
+    if (!po) return false;
+    const supp = po.supplierId ? supplierMap.get(po.supplierId) : undefined;
+    const suppCode = supp?.code || (po.supplierId ? `SUP-${String(po.supplierId).slice(-4).toUpperCase()}` : '');
+    const creator = po.createdByUserId ? userMap.get(po.createdByUserId) : undefined;
     const creatorEmpId = creator?.employeeId || '';
 
-    const query = searchTerm.toLowerCase();
-    const poNum = po.poNumber || po.code || '';
-    const suppName = po.supplierName || '';
-    const createdBy = po.createdByUserName || '';
+    const query = String(searchTerm || '').toLowerCase().trim();
+    const poNum = po.poNumber || po.po_number || po.code || po.id || '';
+    const suppName = po.supplierName || po.supplier_name || '';
+    const createdBy = po.createdByUserName || po.created_by_user_name || '';
 
     const matchesSearch =
-      poNum.toLowerCase().includes(query) ||
-      suppName.toLowerCase().includes(query) ||
-      suppCode.toLowerCase().includes(query) ||
-      createdBy.toLowerCase().includes(query) ||
-      creatorEmpId.toLowerCase().includes(query);
+      !query ||
+      String(poNum || '').toLowerCase().includes(query) ||
+      String(suppName || '').toLowerCase().includes(query) ||
+      String(suppCode || '').toLowerCase().includes(query) ||
+      String(createdBy || '').toLowerCase().includes(query) ||
+      String(creatorEmpId || '').toLowerCase().includes(query);
 
     const matchesStatus = statusFilter === 'all' || po.status === statusFilter;
     return matchesSearch && matchesStatus;
@@ -408,9 +412,9 @@ export const AdminOrdersView: React.FC = () => {
               {paginatedOrderItems
                 .filter((item): item is { kind: 'sales'; data: SalesOrder } => item.kind === 'sales')
                 .map(({ data: so }) => {
-                  const cust = customerMap.get(so.customerId);
-                  const custCode = cust?.code || `CUST-${so.customerId.slice(-4).toUpperCase()}`;
-                  const rep = userMap.get(so.salesUserId);
+                  const cust = so.customerId ? customerMap.get(so.customerId) : undefined;
+                  const custCode = cust?.code || (so.customerId ? `CUST-${String(so.customerId).slice(-4).toUpperCase()}` : 'CUST');
+                  const rep = so.salesUserId ? userMap.get(so.salesUserId) : undefined;
                   const repEmpId = rep?.employeeId || 'EMP-SLS';
                   const reg = regions.find((r) => r.id === so.regionId);
                   const allocatedBatches = so.items?.flatMap((it) => it.allocations || []) || [];
@@ -507,7 +511,7 @@ export const AdminOrdersView: React.FC = () => {
                           }
                           className="capitalize"
                         >
-                          {so.paymentStatus.replace('_', ' ')}
+                          {String(so.paymentStatus || 'unpaid').replace('_', ' ')}
                         </Badge>
                       </td>
 
@@ -525,7 +529,7 @@ export const AdminOrdersView: React.FC = () => {
                               : 'neutral'
                           }
                         >
-                          {so.status.replace(/_/g, ' ').toUpperCase()}
+                          {String(so.status || 'confirmed').replace(/_/g, ' ').toUpperCase()}
                         </Badge>
                         {so.dispatchTrackingNumber && (
                           <span className="block font-mono text-[9px] text-slate-500 mt-0.5">
@@ -576,9 +580,9 @@ export const AdminOrdersView: React.FC = () => {
               {paginatedOrderItems
                 .filter((item): item is { kind: 'purchase'; data: PurchaseOrder } => item.kind === 'purchase')
                 .map(({ data: po }) => {
-                  const supp = supplierMap.get(po.supplierId);
-                  const suppCode = supp?.code || `SUP-${po.supplierId.slice(-4).toUpperCase()}`;
-                  const creator = userMap.get(po.createdByUserId);
+                  const supp = po.supplierId ? supplierMap.get(po.supplierId) : undefined;
+                  const suppCode = supp?.code || (po.supplierId ? `SUP-${String(po.supplierId).slice(-4).toUpperCase()}` : 'SUP-INW');
+                  const creator = po.createdByUserId ? userMap.get(po.createdByUserId) : undefined;
                   const creatorEmpId = creator?.employeeId || 'EMP-MGR';
                   const poValue = po.totalCost || po.totalAmount || 0;
 
@@ -682,7 +686,7 @@ export const AdminOrdersView: React.FC = () => {
                               : 'primary'
                           }
                         >
-                          {po.status.replace(/_/g, ' ').toUpperCase()}
+                          {String(po.status || 'draft').replace(/_/g, ' ').toUpperCase()}
                         </Badge>
                         <span className="block font-mono text-[9px] text-slate-500 mt-0.5">
                           Dest: {po.destinationWarehouseId}

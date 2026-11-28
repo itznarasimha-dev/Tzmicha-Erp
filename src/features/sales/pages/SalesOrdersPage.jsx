@@ -101,13 +101,18 @@ export default function SalesOrdersPage() {
   };
 
   const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
+    return (orders || []).filter((o) => {
+      if (!o) return false;
       const qNum = o.quotationNo || '';
+      const orderNumber = o.orderNo || o.orderNumber || o.id || '';
+      const custName = o.customerName || '';
+      const searchLower = String(search || '').toLowerCase().trim();
+
       const matchesSearch =
-        !search.trim() ||
-        o.orderNo.toLowerCase().includes(search.toLowerCase()) ||
-        qNum.toLowerCase().includes(search.toLowerCase()) ||
-        o.customerName.toLowerCase().includes(search.toLowerCase());
+        !searchLower ||
+        String(orderNumber).toLowerCase().includes(searchLower) ||
+        String(qNum).toLowerCase().includes(searchLower) ||
+        String(custName).toLowerCase().includes(searchLower);
 
       const matchesFulfil =
         filterValues.fulfilmentStatus === 'all' ||
