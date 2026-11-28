@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useErpStore } from '../../store/useErpStore';
 import { Card, CardHeader, CardTitle, CardDescription } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -66,7 +67,22 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
     sendInvoiceWhatsApp,
   } = useErpStore();
 
-  const [activeTab, setActiveTab] = useState<'invoices' | 'quotations' | 'credit_notes'>('invoices');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isQuotationsRoute = location.pathname.includes('/finance/quotations') || location.pathname.includes('quotation');
+
+  const [activeTab, setActiveTab] = useState<'invoices' | 'quotations' | 'credit_notes'>(
+    isQuotationsRoute ? 'quotations' : 'invoices'
+  );
+
+  useEffect(() => {
+    if (location.pathname.includes('/finance/quotations')) {
+      setActiveTab('quotations');
+    } else if (location.pathname.includes('/finance/invoices')) {
+      setActiveTab('invoices');
+    }
+  }, [location.pathname]);
+
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [creatorFilter, setCreatorFilter] = useState<'all' | 'sales' | 'finance'>('all');
@@ -75,15 +91,6 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
   const [selectedCreditNote, setSelectedCreditNote] = useState<CreditNote | null>(null);
   const [printModalDoc, setPrintModalDoc] = useState<{ docType: 'INV' | 'QT' | 'CRN'; data: any } | null>(null);
   const [sendModalDoc, setSendModalDoc] = useState<{ docType: 'INV' | 'QT'; data: any } | null>(null);
-
-  // Sales Orders requiring Finance Discount Approval
-  const pendingSalesApprovals = useMemo(() => {
-    return (salesOrders || []).filter(
-      (o) =>
-        o.status === 'pending_discount_approval' ||
-        (o.requiresDiscountApproval && o.discountApprovalStatus === 'pending')
-    );
-  }, [salesOrders]);
 
   // Bulk Import Modal
   const [bulkImportModalOpen, setBulkImportModalOpen] = useState(false);
@@ -520,34 +527,36 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
       )}
 
       {/* ─── HEADER / BANNER & MULTI-COMPANY ENTITY SELECTOR ─── */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-3xl backdrop-blur-xl bg-white/70 border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-3xl backdrop-blur-xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Invoices, Quotations &amp; Credit Notes Register
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              {isQuotationsRoute ? 'Sales & Enterprise Quotations Register' : 'Invoices & Billing Register'}
             </h1>
-            <Badge variant="neutral" size="sm" className="font-mono text-[10px]">
-              GST Sec 31 &amp; 34
+            <Badge variant="primary" size="sm" className="font-mono text-[10px]">
+              {isQuotationsRoute ? 'Commercial Quotations' : 'GST Sec 31 & 34'}
             </Badge>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Commercial billing engine with multi-company issuance, GST place-of-supply auto-split, and 1-click quotation conversion.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            {isQuotationsRoute
+              ? 'Consolidated proforma quotations and estimates created across Sales Representatives and Finance Controllers.'
+              : 'Commercial billing engine with multi-company issuance, GST place-of-supply auto-split, and payment logs.'}
           </p>
         </div>
 
         {/* Company Entity Switcher + Tab Switcher */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Active Legal Entity Pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50/80 border border-indigo-200 rounded-2xl text-xs">
-            <Building2 className="w-3.5 h-3.5 text-indigo-700" />
-            <span className="text-[10px] uppercase font-bold text-indigo-900">Entity:</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl text-xs">
+            <Building2 className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
+            <span className="text-[10px] uppercase font-bold text-indigo-900 dark:text-indigo-300">Entity:</span>
             <select
               value={activeCompanyProfileId}
               onChange={(e) => setActiveCompanyProfile(e.target.value)}
-              className="bg-transparent font-bold text-indigo-950 focus:outline-none cursor-pointer text-xs"
+              className="bg-transparent font-bold text-indigo-950 dark:text-indigo-200 focus:outline-none cursor-pointer text-xs"
             >
               {(companyProfiles || []).map((cp) => (
-                <option key={cp.id} value={cp.id}>
+                <option key={cp.id} value={cp.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
                   {cp.legalName} ({cp.stateCode})
                 </option>
               ))}
@@ -555,44 +564,83 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
           </div>
 
           {/* Tab Switcher */}
-          <div className="flex items-center p-1 bg-slate-100/80 rounded-2xl border border-slate-200 text-xs shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('invoices');
-                setStatusFilter('all');
-              }}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
-                activeTab === 'invoices' ? 'bg-white text-indigo-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Tax Invoices ({invoices.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('quotations');
-                setStatusFilter('all');
-              }}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
-                activeTab === 'quotations' ? 'bg-white text-indigo-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Quotations ({quotations.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('credit_notes');
-                setStatusFilter('all');
-              }}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
-                activeTab === 'credit_notes' ? 'bg-white text-indigo-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Credit / Debit Notes ({creditNotes?.length || 0})
-            </button>
-          </div>
+          {!isQuotationsRoute ? (
+            <div className="flex items-center p-1 bg-slate-100/80 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('invoices');
+                  setStatusFilter('all');
+                }}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                  activeTab === 'invoices'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Tax Invoices ({invoices.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('credit_notes');
+                  setStatusFilter('all');
+                }}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                  activeTab === 'credit_notes'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Credit / Debit Notes ({creditNotes?.length || 0})
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center p-1 bg-slate-100/80 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('quotations');
+                  setCreatorFilter('all');
+                }}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                  creatorFilter === 'all'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                All Quotes ({quotations.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('quotations');
+                  setCreatorFilter('sales');
+                }}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                  creatorFilter === 'sales'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Sales Team ({quotations.filter((q) => q.createdByUserRole === 'sales' || !q.createdByUserRole).length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('quotations');
+                  setCreatorFilter('finance');
+                }}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                  creatorFilter === 'finance'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Finance Team ({quotations.filter((q) => q.createdByUserRole === 'finance').length})
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -683,91 +731,7 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
         </div>
       )}
 
-      {/* ─── SALES APPROVAL DESK (DISCOUNT & SPECIAL COMMERCIAL TERMS) ─── */}
-      {pendingSalesApprovals.length > 0 && (
-        <div className="p-4 rounded-3xl bg-amber-50/90 border border-amber-200/90 shadow-xs space-y-3 animate-in fade-in">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-xs font-bold text-amber-950 flex items-center gap-2">
-                  <span>Sales Quotations &amp; Orders Awaiting Finance Discount Approval</span>
-                  <Badge variant="warning" size="sm">
-                    {pendingSalesApprovals.length} Approval Pending
-                  </Badge>
-                </h3>
-                <p className="text-[11px] text-amber-800">
-                  Field sales personnel requested discounts exceeding their delegated limits. Review and authorize or reject below.
-                </p>
-              </div>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {pendingSalesApprovals.map((order) => (
-              <div
-                key={order.id}
-                className="bg-white rounded-2xl p-3.5 border border-amber-200 shadow-xs flex flex-col justify-between space-y-2.5"
-              >
-                <div>
-                  <div className="flex justify-between items-start">
-                    <span className="font-mono text-xs font-bold text-indigo-700">
-                      {order.orderNumber}
-                    </span>
-                    <Badge variant="warning" size="sm">Exceeds Limit</Badge>
-                  </div>
-                  <div className="font-bold text-slate-900 text-xs mt-1">
-                    {order.customerName}
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    Rep: {order.salesUserName || 'Sales Representative'}
-                  </div>
-                  <div className="flex justify-between items-center mt-2 pt-2 border-t border-slate-100 text-xs">
-                    <span className="text-slate-500">Order Total:</span>
-                    <strong className="font-mono text-slate-900">
-                      ₹{order.totalAmount.toLocaleString('en-IN')}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 text-[11px] text-rose-700 hover:bg-rose-50 border-rose-200"
-                    onClick={() => {
-                      rejectDiscount(order.id, 'Discount exceeds maximum corporate margin policy.');
-                      setNoticeMessage(`Order ${order.orderNumber} discount rejected.`);
-                      setTimeout(() => setNoticeMessage(null), 4000);
-                    }}
-                  >
-                    Reject
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="flex-1 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white"
-                    onClick={() => {
-                      approveDiscount(
-                        order.id,
-                        `Approved by Finance Officer ${currentUser?.name || 'Finance Lead'}`
-                      );
-                      setNoticeMessage(
-                        `Order ${order.orderNumber} discount approved! Stock has been reserved in regional depot.`
-                      );
-                      setTimeout(() => setNoticeMessage(null), 5000);
-                    }}
-                  >
-                    Approve Discount
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* ─── FILTERS & SEARCH ─── */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 backdrop-blur-md bg-white/80 p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">

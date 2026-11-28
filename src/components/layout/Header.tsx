@@ -27,6 +27,7 @@ import {
   Check,
   MessageSquare,
   Camera,
+  Calendar,
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DocumentAttachmentModal } from '../common/DocumentAttachmentModal';
@@ -126,12 +127,45 @@ export const Header: React.FC<HeaderProps> = ({
     theme,
     toggleTheme,
     updateUserProfilePic,
+    leaveRequests,
+    submitLeaveRequest,
   } = useErpStore();
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profilePicModalOpen, setProfilePicModalOpen] = useState(false);
+
+  // Leave Request Modal State (Available across all roles)
+  const [leaveModalOpen, setLeaveModalOpen] = useState(false);
+  const [leaveType, setLeaveType] = useState<'casual' | 'sick' | 'paid' | 'emergency'>('casual');
+  const [leaveStartDate, setLeaveStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [leaveEndDate, setLeaveEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [leaveDays, setLeaveDays] = useState(1);
+  const [leaveReason, setLeaveReason] = useState('');
+  const [leaveSubmittedNotice, setLeaveSubmittedNotice] = useState(false);
+
+  const handleLeaveSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!leaveReason.trim()) return;
+    submitLeaveRequest({
+      employeeId: currentUser.employeeId || currentUser.id,
+      employeeName: currentUser.name,
+      department: currentUser.department || 'Commercial Operations',
+      roleTitle: currentUser.roleTitle || currentUser.role,
+      leaveType,
+      startDate: leaveStartDate,
+      endDate: leaveEndDate,
+      durationDays: Number(leaveDays) || 1,
+      reason: leaveReason.trim(),
+    });
+    setLeaveSubmittedNotice(true);
+    setTimeout(() => {
+      setLeaveSubmittedNotice(false);
+      setLeaveModalOpen(false);
+      setLeaveReason('');
+    }, 1800);
+  };
 
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
@@ -571,6 +605,32 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => {
                     setUserMenuOpen(false);
+                    setLeaveModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                >
+                  <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <span>Request Leave / Time-Off</span>
+                </button>
+
+                {(currentUser.role === 'admin' || currentUser.role === 'hr') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate(currentUser.role === 'admin' ? '/admin/attendance' : '/hr/leaves');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                  >
+                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Review &amp; Approve Leaves ({(leaveRequests || []).filter((l) => l.status === 'pending').length} Pending)</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false);
                     navigate('/admin/organizations');
                   }}
                   className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -637,6 +697,127 @@ export const Header: React.FC<HeaderProps> = ({
             }
           }}
         />
+      )}
+
+      {/* Universal Employee Leave Request Modal (All Roles) */}
+      {leaveModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs animate-in fade-in">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  Submit Leave Request
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Request planned or emergency leave. Routes directly to Admin and HR desks.
+                </p>
+              </div>
+              <Badge variant="warning" size="sm">Self-Service</Badge>
+            </div>
+
+            {leaveSubmittedNotice ? (
+              <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-2">
+                <Check className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
+                <h4 className="font-bold text-emerald-900 dark:text-emerald-200 text-sm">Leave Request Submitted!</h4>
+                <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                  Notification dispatched to HR and Administrator.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleLeaveSubmit} className="space-y-3.5 text-xs">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Leave Category
+                  </label>
+                  <select
+                    value={leaveType}
+                    onChange={(e) => setLeaveType(e.target.value as any)}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                  >
+                    <option value="casual">Casual Leave (Personal / Planned)</option>
+                    <option value="sick">Sick / Medical Leave</option>
+                    <option value="paid">Earned / Paid Leave</option>
+                    <option value="emergency">Emergency / Compassionate Leave</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Start Date
+                    </label>
+                    <input
+                      type="date"
+                      value={leaveStartDate}
+                      onChange={(e) => setLeaveStartDate(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      End Date
+                    </label>
+                    <input
+                      type="date"
+                      value={leaveEndDate}
+                      onChange={(e) => setLeaveEndDate(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Duration (Days)
+                  </label>
+                  <input
+                    type="number"
+                    min="0.5"
+                    step="0.5"
+                    value={leaveDays}
+                    onChange={(e) => setLeaveDays(Number(e.target.value))}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium font-mono"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Reason / Handover Notes
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={leaveReason}
+                    onChange={(e) => setLeaveReason(e.target.value)}
+                    placeholder="Briefly state reason for leave and any colleague covering urgent tasks..."
+                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                    required
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setLeaveModalOpen(false)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs cursor-pointer"
+                  >
+                    Submit Leave Application
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </header>
   );

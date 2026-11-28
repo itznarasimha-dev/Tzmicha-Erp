@@ -241,10 +241,14 @@ export const App: React.FC = () => {
           <Route path="finance/templates" element={<Navigate to="/finance/billing-settings" replace />} />
           <Route path="finance/profiles" element={<Navigate to="/finance/billing-settings" replace />} />
           <Route path="billing-settings" element={<Navigate to="/finance/billing-settings" replace />} />
+          <Route path="finance/customers" element={<FinanceRouteGuard><CustomersDirectoryView role="finance" /></FinanceRouteGuard>} />
+          <Route path="finance/dealers" element={<Navigate to="/finance/customers" replace />} />
           <Route path="finance/receivables" element={<FinanceRouteGuard><FinanceReceivablesPaymentsView /></FinanceRouteGuard>} />
           <Route path="finance/payments" element={<Navigate to="/finance/receivables" replace />} />
           <Route path="finance/invoices" element={<FinanceRouteGuard><FinanceInvoicesQuotationsView /></FinanceRouteGuard>} />
           <Route path="finance/quotations" element={<FinanceRouteGuard><FinanceInvoicesQuotationsView /></FinanceRouteGuard>} />
+          <Route path="finance/stock" element={<FinanceRouteGuard><AdminStockOverview /></FinanceRouteGuard>} />
+          <Route path="finance/inventory" element={<Navigate to="/finance/stock" replace />} />
           <Route path="finance/pricing" element={<FinanceRouteGuard><PricingPolicies /></FinanceRouteGuard>} />
           <Route path="finance/payables" element={<FinanceRouteGuard><FinanceSuppliersPayablesView /></FinanceRouteGuard>} />
           <Route path="finance/suppliers" element={<Navigate to="/finance/payables" replace />} />

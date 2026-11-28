@@ -432,13 +432,15 @@ export const BillingSettingsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* ── Top Header Banner ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Billing &amp; Document Settings</h1>
-            <Badge variant="purple" size="sm">Master Configuration</Badge>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Billing &amp; Document Settings</h1>
+            <Badge variant="primary" size="sm" className="bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800">
+              Master Configuration
+            </Badge>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Configure legal entities, multi-state GST accounts, verified bank accounts, brand identity, and document templates once for all roles.
           </p>
         </div>

@@ -3257,6 +3257,61 @@ export function SalesProvider({ children }) {
 
     setOrders((prev) => [newOrder, ...prev]);
 
+    // Synchronize order with batch allocations to global ERP Store (Admin & Finance visibility)
+    try {
+      const erpState = useErpStore.getState();
+      const currentErpUser = erpState.currentUser;
+      const cust = erpState.customers.find((c) => c.id === orderData.customerId);
+      const erpOrder = {
+        id: orderNo,
+        orderNumber: orderNo,
+        createdAt: today,
+        customerId: orderData.customerId,
+        customerName: orderData.customerName || cust?.name || 'Customer',
+        customerType: orderData.customerType || cust?.type || 'dealer',
+        regionId: cust?.regionId || 'reg-north',
+        salesUserId: currentErpUser?.id || 'usr-sales-01',
+        salesUserName: currentErpUser?.name || 'Sales Representative',
+        items: (orderData.items || []).map((it) => ({
+          productId: it.productId || it.id || 'p-01',
+          productSku: it.productSku || it.sku || 'SKU-001',
+          productName: it.productName || it.name || 'Product',
+          unit: it.unit || 'Nos',
+          quantity: Number(it.orderedQty || it.quantity || 1),
+          standardPrice: Number(it.unitPrice || 0),
+          discountPercent: Number(it.discountPercent || 0),
+          quotedUnitPrice: Number(it.unitPrice || 0),
+          totalAmount: Number(it.lineTotal || (Number(it.unitPrice || 0) * Number(it.orderedQty || it.quantity || 1))),
+          taxAmount: Number(it.taxAmount || 0),
+          netAmount: Number(it.taxableAmount || it.lineTotal || (Number(it.unitPrice || 0) * Number(it.orderedQty || it.quantity || 1))),
+          allocations: (it.batchId || it.batchNumber) ? [
+            {
+              batchId: it.batchId || `b-${it.batchNumber}`,
+              batchNumber: it.batchNumber || 'BATCH-STD',
+              allocatedQuantity: Number(it.orderedQty || it.quantity || 1),
+            }
+          ] : [],
+        })),
+        subtotal: Math.round(Number(orderData.totalAmount) * 0.82),
+        totalDiscount: Number(orderData.discountTotal || 0),
+        totalTax: Math.round(Number(orderData.totalAmount) * 0.18),
+        totalAmount: Number(orderData.totalAmount),
+        status: 'confirmed',
+        companyTransportExpense: 500,
+        customerDeliveryCharge: 500,
+        transportRecoveryVariance: 0,
+        shippingAddress: orderData.shippingAddress || cust?.shippingAddress || 'Regional Depot Delivery',
+        billingAddress: cust?.billingAddress || 'Headquarters Billing',
+        paymentTerms: cust?.paymentTerms || 'Net 30',
+      };
+
+      useErpStore.setState((s) => ({
+        salesOrders: [erpOrder, ...s.salesOrders],
+      }));
+    } catch (e) {
+      console.warn('Failed to sync sales order to ERP state:', e);
+    }
+
     // Update customer lastOrderDate and mark as active
     updateCustomer(orderData.customerId, {
       lastOrderDate: today,

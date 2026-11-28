@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 
 interface CustomersDirectoryViewProps {
-  role?: 'admin' | 'sales';
+  role?: 'admin' | 'sales' | 'finance';
 }
 
 export const CustomersDirectoryView: React.FC<CustomersDirectoryViewProps> = ({ role = 'admin' }) => {

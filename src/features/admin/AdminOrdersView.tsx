@@ -91,29 +91,33 @@ export const AdminOrdersView: React.FC = () => {
 
     const query = searchTerm.toLowerCase();
     const matchesSearch =
-      o.orderNumber.toLowerCase().includes(query) ||
-      o.customerName.toLowerCase().includes(query) ||
-      custCode.toLowerCase().includes(query) ||
-      o.salesUserName.toLowerCase().includes(query) ||
-      repEmpId.toLowerCase().includes(query);
+      (o.orderNumber || '').toLowerCase().includes(query) ||
+      (o.customerName || '').toLowerCase().includes(query) ||
+      (custCode || '').toLowerCase().includes(query) ||
+      (o.salesUserName || '').toLowerCase().includes(query) ||
+      (repEmpId || '').toLowerCase().includes(query);
 
     const matchesStatus = statusFilter === 'all' || o.status === statusFilter;
     return matchesRegion && matchesSearch && matchesStatus;
   });
 
   // Filter Purchase Orders
-  const filteredPurchaseOrders = (purchaseOrders || []).filter((po) => {
+  const filteredPurchaseOrders = (purchaseOrders || []).filter((po: any) => {
     const supp = supplierMap.get(po.supplierId);
     const suppCode = supp?.code || '';
     const creator = userMap.get(po.createdByUserId);
     const creatorEmpId = creator?.employeeId || '';
 
     const query = searchTerm.toLowerCase();
+    const poNum = po.poNumber || po.code || '';
+    const suppName = po.supplierName || '';
+    const createdBy = po.createdByUserName || '';
+
     const matchesSearch =
-      po.poNumber.toLowerCase().includes(query) ||
-      po.supplierName.toLowerCase().includes(query) ||
+      poNum.toLowerCase().includes(query) ||
+      suppName.toLowerCase().includes(query) ||
       suppCode.toLowerCase().includes(query) ||
-      (po.createdByUserName && po.createdByUserName.toLowerCase().includes(query)) ||
+      createdBy.toLowerCase().includes(query) ||
       creatorEmpId.toLowerCase().includes(query);
 
     const matchesStatus = statusFilter === 'all' || po.status === statusFilter;
