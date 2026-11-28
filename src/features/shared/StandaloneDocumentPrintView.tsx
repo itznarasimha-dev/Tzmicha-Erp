@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useErpStore } from '../../store/useErpStore';
 import { Card } from '../../components/ui/Card';
@@ -12,6 +12,11 @@ import {
   Share2,
   ArrowLeft,
   Filter,
+  Image,
+  Upload,
+  Trash2,
+  Building2,
+  Check,
 } from 'lucide-react';
 import {
   UniversalPrintableDocument,
@@ -22,6 +27,7 @@ import {
 export const StandaloneDocumentPrintView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     invoices,
@@ -47,8 +53,39 @@ export const StandaloneDocumentPrintView: React.FC = () => {
   const [copyType, setCopyType] = useState<'ORIGINAL FOR RECIPIENT' | 'DUPLICATE FOR TRANSPORTER' | 'TRIPLICATE FOR SUPPLIER' | 'OFFICE COPY'>('ORIGINAL FOR RECIPIENT');
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Custom Logo State with localStorage Persistence
+  const [customLogo, setCustomLogo] = useState<string>(() => {
+    return localStorage.getItem('apexflow_brand_logo') || '';
+  });
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setNotice('Logo image size must be under 2MB.');
+      setTimeout(() => setNotice(null), 3000);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const result = event.target?.result as string;
+      setCustomLogo(result);
+      localStorage.setItem('apexflow_brand_logo', result);
+      setNotice('Brand logo updated and saved across all bill and document formats.');
+      setTimeout(() => setNotice(null), 3500);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveLogo = () => {
+    setCustomLogo('');
+    localStorage.removeItem('apexflow_brand_logo');
+    setNotice('Custom logo removed. Using standard typographic header.');
+    setTimeout(() => setNotice(null), 3000);
+  };
+
   const activeCompany = useMemo(() => {
-    return companyProfiles?.find((c) => c.isDefault) || companyProfiles?.[0] || {
+    const base = companyProfiles?.find((c) => c.isDefault) || companyProfiles?.[0] || {
       legalName: 'Tzmicha Enterprise Pvt. Ltd.',
       tradeName: 'ApexFlow Industrial Solutions',
       gstin: '36AABCT1332M1Z4',
@@ -64,7 +101,11 @@ export const StandaloneDocumentPrintView: React.FC = () => {
       email: 'billing@apexflow-erp.com',
       website: 'https://apexflow-erp.com',
     };
-  }, [companyProfiles]);
+    return {
+      ...base,
+      logoUrl: customLogo || base.logoUrl || undefined,
+    };
+  }, [companyProfiles, customLogo]);
 
   // Build document model based on selected type and record
   const documentProps: UniversalPrintableDocumentProps = useMemo(() => {
@@ -547,6 +588,135 @@ export const StandaloneDocumentPrintView: React.FC = () => {
                 {d.label}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* ── Document Record Selector & Logo Customization ── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+          {/* Document Record Selector */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-semibold text-slate-600 block">
+              Active Record Source ({activeType}):
+            </label>
+            <select
+              value={selectedDocId}
+              onChange={(e) => setSelectedDocId(e.target.value)}
+              className="w-full text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-indigo-500 focus:bg-white transition-all font-mono"
+            >
+              {activeType === 'INV' && (
+                invoices.length > 0 ? (
+                  invoices.map((inv) => (
+                    <option key={inv.id} value={inv.id}>
+                      {inv.invoiceNumber} — {inv.customerName} (₹{inv.totalAmount.toLocaleString('en-IN')})
+                    </option>
+                  ))
+                ) : <option value="">INV-2026-0001 (Default Commercial Invoice)</option>
+              )}
+              {activeType === 'QT' && (
+                quotations.length > 0 ? (
+                  quotations.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.quotationNo || q.id} — {q.customerName} (₹{q.grandTotal.toLocaleString('en-IN')})
+                    </option>
+                  ))
+                ) : <option value="">QT-2026-0001 (Default Formal Quotation)</option>
+              )}
+              {activeType === 'SO' && (
+                salesOrders.length > 0 ? (
+                  salesOrders.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.orderNumber} — {o.customerName} (₹{o.totalAmount.toLocaleString('en-IN')})
+                    </option>
+                  ))
+                ) : <option value="">SO-2026-0001 (Default Confirmed Booking)</option>
+              )}
+              {activeType === 'PO' && (
+                purchaseOrders.length > 0 ? (
+                  purchaseOrders.map((po: any) => (
+                    <option key={po.id} value={po.id}>
+                      {po.poNumber || po.id} — {po.supplierName || 'Primary Supplier'} (₹{(po.totalAmount || po.totalCost || 177000).toLocaleString('en-IN')})
+                    </option>
+                  ))
+                ) : <option value="">PO-2026-0001 (Procurement Order)</option>
+              )}
+              {activeType === 'DSP' && (
+                customerDispatches.length > 0 ? (
+                  customerDispatches.map((d: any) => (
+                    <option key={d.id} value={d.id}>
+                      {d.dispatchNumber || d.id} — {d.customerName || 'Consignee'}
+                    </option>
+                  ))
+                ) : <option value="">DSP-2026-0001 (Standard Delivery Challan)</option>
+              )}
+              {['GRN', 'GP', 'CRN', 'DBN', 'PAY', 'SR'].includes(activeType) && (
+                <option value="default">Default Live {activeType} Template Record</option>
+              )}
+            </select>
+          </div>
+
+          {/* Logo Adding & Image Option */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] font-semibold text-slate-600 flex items-center gap-1.5">
+                <Image className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Document Brand Logo Option</span>
+              </label>
+              {customLogo && (
+                <button
+                  type="button"
+                  onClick={handleRemoveLogo}
+                  className="text-[10px] text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Remove Logo</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleLogoUpload}
+                className="hidden"
+              />
+
+              {customLogo ? (
+                <div className="flex items-center gap-2.5 p-1.5 px-3 bg-indigo-50/80 border border-indigo-200 rounded-xl">
+                  <img
+                    src={customLogo}
+                    alt="Current Brand Logo"
+                    className="h-7 w-auto max-w-[80px] object-contain rounded bg-white p-0.5 border border-indigo-100"
+                  />
+                  <div className="text-[11px] text-indigo-950 font-medium">Logo Applied</div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-[10px] px-2 py-0"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Change Image
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="text-xs flex items-center gap-1.5 rounded-xl border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50/60"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Upload Brand Logo (PNG, JPG, SVG)</span>
+                </Button>
+              )}
+
+              <span className="text-[10px] text-slate-400">
+                Placement: Top-left of formal Bill / Invoice / Quotation
+              </span>
+            </div>
           </div>
         </div>
 

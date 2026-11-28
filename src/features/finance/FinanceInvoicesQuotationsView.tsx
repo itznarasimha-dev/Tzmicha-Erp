@@ -40,11 +40,13 @@ import { calculateGstTaxes } from '../../services/gstService';
 import { BulkImportModal } from './BulkImportModal';
 import { DocumentPrintPreviewModal } from '../../components/documents/DocumentPrintPreviewModal';
 import { SendDocumentModal } from '../../components/documents/SendDocumentModal';
+import { getEffectiveProductSellingPrice } from '../../services/pricingService';
 
 export const FinanceInvoicesQuotationsView: React.FC = () => {
   const {
     invoices,
     quotations,
+    salesOrders,
     creditNotes,
     customers,
     products,
@@ -57,6 +59,8 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
     createCreditNote,
     createInvoice,
     createQuotation,
+    approveDiscount,
+    rejectDiscount,
     recordCustomerPaymentReceipt,
     sendInvoiceEmail,
     sendInvoiceWhatsApp,
@@ -65,11 +69,21 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'invoices' | 'quotations' | 'credit_notes'>('invoices');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [creatorFilter, setCreatorFilter] = useState<'all' | 'sales' | 'finance'>('all');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [selectedCreditNote, setSelectedCreditNote] = useState<CreditNote | null>(null);
   const [printModalDoc, setPrintModalDoc] = useState<{ docType: 'INV' | 'QT' | 'CRN'; data: any } | null>(null);
   const [sendModalDoc, setSendModalDoc] = useState<{ docType: 'INV' | 'QT'; data: any } | null>(null);
+
+  // Sales Orders requiring Finance Discount Approval
+  const pendingSalesApprovals = useMemo(() => {
+    return (salesOrders || []).filter(
+      (o) =>
+        o.status === 'pending_discount_approval' ||
+        (o.requiresDiscountApproval && o.discountApprovalStatus === 'pending')
+    );
+  }, [salesOrders]);
 
   // Bulk Import Modal
   const [bulkImportModalOpen, setBulkImportModalOpen] = useState(false);
@@ -248,6 +262,9 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
   // ─── Filtered Invoices ───
   const filteredInvoices = useMemo(() => {
     return (invoices || []).filter((inv) => {
+      if (creatorFilter === 'sales' && inv.createdByUserRole !== 'sales') return false;
+      if (creatorFilter === 'finance' && inv.createdByUserRole !== 'finance' && inv.createdByUserRole !== 'accountant' && inv.createdByUserRole !== 'admin') return false;
+
       if (statusFilter !== 'all') {
         if (statusFilter === 'unpaid' && inv.paymentStatus !== 'unpaid') return false;
         if (statusFilter === 'partially_paid' && inv.paymentStatus !== 'partially_paid') return false;
@@ -268,11 +285,14 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
       }
       return true;
     });
-  }, [invoices, statusFilter, searchTerm]);
+  }, [invoices, statusFilter, searchTerm, creatorFilter]);
 
   // ─── Filtered Quotations ───
   const filteredQuotations = useMemo(() => {
     return (quotations || []).filter((q) => {
+      if (creatorFilter === 'sales' && q.createdByUserRole && q.createdByUserRole !== 'sales') return false;
+      if (creatorFilter === 'finance' && q.createdByUserRole && q.createdByUserRole !== 'finance' && q.createdByUserRole !== 'admin') return false;
+
       if (statusFilter !== 'all') {
         if ((q.status || '').toLowerCase() !== statusFilter.toLowerCase()) return false;
       }
@@ -287,7 +307,7 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
       }
       return true;
     });
-  }, [quotations, statusFilter, searchTerm]);
+  }, [quotations, statusFilter, searchTerm, creatorFilter]);
 
   // ─── Filtered Credit Notes ───
   const filteredCreditNotes = useMemo(() => {
@@ -663,6 +683,92 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
         </div>
       )}
 
+      {/* ─── SALES APPROVAL DESK (DISCOUNT & SPECIAL COMMERCIAL TERMS) ─── */}
+      {pendingSalesApprovals.length > 0 && (
+        <div className="p-4 rounded-3xl bg-amber-50/90 border border-amber-200/90 shadow-xs space-y-3 animate-in fade-in">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold text-amber-950 flex items-center gap-2">
+                  <span>Sales Quotations &amp; Orders Awaiting Finance Discount Approval</span>
+                  <Badge variant="warning" size="sm">
+                    {pendingSalesApprovals.length} Approval Pending
+                  </Badge>
+                </h3>
+                <p className="text-[11px] text-amber-800">
+                  Field sales personnel requested discounts exceeding their delegated limits. Review and authorize or reject below.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {pendingSalesApprovals.map((order) => (
+              <div
+                key={order.id}
+                className="bg-white rounded-2xl p-3.5 border border-amber-200 shadow-xs flex flex-col justify-between space-y-2.5"
+              >
+                <div>
+                  <div className="flex justify-between items-start">
+                    <span className="font-mono text-xs font-bold text-indigo-700">
+                      {order.orderNumber}
+                    </span>
+                    <Badge variant="warning" size="sm">Exceeds Limit</Badge>
+                  </div>
+                  <div className="font-bold text-slate-900 text-xs mt-1">
+                    {order.customerName}
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Rep: {order.salesUserName || 'Sales Representative'}
+                  </div>
+                  <div className="flex justify-between items-center mt-2 pt-2 border-t border-slate-100 text-xs">
+                    <span className="text-slate-500">Order Total:</span>
+                    <strong className="font-mono text-slate-900">
+                      ₹{order.totalAmount.toLocaleString('en-IN')}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 text-[11px] text-rose-700 hover:bg-rose-50 border-rose-200"
+                    onClick={() => {
+                      rejectDiscount(order.id, 'Discount exceeds maximum corporate margin policy.');
+                      setNoticeMessage(`Order ${order.orderNumber} discount rejected.`);
+                      setTimeout(() => setNoticeMessage(null), 4000);
+                    }}
+                  >
+                    Reject
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="flex-1 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={() => {
+                      approveDiscount(
+                        order.id,
+                        `Approved by Finance Officer ${currentUser?.name || 'Finance Lead'}`
+                      );
+                      setNoticeMessage(
+                        `Order ${order.orderNumber} discount approved! Stock has been reserved in regional depot.`
+                      );
+                      setTimeout(() => setNoticeMessage(null), 5000);
+                    }}
+                  >
+                    Approve Discount
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ─── FILTERS & SEARCH ─── */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 backdrop-blur-md bg-white/80 p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
         <div className="flex-1 max-w-sm">
@@ -681,6 +787,16 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Creator Origin Filter */}
+          <select
+            value={creatorFilter}
+            onChange={(e) => setCreatorFilter(e.target.value as any)}
+            className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 font-medium focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Origins (Sales &amp; Finance)</option>
+            <option value="sales">Origin: Sales Team Only</option>
+            <option value="finance">Origin: Finance Team Only</option>
+          </select>
           {activeTab === 'invoices' && (
             <select
               value={statusFilter}
@@ -1905,7 +2021,15 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
             {products.length > 0 ? (
               <select
                 value={invProductId}
-                onChange={(e) => setInvProductId(e.target.value)}
+                onChange={(e) => {
+                  const pid = e.target.value;
+                  setInvProductId(pid);
+                  const p = products.find((x) => x.id === pid);
+                  if (p) {
+                    const priceInfo = getEffectiveProductSellingPrice(p);
+                    setInvUnitPrice(String(priceInfo.effectivePrice));
+                  }
+                }}
                 className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
                 required
               >
@@ -2018,7 +2142,15 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
             {products.length > 0 ? (
               <select
                 value={quotProductId}
-                onChange={(e) => setQuotProductId(e.target.value)}
+                onChange={(e) => {
+                  const pid = e.target.value;
+                  setQuotProductId(pid);
+                  const p = products.find((x) => x.id === pid);
+                  if (p) {
+                    const priceInfo = getEffectiveProductSellingPrice(p);
+                    setQuotUnitPrice(String(priceInfo.effectivePrice));
+                  }
+                }}
                 className="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-800 bg-white"
                 required
               >

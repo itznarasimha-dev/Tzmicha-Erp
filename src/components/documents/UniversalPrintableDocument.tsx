@@ -436,13 +436,26 @@ export const UniversalPrintableDocument: React.FC<UniversalPrintableDocumentProp
 
       {/* ── Enterprise Header (Grid) ── */}
       <div className="grid grid-cols-12 gap-4 pb-4 border-b-2 border-slate-900">
-        {/* Left: Organization Details */}
+        {/* Left: Organization Details with optional Logo */}
         <div className="col-span-7 space-y-1">
-          <h1 className="text-lg font-black text-slate-950 uppercase tracking-tight">{company.legalName}</h1>
-          {company.tradeName && (
-            <h2 className="text-xs font-bold text-indigo-900 uppercase tracking-wide">{company.tradeName}</h2>
-          )}
-          <p className="text-slate-600 text-[11px] leading-relaxed">
+          <div className="flex items-start gap-3.5">
+            {company.logoUrl && (
+              <div className="shrink-0 p-1 bg-white border border-slate-200 rounded-lg shadow-xs">
+                <img
+                  src={company.logoUrl}
+                  alt={company.legalName || 'Company Logo'}
+                  className="max-h-14 max-w-[130px] object-contain"
+                />
+              </div>
+            )}
+            <div className="space-y-0.5">
+              <h1 className="text-lg font-black text-slate-950 uppercase tracking-tight">{company.legalName}</h1>
+              {company.tradeName && (
+                <h2 className="text-xs font-bold text-indigo-900 uppercase tracking-wide">{company.tradeName}</h2>
+              )}
+            </div>
+          </div>
+          <p className="text-slate-600 text-[11px] leading-relaxed pt-0.5">
             {company.addressLine1}{company.addressLine2 ? `, ${company.addressLine2}` : ''}<br />
             {company.city}, {company.state} - {company.pincode}, India
           </p>

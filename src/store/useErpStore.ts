@@ -447,7 +447,25 @@ interface ErpState {
     productId: string,
     standardSellingPrice: number,
     minAllowedPrice: number,
-    defaultMaxDiscountPercent: number
+    defaultMaxDiscountPercent: number,
+    promotionalDiscount?: {
+      promotionalDiscountPercent?: number;
+      discountReason?: string;
+      discountValidFrom?: string;
+      discountValidUntil?: string;
+    }
+  ) => void;
+  setSellingPriceAndDiscount: (
+    productId: string,
+    data: {
+      standardSellingPrice: number;
+      minAllowedPrice?: number;
+      defaultMaxDiscountPercent?: number;
+      promotionalDiscountPercent?: number;
+      discountReason?: string;
+      discountValidFrom?: string;
+      discountValidUntil?: string;
+    }
   ) => void;
 
   // Inward Actions
@@ -1088,7 +1106,7 @@ export const useErpStore = create<ErpState>()(
         }));
       },
 
-      updatePricePolicy: (productId, standardSellingPrice, minAllowedPrice, defaultMaxDiscountPercent) => {
+      updatePricePolicy: (productId, standardSellingPrice, minAllowedPrice, defaultMaxDiscountPercent, promotionalDiscount) => {
         set((state) => {
           const product = state.products.find((p) => p.id === productId);
           return {
@@ -1099,6 +1117,16 @@ export const useErpStore = create<ErpState>()(
                     standardSellingPrice,
                     minAllowedPrice,
                     defaultMaxDiscountPercent,
+                    pricingStatus: 'priced',
+                    pricedByUserId: state.currentUser.id,
+                    pricedByUserName: state.currentUser.name,
+                    pricedAt: new Date().toISOString(),
+                    ...(promotionalDiscount ? {
+                      promotionalDiscountPercent: promotionalDiscount.promotionalDiscountPercent,
+                      discountReason: promotionalDiscount.discountReason,
+                      discountValidFrom: promotionalDiscount.discountValidFrom,
+                      discountValidUntil: promotionalDiscount.discountValidUntil,
+                    } : {}),
                   }
                 : p
             ),
@@ -1112,7 +1140,49 @@ export const useErpStore = create<ErpState>()(
                 action: 'PRICING_UPDATED',
                 entityType: 'pricing',
                 entityId: product?.sku || productId,
-                details: `Updated pricing for ${product?.name}: Standard Price ₹${standardSellingPrice}, Floor ₹${minAllowedPrice}, Max Disc ${defaultMaxDiscountPercent}%.`,
+                details: `Updated pricing for ${product?.name}: Standard Price ₹${standardSellingPrice}, Floor ₹${minAllowedPrice}, Max Disc ${defaultMaxDiscountPercent}%. ${promotionalDiscount?.promotionalDiscountPercent ? `Promotional Discount ${promotionalDiscount.promotionalDiscountPercent}% active from ${promotionalDiscount.discountValidFrom || 'now'} until ${promotionalDiscount.discountValidUntil || 'open'}.` : ''}`,
+              },
+              ...state.auditLogs,
+            ],
+          };
+        });
+      },
+
+      setSellingPriceAndDiscount: (productId, data) => {
+        set((state) => {
+          const product = state.products.find((p) => p.id === productId);
+          const floor = data.minAllowedPrice ?? Math.round(data.standardSellingPrice * 0.85);
+          const maxDisc = data.defaultMaxDiscountPercent ?? 12;
+          return {
+            products: state.products.map((p) =>
+              p.id === productId
+                ? {
+                    ...p,
+                    standardSellingPrice: data.standardSellingPrice,
+                    minAllowedPrice: floor,
+                    defaultMaxDiscountPercent: maxDisc,
+                    promotionalDiscountPercent: data.promotionalDiscountPercent ?? p.promotionalDiscountPercent,
+                    discountReason: data.discountReason ?? p.discountReason,
+                    discountValidFrom: data.discountValidFrom ?? p.discountValidFrom,
+                    discountValidUntil: data.discountValidUntil ?? p.discountValidUntil,
+                    pricingStatus: 'priced',
+                    pricedByUserId: state.currentUser.id,
+                    pricedByUserName: state.currentUser.name,
+                    pricedAt: new Date().toISOString(),
+                  }
+                : p
+            ),
+            auditLogs: [
+              {
+                id: `aud-${Date.now()}`,
+                timestamp: new Date().toISOString(),
+                userId: state.currentUser.id,
+                userName: state.currentUser.name,
+                userRole: state.currentUser.role,
+                action: 'SELLING_PRICE_ESTABLISHED',
+                entityType: 'pricing',
+                entityId: product?.sku || productId,
+                details: `Authorized selling price of ₹${data.standardSellingPrice.toLocaleString('en-IN')} established by ${state.currentUser.name} (${state.currentRole}). Floor ₹${floor}. Promo discount: ${data.promotionalDiscountPercent || 0}% (${data.discountValidFrom || 'immediate'} to ${data.discountValidUntil || 'open'}).`,
               },
               ...state.auditLogs,
             ],
@@ -4842,10 +4912,17 @@ export const useErpStore = create<ErpState>()(
         if (needsPricing) {
           state.addNotification({
             userId: 'role:admin',
-            title: `Pricing Required: ${receipt.productName}`,
-            message: `Store Manager completed dock intake of ${eligibleQty} units (Landed Cost: ₹${(receipt.actualUnitCost || 1000).toLocaleString('en-IN')}). Admin & Finance authorization required to establish Standard Selling Price.`,
+            title: `Pricing Review Required: ${receipt.productName}`,
+            message: `Store completed dock intake of ${eligibleQty} units (Landed Cost: ₹${(receipt.actualUnitCost || 1000).toLocaleString('en-IN')}). Admin or Finance authorization required to establish Standard Selling Price.`,
             type: 'alert',
-            actionUrl: '/admin/inward-receipts',
+            actionUrl: '/admin/pricing-policies',
+          });
+          state.addNotification({
+            userId: 'role:finance',
+            title: `Stock Received — Set Selling Price: ${receipt.productName}`,
+            message: `Store received ${eligibleQty} units of ${receipt.productName} (Unit Landed Cost: ₹${(receipt.actualUnitCost || 1000).toLocaleString('en-IN')}). Finance Lead or Admin can set standard selling price and promotional discount.`,
+            type: 'alert',
+            actionUrl: '/finance/pricing',
           });
         }
 

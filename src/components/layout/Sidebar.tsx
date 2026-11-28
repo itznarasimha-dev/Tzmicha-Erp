@@ -875,6 +875,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       path: '/finance/quotations',
       icon: <FileText className="w-4 h-4" />,
     },
+    {
+      name: 'Pricing & Promo Discounts',
+      path: '/finance/pricing',
+      icon: <Percent className="w-4 h-4" />,
+    },
     { group: 'Procurement & Payables' },
     {
       name: 'Suppliers & Accounts Payable',

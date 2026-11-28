@@ -288,7 +288,7 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
             Create Your Enterprise Team Workspace
           </h1>
           <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
-            Register your organization with a unique Team ID. Your operational quotas, employee seats, regional territories, and warehouse hubs are provisioned automatically according to your selected plan.
+            Register your organization with a unique Team ID to provision your dedicated workspace, personnel directories, regional supply chains, and financial governance.
           </p>
         </div>
 
@@ -324,10 +324,6 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
               <div className="flex justify-between items-center py-1 border-b border-slate-200/60 font-sans">
                 <span className="text-slate-500">Tenant Team ID:</span>
                 <span className="font-mono font-bold text-indigo-600 text-sm">{provisionSuccess.teamId}</span>
-              </div>
-              <div className="flex justify-between items-center py-1 border-b border-slate-200/60 font-sans">
-                <span className="text-slate-500">Plan Tier:</span>
-                <span className="font-semibold text-slate-900">{selectedPlan} Edition</span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-slate-200/60 font-sans">
                 <span className="text-slate-500">Admin Account:</span>
@@ -676,7 +672,7 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
                   <div className="inline-flex h-10 w-14 items-center justify-center rounded-xl bg-slate-950/10">
                     <CreditCard className="w-6 h-6" />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.4em]">{selectedPlan} Edition</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-slate-900/80">Corporate Workspace</span>
                 </div>
                 <div className="mb-6">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.4em] text-slate-950/70">Tenant Team ID</span>
@@ -697,54 +693,35 @@ export const RegisterOrganizationPage: React.FC<RegisterOrganizationPageProps> =
               </div>
             </div>
 
-            {/* Plan Quotas Summary Card */}
-            <div className="rounded-3xl border border-slate-200/80 bg-white shadow-[0_40px_80px_-60px_rgba(15,23,42,0.4)]">
-              <div className="p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-lime-100 text-lime-700">
-                      <Zap className="w-4 h-4" />
-                    </div>
-                    <h3 className="text-sm font-semibold text-slate-900">Enterprise Capabilities</h3>
-                  </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">Active</span>
+            {/* Multi-Tenant Security & Provisioning Note */}
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_40px_80px_-60px_rgba(15,23,42,0.4)] space-y-4">
+              <div className="flex items-center gap-2 text-slate-900">
+                <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                  <Lock className="w-4 h-4" />
                 </div>
-                <div className="space-y-2 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Max Personnel Seats</span>
-                    <span className="font-medium text-slate-900">
-                      {currentPlanLimits.maxEmployees >= 999 ? 'Unlimited' : currentPlanLimits.maxEmployees}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Authorized Territories</span>
-                    <span className="font-medium text-slate-900">
-                      {currentPlanLimits.maxRegions >= 999 ? 'Unlimited' : currentPlanLimits.maxRegions}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Warehouse Hubs</span>
-                    <span className="font-medium text-slate-900">
-                      {currentPlanLimits.maxWarehouses >= 999 ? 'Unlimited' : currentPlanLimits.maxWarehouses}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Operating Currency</span>
-                    <span className="font-medium text-slate-900">{currency}</span>
-                  </div>
-                </div>
-                <div className="border-t border-slate-100 pt-4">
-                  <p className="text-xs font-semibold text-slate-900">Included Capabilities</p>
-                  <ul className="mt-2 space-y-1.5">
-                    {currentPlanLimits.features.slice(0, 4).map((feat, idx) => (
-                      <li key={idx} className="flex items-center gap-2 text-xs text-slate-600">
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">Dedicated Tenant Isolation</h3>
+                  <p className="text-[11px] text-slate-500">PostgreSQL Row-Level Security Enforced</p>
                 </div>
               </div>
+              <ul className="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Immediate access to isolated database schema</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Configured chart of accounts & tax engines</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Supply chain depots & stock batch provenance</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Operating Currency: <strong className="font-mono text-slate-900">{currency}</strong></span>
+                </li>
+              </ul>
             </div>
 
             {/* Multi-Tenant Security Note */}

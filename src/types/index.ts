@@ -487,9 +487,10 @@ export interface Product {
   dealerPrice?: number; // Tier-1 Dealer wholesale price
   minAllowedPrice: number; // Absolute floor price
   defaultMaxDiscountPercent: number; // Company default limit (e.g. 10%)
-  promotionalDiscountPercent?: number; // Smart promotional discount configured by Admin
+  promotionalDiscountPercent?: number; // Smart promotional discount configured by Admin or Finance
   discountReason?: string; // e.g. "Festive Clearance", "Volume Dealer Offer"
-  discountValidUntil?: string;
+  discountValidFrom?: string; // Start date YYYY-MM-DD for promotional discount window
+  discountValidUntil?: string; // End date YYYY-MM-DD after which price reverts to standard
   hsnCode: string;
   taxRatePercent: number; // e.g. 18% GST
   image?: string;
@@ -1132,6 +1133,9 @@ export interface Quotation {
   regionId: string;
   assignedSalesUserId?: string;
   assignedSalesUserName?: string;
+  createdByUserId?: string;
+  createdByUserName?: string;
+  createdByUserRole?: UserRole | string;
   createdDate: string;
   validUntil: string;
   status: 'Unassigned' | 'Draft' | 'Sent' | 'Awaiting Approval' | 'Accepted' | 'Converted' | 'Rejected' | 'Expired';
