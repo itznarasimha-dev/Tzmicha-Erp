@@ -404,19 +404,19 @@ export default function Attendance() {
         <div className="text-center py-12">
           <div className="flex flex-col items-center gap-3 animate-pulse">
             <div className="w-12 h-12 rounded-full border-4 border-brand-500 border-t-transparent" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading attendance data…</p>
+            <p className="text-sm text-slate-500">Loading attendance data…</p>
           </div>
         </div>
       )}
       {useApi && attendanceQuery.error && (
         <div className="text-center py-12">
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto dark:bg-rose-500/10 dark:border-rose-500/20">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto">
             <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-rose-900 dark:text-rose-300">Unable to load attendance data</h3>
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{attendanceQuery.error}</p>
+            <h3 className="text-lg font-semibold text-rose-900">Unable to load attendance data</h3>
+            <p className="mt-2 text-sm text-rose-700">{attendanceQuery.error}</p>
             <button
               onClick={() => attendanceQuery.refetch()}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-300"
+              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700"
             >
               Retry
             </button>
@@ -457,12 +457,12 @@ export default function Attendance() {
       </div>
 
       <Card className="mt-4">
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-4 pt-3 dark:border-white/[0.05] lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-100 px-4 pt-3 lg:flex-row lg:items-end lg:justify-between">
           <Tabs<Tab> value={tab} onChange={setTab} items={[{ id: 'records', label: 'Attendance records' }, { id: 'corrections', label: 'Correction requests', count: pendingCorrections }]} />
           <div className="flex items-center gap-1 pb-2">
-            <div className="flex rounded-lg bg-slate-100 p-0.5 dark:bg-white/[0.05]">
-              <button onClick={() => setView('table')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'table' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}><List className="h-3.5 w-3.5" /> Table</button>
-              <button onClick={() => setView('calendar')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'calendar' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}><LayoutGrid className="h-3.5 w-3.5" /> Calendar</button>
+            <div className="flex rounded-lg bg-slate-100 p-0.5">
+              <button onClick={() => setView('table')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'table' ? 'bg-white text-slate-900 shadow-sm  ' : 'text-slate-500 '}`}><List className="h-3.5 w-3.5" /> Table</button>
+              <button onClick={() => setView('calendar')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'calendar' ? 'bg-white text-slate-900 shadow-sm  ' : 'text-slate-500 '}`}><LayoutGrid className="h-3.5 w-3.5" /> Calendar</button>
             </div>
           </div>
         </div>
@@ -471,9 +471,9 @@ export default function Attendance() {
           <>
             <div className="flex flex-col gap-3 p-4 xl:flex-row xl:items-center">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex rounded-lg bg-slate-100 p-0.5 dark:bg-white/[0.05]">
+                <div className="flex rounded-lg bg-slate-100 p-0.5">
                   {(['day', 'week', 'month'] as Mode[]).map((m) => (
-                    <button key={m} onClick={() => setMode(m)} className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold capitalize transition ${mode === m ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>{m === 'day' ? 'Daily' : m === 'week' ? 'Weekly' : 'Monthly'}</button>
+                    <button key={m} onClick={() => setMode(m)} className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold capitalize transition ${mode === m ? 'bg-white text-slate-900 shadow-sm  ' : 'text-slate-500 '}`}>{m === 'day' ? 'Daily' : m === 'week' ? 'Weekly' : 'Monthly'}</button>
                   ))}
                 </div>
                 <div className="relative">
@@ -483,7 +483,7 @@ export default function Attendance() {
                 <div className="flex items-center gap-1">
                   <IconButton aria-label="Previous period" onClick={() => setDate(addDays(date, mode === 'day' ? -1 : mode === 'week' ? -7 : -30))} className="h-8 w-8"><ChevronLeft className="h-4 w-4" /></IconButton>
                   <IconButton aria-label="Next period" onClick={() => setDate(addDays(date, mode === 'day' ? 1 : mode === 'week' ? 7 : 30))} className="h-8 w-8"><ChevronRight className="h-4 w-4" /></IconButton>
-                  <button onClick={() => setDate(todayISO())} className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10">Today</button>
+                  <button onClick={() => setDate(todayISO())} className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-brand-600 hover:bg-brand-50">Today</button>
                 </div>
                 <Badge tone="slate">{range.label}</Badge>
               </div>
@@ -499,7 +499,7 @@ export default function Attendance() {
             <div className="overflow-x-auto">
               {mode === 'day' ? (
                 <table className="w-full min-w-[760px]">
-                  <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+                  <thead className="bg-slate-50/80">
                     <tr><th className="table-head">Employee</th><th className="table-head">Check in / out</th><th className="table-head">Hours</th><th className="table-head">Status</th><th className="table-head text-right">Action</th></tr>
                   </thead>
                   <tbody>
@@ -508,11 +508,11 @@ export default function Attendance() {
                         <td className="table-cell">
                           <button onClick={() => navigate(`/employees/${e!.id}`)} className="flex items-center gap-2.5 text-left">
                             <Avatar name={fullName(e!)} src={e!.photo} size="sm" />
-                            <span><span className="block text-[13px] font-semibold text-slate-800 hover:text-brand-600 dark:text-slate-100">{fullName(e!)}</span><span className="block text-[10px] text-slate-400">{e!.department} · {e!.designation}</span></span>
+                            <span><span className="block text-[13px] font-semibold text-slate-800 hover:text-brand-600">{fullName(e!)}</span><span className="block text-[10px] text-slate-400">{e!.department} · {e!.designation}</span></span>
                           </button>
                         </td>
                         <td className="table-cell tabular">{r.checkIn ? <span>{r.checkIn} <span className="px-1 text-slate-300">→</span> {r.checkOut || '—'}</span> : '—'}</td>
-                        <td className="table-cell tabular">{r.hours ? <span className={r.hours < 6 ? 'font-semibold text-amber-600 dark:text-amber-400' : ''}>{r.hours}h</span> : '—'}</td>
+                        <td className="table-cell tabular">{r.hours ? <span className={r.hours < 6 ? 'font-semibold text-amber-600 ' : ''}>{r.hours}h</span> : '—'}</td>
                         <td className="table-cell">
                           <StatusBadge status={r.status} />
                           <p className="mt-1 text-[10px] text-slate-400">{r.source}{r.corrected ? ' · corrected' : ''}</p>
@@ -528,7 +528,7 @@ export default function Attendance() {
                 </table>
               ) : (
                 <table className="w-full min-w-[880px]">
-                  <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+                  <thead className="bg-slate-50/80">
                     <tr><th className="table-head">Employee</th><th className="table-head">Present</th><th className="table-head">Late</th><th className="table-head">Absent</th><th className="table-head">Leave</th><th className="table-head">Hours</th><th className="table-head">Attendance</th><th className="table-head text-right">Action</th></tr>
                   </thead>
                   <tbody>
@@ -537,18 +537,18 @@ export default function Attendance() {
                         <td className="table-cell">
                           <button onClick={() => navigate(`/employees/${r.employee!.id}`)} className="flex items-center gap-2.5 text-left">
                             <Avatar name={fullName(r.employee!)} src={r.employee!.photo} size="sm" />
-                            <span><span className="block text-[13px] font-semibold text-slate-800 hover:text-brand-600 dark:text-slate-100">{fullName(r.employee!)}</span><span className="block text-[10px] text-slate-400">{r.employee!.department} · {r.records.length} days</span></span>
+                            <span><span className="block text-[13px] font-semibold text-slate-800 hover:text-brand-600">{fullName(r.employee!)}</span><span className="block text-[10px] text-slate-400">{r.employee!.department} · {r.records.length} days</span></span>
                           </button>
                         </td>
-                        <td className="table-cell tabular font-semibold text-emerald-600 dark:text-emerald-400">{r.present}</td>
-                        <td className="table-cell tabular text-violet-600 dark:text-violet-400">{r.late}</td>
-                        <td className="table-cell tabular text-rose-600 dark:text-rose-400">{r.absent}</td>
-                        <td className="table-cell tabular text-amber-600 dark:text-amber-400">{r.leave}</td>
+                        <td className="table-cell tabular font-semibold text-emerald-600">{r.present}</td>
+                        <td className="table-cell tabular text-violet-600">{r.late}</td>
+                        <td className="table-cell tabular text-rose-600">{r.absent}</td>
+                        <td className="table-cell tabular text-amber-600">{r.leave}</td>
                         <td className="table-cell tabular">{Math.round(r.hours)}h</td>
                         <td className="table-cell">
                           <div className="flex items-center gap-2">
-                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className={`h-full rounded-full ${r.rate >= 90 ? 'bg-emerald-500' : r.rate >= 75 ? 'bg-brand-500' : 'bg-amber-500'}`} style={{ width: `${r.rate}%` }} /></div>
-                            <span className="w-8 text-[11px] font-semibold text-slate-600 dark:text-slate-300">{r.rate}%</span>
+                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${r.rate >= 90 ? 'bg-emerald-500' : r.rate >= 75 ? 'bg-brand-500' : 'bg-amber-500'}`} style={{ width: `${r.rate}%` }} /></div>
+                            <span className="w-8 text-[11px] font-semibold text-slate-600">{r.rate}%</span>
                           </div>
                         </td>
                         <td className="table-cell text-right"><IconButton aria-label={`View ${fullName(r.employee!)}`} onClick={() => navigate(`/employees/${r.employee!.id}`)}><Eye className="h-4 w-4" /></IconButton></td>
@@ -570,9 +570,9 @@ export default function Attendance() {
                 <IconButton aria-label="Previous month" onClick={() => shiftMonth(-1)}><ChevronLeft className="h-4 w-4" /></IconButton>
                 <h3 className="min-w-[150px] text-center text-sm font-semibold">{new Date(calMonth + '-01T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3>
                 <IconButton aria-label="Next month" onClick={() => shiftMonth(1)}><ChevronRight className="h-4 w-4" /></IconButton>
-                <button onClick={() => setCalMonth(todayISO().slice(0, 7))} className="ml-1 text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">This month</button>
+                <button onClick={() => setCalMonth(todayISO().slice(0, 7))} className="ml-1 text-[11px] font-semibold text-brand-600 hover:underline">This month</button>
               </div>
-              <div className="flex items-center gap-3 text-[10px] text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-3 text-[10px] text-slate-500">
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Present</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-rose-500" /> Absent</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-400" /> Leave</span>
@@ -582,22 +582,22 @@ export default function Attendance() {
             <div className="grid grid-cols-7 gap-1.5">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d} className="pb-1 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">{d}</div>)}
               {calendar.map((cell, i) => {
-                if (!cell.iso) return <div key={i} className="min-h-[86px] rounded-xl border border-transparent bg-slate-50/40 dark:bg-white/[0.01]" />
+                if (!cell.iso) return <div key={i} className="min-h-[86px] rounded-xl border border-transparent bg-slate-50/40" />
                 const weekend = [0, 6].includes(new Date(cell.iso + 'T12:00:00').getDay())
                 const isToday = cell.iso === todayISO()
                 return (
                   <button
                     key={cell.iso}
                     onClick={() => { setDate(cell.iso!); setMode('day'); setView('table') }}
-                    className={`group min-h-[86px] rounded-xl border p-2 text-left transition hover:border-brand-300 hover:shadow-sm dark:hover:border-brand-500/40 ${weekend ? 'border-slate-100 bg-slate-50/70 dark:border-white/[0.04] dark:bg-white/[0.015]' : 'border-slate-100 bg-white dark:border-white/[0.06] dark:bg-white/[0.025]'}`}
+                    className={`group min-h-[86px] rounded-xl border p-2 text-left transition hover:border-brand-300 hover:shadow-sm  ${weekend ? 'border-slate-100 bg-slate-50/70  ' : 'border-slate-100 bg-white  '}`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className={`flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-semibold ${isToday ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300'}`}>{cell.day}</span>
+                      <span className={`flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-semibold ${isToday ? 'bg-brand-600 text-white' : 'text-slate-600 '}`}>{cell.day}</span>
                       {cell.present + cell.absent + cell.leave > 0 && <span className="text-[9px] text-slate-400">{cell.present + cell.absent + cell.leave}</span>}
                     </div>
                     {!weekend && (
                       <div className="mt-2 space-y-1">
-                        <div className="flex items-center gap-1 text-[9px] text-slate-500 dark:text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{cell.present} present</div>
+                        <div className="flex items-center gap-1 text-[9px] text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{cell.present} present</div>
                         {cell.absent > 0 && <div className="flex items-center gap-1 text-[9px] text-rose-500"><span className="h-1.5 w-1.5 rounded-full bg-rose-500" />{cell.absent} absent</div>}
                         {cell.leave > 0 && <div className="flex items-center gap-1 text-[9px] text-amber-500"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" />{cell.leave} leave</div>}
                       </div>
@@ -612,19 +612,19 @@ export default function Attendance() {
         {tab === 'corrections' && (
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <p className="text-xs text-slate-500 dark:text-slate-400">Employees can request changes within 7 days. Approved corrections update the attendance record and retain an audit trail.</p>
+              <p className="text-xs text-slate-500">Employees can request changes within 7 days. Approved corrections update the attendance record and retain an audit trail.</p>
               <Badge tone="amber">{pendingCorrections} pending</Badge>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1050px]">
-                <thead className="bg-slate-50/80 dark:bg-white/[0.025]"><tr><th className="table-head">Employee</th><th className="table-head">Date</th><th className="table-head">Requested</th><th className="table-head">Reason</th><th className="table-head">Requested on</th><th className="table-head">Reviewer</th><th className="table-head">Status</th><th className="table-head text-right">Actions</th></tr></thead>
+                <thead className="bg-slate-50/80"><tr><th className="table-head">Employee</th><th className="table-head">Date</th><th className="table-head">Requested</th><th className="table-head">Reason</th><th className="table-head">Requested on</th><th className="table-head">Reviewer</th><th className="table-head">Status</th><th className="table-head text-right">Actions</th></tr></thead>
                 <tbody>
                   {allCorrections.map((c) => {
                     const e = empMap.get(c.employeeId)
                     return (
                       <tr key={c.id} className="table-row">
                         <td className="table-cell">
-                          <div className="flex items-center gap-2.5"><Avatar name={e ? fullName(e) : c.employeeId} src={e?.photo} size="xs" /><span><span className="block text-[13px] font-semibold text-slate-800 dark:text-slate-100">{e ? fullName(e) : c.employeeId}</span><span className="block text-[10px] text-slate-400">{c.id}</span></span></div>
+                          <div className="flex items-center gap-2.5"><Avatar name={e ? fullName(e) : c.employeeId} src={e?.photo} size="xs" /><span><span className="block text-[13px] font-semibold text-slate-800">{e ? fullName(e) : c.employeeId}</span><span className="block text-[10px] text-slate-400">{c.id}</span></span></div>
                         </td>
                         <td className="table-cell">{fmtDate(c.date)}</td>
                         <td className="table-cell"><StatusBadge status={c.requestedStatus} /><span className="ml-2 text-[11px] text-slate-400">{c.checkIn || '—'}–{c.checkOut || '—'}</span></td>
@@ -635,8 +635,8 @@ export default function Attendance() {
                         <td className="table-cell text-right">
                           {c.status === 'Pending' && access.can('attendance.approve') ? (
                             <div className="flex justify-end gap-1">
-                              <button onClick={() => { setCorrectTarget(c); setDecision('Approved'); setRemarks('') }} className="flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400"><Check className="h-3 w-3" /> Approve</button>
-                              <button onClick={() => { setCorrectTarget(c); setDecision('Rejected'); setRemarks('') }} className="flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400"><X className="h-3 w-3" /> Reject</button>
+                              <button onClick={() => { setCorrectTarget(c); setDecision('Approved'); setRemarks('') }} className="flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"><Check className="h-3 w-3" /> Approve</button>
+                              <button onClick={() => { setCorrectTarget(c); setDecision('Rejected'); setRemarks('') }} className="flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"><X className="h-3 w-3" /> Reject</button>
                             </div>
                           ) : c.status === 'Pending' ? (
                             <span className="text-[11px] text-slate-400" title={describeMissingPermission('attendance.approve')}>Approval requires permission</span>
@@ -679,9 +679,9 @@ export default function Attendance() {
             <Field label="Reason for correction" required className="sm:col-span-2">
               <Textarea value={editing.reason} onChange={(e) => setEditing({ ...editing, reason: e.target.value })} placeholder="Explain why this manual correction is required…" invalid={!!error} />
             </Field>
-            {error && <p className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">{error}</p>}
+            {error && <p className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">{error}</p>}
             {editing.checkIn && editing.checkOut && ['Present', 'Late', 'Remote', 'Half Day'].includes(editing.status) && (
-              <p className="sm:col-span-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">Calculated working hours: <b className="text-slate-700 dark:text-slate-200">{hoursBetween(editing.checkIn, editing.checkOut)} hours</b></p>
+              <p className="sm:col-span-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Calculated working hours: <b className="text-slate-700">{hoursBetween(editing.checkIn, editing.checkOut)} hours</b></p>
             )}
           </div>
         )}
@@ -696,10 +696,10 @@ export default function Attendance() {
       >
         {correctTarget && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs dark:bg-white/[0.03]">
-              <div><p className="text-[10px] uppercase tracking-wide text-slate-400">Requested status</p><p className="mt-1 font-semibold text-slate-800 dark:text-slate-200">{correctTarget.requestedStatus}</p></div>
-              <div><p className="text-[10px] uppercase tracking-wide text-slate-400">Times</p><p className="mt-1 font-semibold text-slate-800 dark:text-slate-200">{correctTarget.checkIn} – {correctTarget.checkOut}</p></div>
-              <div className="col-span-2"><p className="text-[10px] uppercase tracking-wide text-slate-400">Employee reason</p><p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">{correctTarget.reason}</p></div>
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs">
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-400">Requested status</p><p className="mt-1 font-semibold text-slate-800">{correctTarget.requestedStatus}</p></div>
+              <div><p className="text-[10px] uppercase tracking-wide text-slate-400">Times</p><p className="mt-1 font-semibold text-slate-800">{correctTarget.checkIn} – {correctTarget.checkOut}</p></div>
+              <div className="col-span-2"><p className="text-[10px] uppercase tracking-wide text-slate-400">Employee reason</p><p className="mt-1 leading-relaxed text-slate-600">{correctTarget.reason}</p></div>
             </div>
             <Field label={decision === 'Approved' ? 'Reviewer remarks (optional)' : 'Reason for rejection'} required={decision === 'Rejected'}>
               <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder={decision === 'Approved' ? 'Approved — verified with the reporting manager.' : 'Explain why this request cannot be approved…'} />
@@ -739,7 +739,7 @@ export default function Attendance() {
           <Field label="Reason" required error={requestErrors.reason} className="sm:col-span-2">
             <Textarea value={requestForm.reason} onChange={(e) => setRequestForm({ ...requestForm, reason: e.target.value })} placeholder="Explain why the recorded attendance needs correction…" invalid={!!requestErrors.reason} />
           </Field>
-          {Object.values(requestErrors).length > 0 && <p className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">Please fix the errors above before submitting.</p>}
+          {Object.values(requestErrors).length > 0 && <p className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">Please fix the errors above before submitting.</p>}
         </div>
       </Modal>
     </>

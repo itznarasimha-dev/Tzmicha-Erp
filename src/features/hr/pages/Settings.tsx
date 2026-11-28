@@ -379,14 +379,14 @@ export default function Settings() {
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
-          { label: 'Departments', value: counts.departments, icon: Building2, tone: 'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400' },
-          { label: 'Designations', value: counts.designations, icon: UserCog, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400' },
-          { label: 'Leave types', value: counts.leaveTypes, icon: CalendarDays, tone: 'bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400' },
-          { label: 'Holidays configured', value: counts.holidays, icon: Sparkles, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' },
+          { label: 'Departments', value: counts.departments, icon: Building2, tone: 'bg-brand-50 text-brand-600  ' },
+          { label: 'Designations', value: counts.designations, icon: UserCog, tone: 'bg-violet-50 text-violet-600  ' },
+          { label: 'Leave types', value: counts.leaveTypes, icon: CalendarDays, tone: 'bg-teal-50 text-teal-600  ' },
+          { label: 'Holidays configured', value: counts.holidays, icon: Sparkles, tone: 'bg-amber-50 text-amber-600  ' },
         ].map((s, i) => (
           <motion.div key={s.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="card flex items-center gap-3 p-4">
             <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', s.tone)}><s.icon className="h-4.5 w-4.5" /></span>
-            <div><p className="tabular text-xl font-bold leading-none">{s.value}</p><p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">{s.label}</p></div>
+            <div><p className="tabular text-xl font-bold leading-none">{s.value}</p><p className="mt-1 text-[11px] font-medium text-slate-500">{s.label}</p></div>
           </motion.div>
         ))}
       </div>
@@ -399,10 +399,10 @@ export default function Settings() {
               {SECTIONS.map((s) => {
                 const count = (db.settings[s.id] as unknown as any[]).length
                 return (
-                  <button key={s.id} onClick={() => setActiveId(s.id)} className={cn('flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[11.5px] font-medium transition', activeId === s.id ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.04] dark:hover:text-slate-200')}>
+                  <button key={s.id} onClick={() => setActiveId(s.id)} className={cn('flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[11.5px] font-medium transition', activeId === s.id ? 'bg-brand-50 text-brand-700  ' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800   ')}>
                     <s.icon className="h-4 w-4 shrink-0" />
                     <span className="min-w-0 flex-1 truncate">{s.label}</span>
-                    <span className={cn('rounded-full px-1.5 py-0.5 text-[9px] font-bold', activeId === s.id ? 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300' : 'bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400')}>{count}</span>
+                    <span className={cn('rounded-full px-1.5 py-0.5 text-[9px] font-bold', activeId === s.id ? 'bg-brand-100 text-brand-700  ' : 'bg-slate-100 text-slate-500  ')}>{count}</span>
                   </button>
                 )
               })}
@@ -412,10 +412,10 @@ export default function Settings() {
           <Card className="p-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold"><Palette className="h-4 w-4 text-brand-500" /> Workspace</h3>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button onClick={() => setTheme('light')} className={cn('flex flex-col items-center gap-1.5 rounded-xl border p-3 text-[11px] font-medium transition', theme === 'light' ? 'border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-300' : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-white/10 dark:text-slate-400')}><Sun className="h-4 w-4" /> Light</button>
-              <button onClick={() => setTheme('dark')} className={cn('flex flex-col items-center gap-1.5 rounded-xl border p-3 text-[11px] font-medium transition', theme === 'dark' ? 'border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-300' : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-white/10 dark:text-slate-400')}><Moon className="h-4 w-4" /> Dark</button>
+              <button onClick={() => setTheme('light')} className={cn('flex flex-col items-center gap-1.5 rounded-xl border p-3 text-[11px] font-medium transition', theme === 'light' ? 'border-brand-300 bg-brand-50 text-brand-700   ' : 'border-slate-200 text-slate-500 hover:border-slate-300  ')}><Sun className="h-4 w-4" /> Light</button>
+              <button onClick={() => setTheme('dark')} className={cn('flex flex-col items-center gap-1.5 rounded-xl border p-3 text-[11px] font-medium transition', theme === 'dark' ? 'border-brand-300 bg-brand-50 text-brand-700   ' : 'border-slate-200 text-slate-500 hover:border-slate-300  ')}><Moon className="h-4 w-4" /> Dark</button>
             </div>
-            <div className="mt-4 space-y-3 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
+            <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
               <Toggle checked={notifyOn} onChange={setNotifyOn} label="Email notifications" description="Demo preference" />
               <Toggle checked={compact} onChange={setCompact} label="Compact tables" description="UI preference only" />
             </div>
@@ -428,13 +428,13 @@ export default function Settings() {
         </div>
 
         <Card className="overflow-hidden">
-          <div className="border-b border-slate-100 p-5 dark:border-white/[0.05]">
+          <div className="border-b border-slate-100 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"><section.icon className="h-5 w-5" /></div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><section.icon className="h-5 w-5" /></div>
                 <div>
                   <h2 className="text-base font-bold">{section.label}</h2>
-                  <p className="mt-0.5 max-w-xl text-xs text-slate-500 dark:text-slate-400">{section.description}</p>
+                  <p className="mt-0.5 max-w-xl text-xs text-slate-500">{section.description}</p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -447,13 +447,13 @@ export default function Settings() {
             <div className="relative mt-4 max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${section.label.toLowerCase()}…`} className="field h-9 pl-9 text-xs" />
-              {search && <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"><X className="h-3 w-3" /></button>}
+              {search && <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100"><X className="h-3 w-3" /></button>}
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px]">
-              <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+              <thead className="bg-slate-50/80">
                 <tr>
                   {section.columns.map((c) => <th key={c.key} className="table-head">{c.label}</th>)}
                   <th className="table-head text-right">Actions</th>
@@ -463,14 +463,14 @@ export default function Settings() {
                 {filtered.map((row) => (
                   <tr key={row.id} className="table-row">
                     {section.columns.map((c, i) => (
-                      <td key={c.key} className={cn('table-cell', i === 0 && 'font-semibold text-slate-800 dark:text-slate-100')}>{formatValue(row, c)}</td>
+                      <td key={c.key} className={cn('table-cell', i === 0 && 'font-semibold text-slate-800 ')}>{formatValue(row, c)}</td>
                     ))}
                     <td className="table-cell text-right">
                       <div className="flex justify-end gap-1">
                         {access.can('settings.write') ? (
                           <>
-                            <button onClick={() => openEdit(row)} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-white/[0.06] dark:hover:text-brand-400" aria-label={`Edit ${row[section.fields[0].key]}`}><Pencil className="h-3.5 w-3.5" /></button>
-                            <button onClick={() => setDeleteItem(row)} className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400" aria-label={`Delete ${row[section.fields[0].key]}`}><Trash2 className="h-3.5 w-3.5" /></button>
+                            <button onClick={() => openEdit(row)} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-brand-600" aria-label={`Edit ${row[section.fields[0].key]}`}><Pencil className="h-3.5 w-3.5" /></button>
+                            <button onClick={() => setDeleteItem(row)} className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" aria-label={`Delete ${row[section.fields[0].key]}`}><Trash2 className="h-3.5 w-3.5" /></button>
                           </>
                         ) : (
                           <span className="text-[11px] text-slate-400" title={describeMissingPermission('settings.write')}>Read only</span>
@@ -483,7 +483,7 @@ export default function Settings() {
             </table>
             {!filtered.length && (
               <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-white/[0.05]"><Settings2 className="h-5 w-5" /></div>
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><Settings2 className="h-5 w-5" /></div>
                 <p className="text-sm font-semibold">{search ? 'No matching configuration' : `No ${section.label.toLowerCase()} configured`}</p>
                 <p className="mt-1 max-w-sm text-xs text-slate-400">{search ? 'Try a broader search term.' : 'Add your first entry to make it available across the workspace.'}</p>
                 <Button size="sm" className="mt-4" onClick={search ? () => setSearch('') : openCreate} disabled={!search && !access.can('settings.write')}>{search ? 'Clear search' : <><Plus className="h-3.5 w-3.5" /> Add entry</>}</Button>
@@ -491,7 +491,7 @@ export default function Settings() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 text-[11px] text-slate-400 dark:border-white/[0.05]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 text-[11px] text-slate-400">
             <span>{filtered.length} of {rows.length} entries</span>
             <span className="flex items-center gap-1.5"><Check className="h-3 w-3 text-emerald-500" /> Changes persist in your browser</span>
           </div>
@@ -512,7 +512,7 @@ export default function Settings() {
             return (
               <Field key={f.key} label={f.label} required={f.required} error={errors[f.key]} className={wide ? 'sm:col-span-2' : ''}>
                 {f.type === 'checkbox' ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3">
                     <Toggle checked={!!form[f.key]} onChange={(v) => setForm((x) => ({ ...x, [f.key]: v }))} label={f.label} />
                   </div>
                 ) : f.type === 'select' ? (
@@ -527,7 +527,7 @@ export default function Settings() {
               </Field>
             )
           })}
-          <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 dark:bg-white/[0.03] dark:text-slate-400 sm:col-span-2">
+          <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 sm:col-span-2">
             Configuration is stored in the local demo database. Existing employees, contracts and payroll records keep their historical values.
           </div>
         </div>

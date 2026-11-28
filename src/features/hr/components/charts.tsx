@@ -9,13 +9,13 @@ const axisStyle = { fontSize: 11, fill: '#94a3b8', fontWeight: 500 }
 export function ChartTooltip({ active, payload, label, prefix = '', suffix = '' }: any) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 shadow-lg backdrop-blur dark:border-white/10 dark:bg-ink-800/95">
+    <div className="rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 shadow-lg backdrop-blur">
       <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
       {payload.map((p: any) => (
         <div key={p.dataKey} className="flex items-center gap-2 text-xs">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.color || p.fill }} />
-          <span className="text-slate-500 dark:text-slate-400">{p.name}</span>
-          <span className="ml-auto font-semibold tabular text-slate-800 dark:text-white">{prefix}{typeof p.value === 'number' ? p.value.toLocaleString() : p.value}{suffix}</span>
+          <span className="text-slate-500">{p.name}</span>
+          <span className="ml-auto font-semibold tabular text-slate-800">{prefix}{typeof p.value === 'number' ? p.value.toLocaleString() : p.value}{suffix}</span>
         </div>
       ))}
     </div>
@@ -36,7 +36,7 @@ export function AreaTrend({ data, series, height = 250, prefix = '', suffix = ''
               </linearGradient>
             ))}
           </defs>
-          <CartesianGrid strokeDasharray="3 6" vertical={false} stroke="currentColor" className="text-slate-200 dark:text-white/10" />
+          <CartesianGrid strokeDasharray="3 6" vertical={false} stroke="currentColor" className="text-slate-200" />
           <XAxis dataKey="label" tick={axisStyle} axisLine={false} tickLine={false} dy={8} />
           <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={46} />
           <Tooltip content={<ChartTooltip prefix={prefix} suffix={suffix} />} cursor={{ stroke: '#94a3b8', strokeDasharray: '4 4', strokeOpacity: 0.5 }} />
@@ -56,7 +56,7 @@ export function BarDistribution({ data, color = '#6366f1', height = 260, layout 
       <div style={{ height }} className="w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 6, left: -22, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 6" vertical={false} stroke="currentColor" className="text-slate-200 dark:text-white/10" />
+            <CartesianGrid strokeDasharray="3 6" vertical={false} stroke="currentColor" className="text-slate-200" />
             <XAxis dataKey="name" tick={axisStyle} axisLine={false} tickLine={false} />
             <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={44} />
             <Tooltip content={<ChartTooltip prefix={prefix} />} cursor={{ fill: 'rgba(99,102,241,.05)' }} />
@@ -73,7 +73,7 @@ export function BarDistribution({ data, color = '#6366f1', height = 260, layout 
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 2, right: 16, left: 0, bottom: 2 }} barCategoryGap={10}>
           <XAxis type="number" hide domain={[0, max]} />
-          <YAxis type="category" dataKey="name" tick={{ ...axisStyle, fill: 'currentColor' }} className="text-slate-500 dark:text-slate-400" axisLine={false} tickLine={false} width={112} />
+          <YAxis type="category" dataKey="name" tick={{ ...axisStyle, fill: 'currentColor' }} className="text-slate-500" axisLine={false} tickLine={false} width={112} />
           <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(99,102,241,.05)' }} />
           <Bar dataKey="value" name="Employees" radius={[0, 6, 6, 0]} maxBarSize={16}>
             {data.map((d, i) => <Cell key={i} fill={d.color || color} fillOpacity={0.9} />)}
@@ -97,7 +97,7 @@ export function Donut({ data, height = 220, centerLabel, centerValue, prefix = '
       </ResponsiveContainer>
       {(centerLabel || centerValue !== undefined) && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="tabular font-display text-2xl font-bold text-slate-900 dark:text-white">{centerValue}</span>
+          <span className="tabular font-display text-2xl font-bold text-slate-900">{centerValue}</span>
           <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{centerLabel}</span>
         </div>
       )}
@@ -111,8 +111,8 @@ export function Legend({ items, className }: { items: { name: string; value?: Re
       {items.map((item) => (
         <div key={item.name} className="flex items-center gap-2.5 text-xs">
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} />
-          <span className="min-w-0 flex-1 truncate text-slate-600 dark:text-slate-300">{item.name}</span>
-          {item.value !== undefined && <span className="font-semibold tabular text-slate-900 dark:text-white">{item.value}</span>}
+          <span className="min-w-0 flex-1 truncate text-slate-600">{item.name}</span>
+          {item.value !== undefined && <span className="font-semibold tabular text-slate-900">{item.value}</span>}
         </div>
       ))}
     </div>
@@ -129,16 +129,16 @@ export function Funnel({ stages }: { stages: { name: string; value: number; colo
         return (
           <div key={stage.name}>
             <div className="mb-1.5 flex items-center justify-between text-xs">
-              <span className="flex items-center gap-2 font-medium text-slate-600 dark:text-slate-300">
+              <span className="flex items-center gap-2 font-medium text-slate-600">
                 <span className="flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold text-white" style={{ background: stage.color }}>{i + 1}</span>
                 {stage.name}
               </span>
               <span className="flex items-center gap-2">
-                <span className="tabular font-semibold text-slate-900 dark:text-white">{stage.value}</span>
+                <span className="tabular font-semibold text-slate-900">{stage.value}</span>
                 <span className="tabular w-9 text-right text-[10px] text-slate-400">{dropoff}%</span>
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.06]">
+            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
               <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${stage.color}bb, ${stage.color})` }} />
             </div>
           </div>
@@ -174,7 +174,7 @@ export function LineTrend({ data, series, height = 220 }: { data: any[]; series:
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 6" vertical={false} stroke="currentColor" className="text-slate-200 dark:text-white/10" />
+          <CartesianGrid strokeDasharray="3 6" vertical={false} stroke="currentColor" className="text-slate-200" />
           <XAxis dataKey="label" tick={axisStyle} axisLine={false} tickLine={false} dy={8} />
           <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={44} />
           <Tooltip content={<ChartTooltip />} cursor={{ stroke: '#94a3b8', strokeDasharray: '4 4', strokeOpacity: 0.5 }} />

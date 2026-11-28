@@ -197,7 +197,7 @@ export function ContractModal({ open, onClose, contract }: ContractModalProps) {
           <Select value={form.status} onChange={(e) => set('status', e.target.value)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</Select>
         </Field>
         <Field label="Notes" className="sm:col-span-2"><Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Renewal terms, special clauses, approval notes…" /></Field>
-        <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 dark:bg-white/[0.03] dark:text-slate-400 sm:col-span-2">
+        <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 sm:col-span-2">
           A payment schedule and signature requests are generated automatically. Upload the signed document from the contract detail page.
         </div>
       </div>

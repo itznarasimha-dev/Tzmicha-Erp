@@ -1201,7 +1201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="font-semibold text-[15px] tracking-tight text-[var(--text)] leading-tight block truncate">
                     TZMICHA
                   </span>
-                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded bg-[var(--accent-soft)] text-[var(--accent)] border border-indigo-200 dark:border-indigo-900/50 uppercase shrink-0">
+                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded bg-[var(--accent-soft)] text-[var(--accent)] border border-indigo-200 uppercase shrink-0">
                     ERP
                   </span>
                 </div>
@@ -1279,7 +1279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               return (
                 <div
                   key={idx}
-                  className="px-3 pt-3.5 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-300 font-sans select-none"
+                  className="px-3 pt-3.5 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 font-sans select-none"
                 >
                   {item.group}
                 </div>
@@ -1310,8 +1310,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   clsx(
                     'flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-all duration-150 group relative font-sans no-underline hover:no-underline focus:no-underline active:no-underline select-none outline-none',
                     isActive
-                      ? 'bg-indigo-50/90 dark:bg-indigo-600/25 text-indigo-700 dark:text-indigo-300 font-semibold border-l-[3px] border-indigo-600 dark:border-indigo-400 shadow-xs'
-                      : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/90 dark:hover:bg-slate-800/70 font-medium',
+                      ? 'bg-indigo-50/90  text-indigo-700  font-semibold border-l-[3px] border-indigo-600  shadow-xs'
+                      : 'text-slate-700  hover:text-slate-900  hover:bg-slate-100/90  font-medium',
                     item.isComingSoon && 'opacity-85'
                   )
                 }
@@ -1322,8 +1322,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className={clsx(
                         'shrink-0 transition-colors duration-150',
                         isActive
-                          ? 'text-indigo-600 dark:text-indigo-400'
-                          : 'text-slate-500 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white'
+                          ? 'text-indigo-600 '
+                          : 'text-slate-500  group-hover:text-slate-900 '
                       )}
                     >
                       {item.icon}
@@ -1334,7 +1334,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
 
                     {(!collapsed || mobileOpen) && item.badge !== undefined && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-mono font-medium tracking-tight border border-slate-200 dark:border-slate-700">
+                      <span className="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono font-medium tracking-tight border border-slate-200">
                         {item.badge}
                       </span>
                     )}

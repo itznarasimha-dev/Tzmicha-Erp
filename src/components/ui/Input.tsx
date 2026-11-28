@@ -30,7 +30,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className={clsx(
               'w-full h-9 rounded-lg px-3 text-[14px] bg-[var(--surface)] text-[var(--text)] placeholder-[var(--text-muted)] border border-[var(--border)] shadow-xs transition-colors duration-150 focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-50 disabled:bg-[var(--surface-2)] disabled:cursor-not-allowed',
               icon && 'pl-9',
-              error && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-rose-200 dark:focus:ring-rose-950',
+              error && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-rose-200 ',
               className
             )}
             {...props}

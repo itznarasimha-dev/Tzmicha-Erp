@@ -119,10 +119,14 @@ export const AdminWarehouseTransfersAudits: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            Inter-Depot Transfers & Cycle Count Audits
-            <Badge variant="purple" size="sm">Store Keeper Oversight</Badge>
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              Inter-Depot Transfers & Cycle Count Audits
+            </h1>
+            <Badge variant="purple" size="sm" className="font-semibold whitespace-nowrap">
+              Store Keeper Oversight
+            </Badge>
+          </div>
           <p className="text-xs text-slate-500 mt-1">
             Executive audit of multi-warehouse transit inventory, physical stock count variances, and shrinkage write-offs.
           </p>

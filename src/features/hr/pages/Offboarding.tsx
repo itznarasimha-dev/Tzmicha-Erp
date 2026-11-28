@@ -332,19 +332,19 @@ export default function Offboarding() {
         <div className="text-center py-12">
           <div className="flex flex-col items-center gap-3 animate-pulse">
             <div className="w-12 h-12 rounded-full border-4 border-brand-500 border-t-transparent" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading offboarding data…</p>
+            <p className="text-sm text-slate-500">Loading offboarding data…</p>
           </div>
         </div>
       )}
       {useApi && offboardingQuery.error && (
         <div className="text-center py-12">
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto dark:bg-rose-500/10 dark:border-rose-500/20">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto">
             <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-rose-900 dark:text-rose-300">Unable to load offboarding data</h3>
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{offboardingQuery.error}</p>
+            <h3 className="text-lg font-semibold text-rose-900">Unable to load offboarding data</h3>
+            <p className="mt-2 text-sm text-rose-700">{offboardingQuery.error}</p>
             <button
               onClick={() => offboardingQuery.refetch()}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-300"
+              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700"
             >
               Retry
             </button>
@@ -391,10 +391,10 @@ export default function Offboarding() {
               const e = empMap.get(o.employeeId)
               const cleared = o.clearances.filter((c) => c.status === 'Cleared').length
               return (
-                <button key={o.id} onClick={() => setSelectedId(o.id)} className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 text-left transition hover:border-brand-200 hover:bg-brand-50/30 dark:border-white/[0.06] dark:hover:border-brand-500/30 dark:hover:bg-brand-500/[0.04]">
+                <button key={o.id} onClick={() => setSelectedId(o.id)} className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 text-left transition hover:border-brand-200 hover:bg-brand-50/30">
                   <Avatar name={e ? `${e.firstName} ${e.lastName}` : o.employeeId} src={e?.photo} size="md" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{e ? `${e.firstName} ${e.lastName}` : o.employeeId}</p>
+                    <p className="truncate text-[12.5px] font-semibold text-slate-800">{e ? `${e.firstName} ${e.lastName}` : o.employeeId}</p>
                     <p className="text-[10px] text-slate-400">Last day {fmtDate(o.lastWorkingDay)}</p>
                     <div className="mt-1 flex items-center gap-1.5"><ProgressBar value={(cleared / Math.max(o.clearances.length, 1)) * 100} tone={cleared === o.clearances.length ? 'green' : 'amber'} className="w-20" size="sm" /><span className="text-[9px] text-slate-400">{cleared}/{o.clearances.length}</span></div>
                   </div>
@@ -407,7 +407,7 @@ export default function Offboarding() {
       )}
 
       <Card className="mt-4">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.05] xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center">
           <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Search employees, records or reasons…" className="w-full xl:max-w-sm" />
           <div className="flex flex-wrap gap-2 xl:ml-auto">
             <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} className="w-auto"><option value="All">All statuses</option><option>In Progress</option><option>Clearance</option><option>Completed</option></Select>
@@ -418,7 +418,7 @@ export default function Offboarding() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1080px]">
-            <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+            <thead className="bg-slate-50/80">
               <tr><th className="table-head">Employee</th><th className="table-head">Reason</th><th className="table-head">Resignation</th><th className="table-head">Last working day</th><th className="table-head">Clearances</th><th className="table-head">Settlement</th><th className="table-head">Status</th><th className="table-head text-right">Action</th></tr>
             </thead>
             <tbody>
@@ -428,7 +428,7 @@ export default function Offboarding() {
                 const blocked = o.clearances.filter((c) => c.status === 'Blocked').length
                 return (
                   <tr key={o.id} className="table-row cursor-pointer" onClick={() => setSelectedId(o.id)}>
-                    <td className="table-cell"><div className="flex items-center gap-2.5"><Avatar name={e ? `${e.firstName} ${e.lastName}` : o.employeeId} src={e?.photo} size="sm" /><div><p className="text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{e ? `${e.firstName} ${e.lastName}` : o.employeeId}</p><p className="text-[10px] text-slate-400">{o.id} · {e?.department}</p></div></div></td>
+                    <td className="table-cell"><div className="flex items-center gap-2.5"><Avatar name={e ? `${e.firstName} ${e.lastName}` : o.employeeId} src={e?.photo} size="sm" /><div><p className="text-[12.5px] font-semibold text-slate-800">{e ? `${e.firstName} ${e.lastName}` : o.employeeId}</p><p className="text-[10px] text-slate-400">{o.id} · {e?.department}</p></div></div></td>
                     <td className="table-cell"><p className="max-w-[180px] truncate text-[11.5px]">{o.reason}</p><p className="text-[10px] text-slate-400">{o.noticePeriodDays} days notice</p></td>
                     <td className="table-cell">{fmtDate(o.resignationDate)}</td>
                     <td className="table-cell"><p className="text-[12px]">{fmtDate(o.lastWorkingDay)}</p><p className={`text-[10px] ${o.lastWorkingDay < todayISO() && o.status !== 'Completed' ? 'text-rose-500' : 'text-slate-400'}`}>{o.lastWorkingDay < todayISO() ? 'Passed' : `${Math.round((new Date(o.lastWorkingDay).getTime() - new Date(todayISO()).getTime()) / 86400000)} days`}</p></td>
@@ -467,7 +467,7 @@ export default function Offboarding() {
         footer={selected ? (
           <>
             {access.can('offboarding.write') && (
-              <Button variant="ghost" className="mr-auto text-rose-600 dark:text-rose-400" onClick={() => setDeleteTarget(selected)}><Trash2 className="h-4 w-4" /> Delete</Button>
+              <Button variant="ghost" className="mr-auto text-rose-600" onClick={() => setDeleteTarget(selected)}><Trash2 className="h-4 w-4" /> Delete</Button>
             )}
             <Button variant="secondary" onClick={() => setSelectedId(null)}>Close</Button>
             {access.can('offboarding.write') && selected.status !== 'Completed' && <Button onClick={() => setCompleteOpen(true)} disabled={!selected.clearances.every((c) => c.status === 'Cleared')}><CheckCircle2 className="h-4 w-4" /> Complete offboarding</Button>}
@@ -480,9 +480,9 @@ export default function Offboarding() {
           const allCleared = cleared === selected.clearances.length
           return (
             <div className="space-y-5">
-              <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 dark:bg-white/[0.03]">
+              <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4">
                 <Avatar name={e ? `${e.firstName} ${e.lastName}` : selected.employeeId} src={e?.photo} size="lg" />
-                <div className="min-w-0 flex-1"><p className="font-semibold text-slate-800 dark:text-slate-100">{e ? `${e.firstName} ${e.lastName}` : selected.employeeId}</p><p className="text-[11px] text-slate-400">{e?.designation} · {e?.department}</p><p className="text-[10px] text-slate-400">Last working day {fmtDate(selected.lastWorkingDay)}</p></div>
+                <div className="min-w-0 flex-1"><p className="font-semibold text-slate-800">{e ? `${e.firstName} ${e.lastName}` : selected.employeeId}</p><p className="text-[11px] text-slate-400">{e?.designation} · {e?.department}</p><p className="text-[10px] text-slate-400">Last working day {fmtDate(selected.lastWorkingDay)}</p></div>
                 <StatusBadge status={selected.status} />
               </div>
 
@@ -503,33 +503,33 @@ export default function Offboarding() {
               {tab === 'overview' && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Resignation date</p><p className="mt-1 text-sm font-semibold">{fmtDate(selected.resignationDate)}</p></div>
-                    <div className="rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Notice period</p><p className="mt-1 text-sm font-semibold">{selected.noticePeriodDays} days</p></div>
-                    <div className="rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Last working day</p><p className="mt-1 text-sm font-semibold">{fmtDate(selected.lastWorkingDay)}</p></div>
-                    <div className="rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Settlement</p><p className="mt-1 text-sm font-semibold">{fmtMoney(selected.settlementAmount)}</p></div>
+                    <div className="rounded-xl border border-slate-100 p-3"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Resignation date</p><p className="mt-1 text-sm font-semibold">{fmtDate(selected.resignationDate)}</p></div>
+                    <div className="rounded-xl border border-slate-100 p-3"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Notice period</p><p className="mt-1 text-sm font-semibold">{selected.noticePeriodDays} days</p></div>
+                    <div className="rounded-xl border border-slate-100 p-3"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Last working day</p><p className="mt-1 text-sm font-semibold">{fmtDate(selected.lastWorkingDay)}</p></div>
+                    <div className="rounded-xl border border-slate-100 p-3"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Settlement</p><p className="mt-1 text-sm font-semibold">{fmtMoney(selected.settlementAmount)}</p></div>
                   </div>
-                  <div className="rounded-xl border border-slate-100 p-4 dark:border-white/[0.06]">
+                  <div className="rounded-xl border border-slate-100 p-4">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Reason for leaving</p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{selected.reason}</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{selected.reason}</p>
                   </div>
                   <div>
                     <div className="mb-2 flex items-center justify-between"><h4 className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Exit progress</h4><span className="text-[10px] text-slate-400">{cleared}/{selected.clearances.length} clearances</span></div>
                     <div className="space-y-2.5">
                       {[{ label: 'Resignation logged', done: true }, { label: 'Department clearances', done: allCleared, active: !allCleared }, { label: 'Exit interview', done: !!selected.exitInterviewNotes, active: !!selected.exitInterviewDate && !selected.exitInterviewNotes }, { label: 'Final settlement', done: selected.settlementStatus === 'Paid', active: selected.settlementStatus !== 'Paid' }, { label: 'Offboarding completed', done: selected.status === 'Completed' }].map((step, i) => (
                         <div key={step.label} className="flex items-center gap-2.5">
-                          <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold ${step.done ? 'bg-emerald-500 text-white' : step.active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400 dark:bg-white/10'}`}>{step.done ? <Check className="h-3 w-3" /> : i + 1}</span>
-                          <span className={`flex-1 text-[11px] ${step.done || step.active ? 'font-semibold text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>{step.label}</span>
+                          <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold ${step.done ? 'bg-emerald-500 text-white' : step.active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400 '}`}>{step.done ? <Check className="h-3 w-3" /> : i + 1}</span>
+                          <span className={`flex-1 text-[11px] ${step.done || step.active ? 'font-semibold text-slate-700 ' : 'text-slate-400'}`}>{step.label}</span>
                           {step.active && <Badge tone="brand">Current</Badge>}
                           {step.done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-slate-100 p-4 dark:border-white/[0.06]">
+                  <div className="rounded-xl border border-slate-100 p-4">
                     <h4 className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Exit interview</h4>
                     <div className="mt-2 grid gap-3 sm:grid-cols-2">
                       <Field label="Scheduled date"><Input type="date" value={interviewDate} onChange={(ev) => setInterviewDate(ev.target.value)} /></Field>
-                      <Field label="Status"><Input value={selected.exitInterviewNotes ? 'Completed' : interviewDate ? 'Scheduled' : 'Not scheduled'} readOnly className="bg-slate-50 dark:bg-white/[0.03]" /></Field>
+                      <Field label="Status"><Input value={selected.exitInterviewNotes ? 'Completed' : interviewDate ? 'Scheduled' : 'Not scheduled'} readOnly className="bg-slate-50" /></Field>
                     </div>
                     <Field label="Interview notes" className="mt-3"><Textarea value={interviewNotes} onChange={(ev) => setInterviewNotes(ev.target.value)} placeholder="Capture candid feedback, handover notes and themes…" /></Field>
                     <div className="mt-2 flex justify-end"><Button size="sm" onClick={saveInterview}><Check className="h-3.5 w-3.5" /> Save interview</Button></div>
@@ -539,18 +539,18 @@ export default function Offboarding() {
 
               {tab === 'clearances' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 dark:bg-white/[0.03]">
-                    <div><p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{cleared} of {selected.clearances.length} clearances complete</p><p className="text-[10px] text-slate-400">All departments must clear before exit can complete</p></div>
+                  <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
+                    <div><p className="text-xs font-semibold text-slate-700">{cleared} of {selected.clearances.length} clearances complete</p><p className="text-[10px] text-slate-400">All departments must clear before exit can complete</p></div>
                     <ProgressBar value={(cleared / Math.max(selected.clearances.length, 1)) * 100} tone={allCleared ? 'green' : 'amber'} className="w-24" showLabel />
                   </div>
                   {selected.clearances.map((c) => (
-                    <div key={c.id} className="rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]">
+                    <div key={c.id} className="rounded-xl border border-slate-100 p-3.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${c.status === 'Cleared' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' : c.status === 'Blocked' ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400' : 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400'}`}><BriefcaseBusiness className="h-4 w-4" /></span>
-                        <div className="min-w-0 flex-1"><p className="text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{c.department} clearance</p><p className="text-[10px] text-slate-400">Owner · {c.owner}</p></div>
+                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${c.status === 'Cleared' ? 'bg-emerald-50 text-emerald-600  ' : c.status === 'Blocked' ? 'bg-rose-50 text-rose-600  ' : 'bg-amber-50 text-amber-600  '}`}><BriefcaseBusiness className="h-4 w-4" /></span>
+                        <div className="min-w-0 flex-1"><p className="text-[12.5px] font-semibold text-slate-800">{c.department} clearance</p><p className="text-[10px] text-slate-400">Owner · {c.owner}</p></div>
                         <StatusBadge status={c.status} />
                       </div>
-                      {c.note && <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[10.5px] text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">{c.note}</p>}
+                      {c.note && <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[10.5px] text-slate-500">{c.note}</p>}
                       <div className="mt-2.5 flex flex-wrap justify-end gap-2">
                         {c.status !== 'Blocked' && <Button size="sm" variant="secondary" onClick={() => setClearance(c, 'Blocked')} disabled={selected.status === 'Completed'}><XCircle className="h-3.5 w-3.5" /> Block</Button>}
                         {c.status !== 'Cleared' && <Button size="sm" onClick={() => setClearance(c, 'Cleared')} disabled={selected.status === 'Completed'}><CheckCircle2 className="h-3.5 w-3.5" /> Mark cleared</Button>}
@@ -558,7 +558,7 @@ export default function Offboarding() {
                       </div>
                     </div>
                   ))}
-                  {!allCleared && <p className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"><AlertTriangle className="h-3.5 w-3.5" /> Complete every clearance before closing the offboarding.</p>}
+                  {!allCleared && <p className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700"><AlertTriangle className="h-3.5 w-3.5" /> Complete every clearance before closing the offboarding.</p>}
                 </div>
               )}
 
@@ -578,7 +578,7 @@ export default function Offboarding() {
                     <Button variant="secondary" onClick={() => setSettlementStatus('Processing')} disabled={selected.status === 'Completed'}><Clock3 className="h-4 w-4" /> Mark processing</Button>
                     <div className="flex gap-2"><Button variant="secondary" onClick={saveSettlement} disabled={selected.status === 'Completed'}>Save details</Button><Button onClick={() => setSettlementStatus('Paid')} disabled={selected.status === 'Completed'}><Wallet className="h-4 w-4" /> Mark paid</Button></div>
                   </div>
-                  <p className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[10px] text-slate-400 dark:bg-white/[0.03]"><ShieldCheck className="h-3.5 w-3.5 shrink-0" /> Settlement is simulated. No payroll or bank transaction is created.</p>
+                  <p className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[10px] text-slate-400"><ShieldCheck className="h-3.5 w-3.5 shrink-0" /> Settlement is simulated. No payroll or bank transaction is created.</p>
                 </div>
               )}
 
@@ -595,16 +595,16 @@ export default function Offboarding() {
               {tab === 'activity' && (
                 <div className="space-y-4">
                   <div className="relative space-y-5 pl-6">
-                    <span className="absolute bottom-2 left-[7px] top-2 w-px bg-slate-200 dark:bg-white/10" />
+                    <span className="absolute bottom-2 left-[7px] top-2 w-px bg-slate-200" />
                     {[...selected.history].reverse().map((h, i) => (
                       <div key={h.id} className="relative">
-                        <span className={`absolute -left-6 top-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white dark:ring-ink-900 ${i === 0 ? 'bg-brand-500' : 'bg-slate-300 dark:bg-white/20'}`}><span className="h-1.5 w-1.5 rounded-full bg-white" /></span>
-                        <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{h.action}</p>
+                        <span className={`absolute -left-6 top-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white  ${i === 0 ? 'bg-brand-500' : 'bg-slate-300 '}`}><span className="h-1.5 w-1.5 rounded-full bg-white" /></span>
+                        <p className="text-sm font-medium text-slate-800">{h.action}</p>
                         <p className="mt-0.5 text-[11px] text-slate-400">{fmtDate(h.date)} · {h.actor}</p>
                       </div>
                     ))}
                   </div>
-                  <div className="rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]">
+                  <div className="rounded-xl border border-slate-100 p-3.5">
                     <h4 className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Add note</h4>
                     <Textarea value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="e.g. Laptop returned and asset tag logged…" className="mt-2 min-h-[70px]" />
                     <div className="mt-2 flex justify-end"><Button size="sm" onClick={addNote}><Plus className="h-3.5 w-3.5" /> Add note</Button></div>
@@ -632,7 +632,7 @@ export default function Offboarding() {
           <Field label="Settlement estimate (USD)"><Input type="number" min={0} value={form.settlementAmount} onChange={(e) => setField('settlementAmount', e.target.value)} placeholder="8400" /></Field>
           <Field label="Reason for leaving" required error={errors.reason} className="sm:col-span-2"><Textarea value={form.reason} onChange={(e) => setField('reason', e.target.value)} placeholder="Resignation reason, role context, or end-of-contract note…" invalid={!!errors.reason} /></Field>
           <Field label="Settlement notes" className="sm:col-span-2"><Textarea value={form.settlementNotes} onChange={(e) => setField('settlementNotes', e.target.value)} placeholder="Leave encashment, bonus, deductions or equipment recovery…" /></Field>
-          <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 dark:bg-white/[0.03] dark:text-slate-400 sm:col-span-2">The employee will be marked Notice Period. Department, IT, Finance and HR clearances are created automatically as Pending.</div>
+          <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 sm:col-span-2">The employee will be marked Notice Period. Department, IT, Finance and HR clearances are created automatically as Pending.</div>
         </div>
       </Modal>
 

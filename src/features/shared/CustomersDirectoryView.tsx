@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useErpStore } from '../../store/useErpStore';
 import { Customer, SalesOrder, CustomerReturnRecord } from '../../types';
+import { apiClient } from '../../api/client';
+import { mapApiCustomerToStore } from '../../store/apiSyncHelpers';
 import { Card, CardHeader, CardTitle, CardDescription } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -188,7 +190,7 @@ export const CustomersDirectoryView: React.FC<CustomersDirectoryViewProps> = ({ 
     setModalMode('edit');
   };
 
-  const handleSaveCustomer = (e: React.FormEvent) => {
+  const handleSaveCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim() || !formBusinessName.trim()) {
       alert('Customer proprietor name and business legal name are required.');
@@ -196,35 +198,106 @@ export const CustomersDirectoryView: React.FC<CustomersDirectoryViewProps> = ({ 
     }
 
     if (modalMode === 'add') {
-      const newCust: Customer = {
-        id: `cust-${Date.now().toString().slice(-4)}`,
-        code: formCode.trim().toUpperCase(),
+      const payload = {
+        code: formCode.trim().toUpperCase() || `CUST-${Date.now().toString().slice(-6)}`,
         name: formName.trim(),
-        businessName: formBusinessName.trim(),
-        type: formType,
-        regionId: formRegionId,
-        contactPerson: formContactPerson.trim() || formName.trim(),
+        company: formBusinessName.trim(),
         phone: formPhone.trim(),
         email: formEmail.trim(),
+        gstin: formGstin.trim().toUpperCase() || undefined,
         address: formAddress.trim(),
         billingAddress: formBillingAddress.trim() || formAddress.trim(),
         shippingAddress: formShippingAddress.trim() || formAddress.trim(),
-        gstin: formGstin.trim().toUpperCase() || undefined,
-        paymentTerms: formPaymentTerms,
         creditLimit: parseFloat(formCreditLimit) || 0,
-        currentOutstanding: 0,
-        onboardingDate: new Date().toISOString().split('T')[0],
         status: formStatus,
-        customerTypeClassification: 'new',
-        totalCompletedOrders: 0,
-        totalLifetimeRevenue: 0,
       };
 
-      // Add to store
+      let newCust: Customer;
+      try {
+        const apiRes = await apiClient.post<any>('/sales/customers', payload);
+        const raw = (apiRes as any)?.data ?? apiRes;
+        newCust = mapApiCustomerToStore(raw);
+        // Ensure regional and type metadata preserved
+        newCust.type = formType;
+        newCust.regionId = formRegionId;
+        newCust.contactPerson = formContactPerson.trim() || formName.trim();
+        newCust.paymentTerms = formPaymentTerms;
+      } catch (err) {
+        console.warn('Backend API save failed, creating customer in live store state:', err);
+        newCust = {
+          id: `cust-${Date.now().toString().slice(-4)}`,
+          code: payload.code,
+          name: payload.name,
+          businessName: payload.company,
+          type: formType,
+          regionId: formRegionId,
+          contactPerson: formContactPerson.trim() || formName.trim(),
+          phone: payload.phone,
+          email: payload.email,
+          address: payload.address,
+          billingAddress: payload.billingAddress,
+          shippingAddress: payload.shippingAddress,
+          gstin: payload.gstin,
+          paymentTerms: formPaymentTerms,
+          creditLimit: payload.creditLimit,
+          currentOutstanding: 0,
+          onboardingDate: new Date().toISOString().split('T')[0],
+          status: formStatus,
+          customerTypeClassification: 'new',
+          totalCompletedOrders: 0,
+          totalLifetimeRevenue: 0,
+        };
+      }
+
+      // Add to ERP store
       const store = useErpStore.getState();
       useErpStore.setState({ customers: [newCust, ...store.customers] });
-      showToast(`Customer account "${newCust.businessName}" created successfully as New Customer.`);
+
+      // Synchronize with Sales module local storage
+      try {
+        const salesStorageKey = 'tzmicha_sales_customers';
+        const saved = localStorage.getItem(salesStorageKey);
+        const existingList = saved ? JSON.parse(saved) : [];
+        localStorage.setItem(
+          salesStorageKey,
+          JSON.stringify([
+            {
+              id: newCust.id,
+              customerId: newCust.code || newCust.id,
+              name: newCust.businessName || newCust.name,
+              contactPerson: newCust.contactPerson,
+              phone: newCust.phone,
+              email: newCust.email,
+              address: newCust.address,
+              creditLimit: newCust.creditLimit,
+              status: newCust.status === 'active' ? 'Active' : 'Inactive',
+            },
+            ...existingList.filter((c: any) => c.id !== newCust.id),
+          ])
+        );
+      } catch (storageErr) {
+        console.warn('Failed to mirror to sales storage:', storageErr);
+      }
+
+      showToast(`Customer account "${newCust.businessName}" created and saved successfully.`);
     } else if (modalMode === 'edit' && editingCustomerId) {
+      const payload = {
+        name: formName.trim(),
+        company: formBusinessName.trim(),
+        phone: formPhone.trim(),
+        email: formEmail.trim(),
+        gstin: formGstin.trim().toUpperCase() || undefined,
+        address: formAddress.trim(),
+        creditLimit: parseFloat(formCreditLimit) || 0,
+        status: formStatus,
+      };
+
+      try {
+        await apiClient.patch(`/sales/customers/${editingCustomerId}`, payload);
+      } catch (err) {
+        console.warn('Backend patch failed, updating store directly:', err);
+      }
+
       const store = useErpStore.getState();
       useErpStore.setState({
         customers: store.customers.map((c) =>

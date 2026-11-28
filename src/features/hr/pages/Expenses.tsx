@@ -247,12 +247,12 @@ export default function Expenses() {
       {!isApi && (
         <Card className="p-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
               <h3 className="text-sm font-semibold">Live ERP API connection required</h3>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-slate-500">
                 HR expenses are managed through the existing backend expense workflow and are not available as local demo records in this module.
                 Connect and sign in to the ERP API to view, submit, approve, reject, or reimburse expense claims.
               </p>
@@ -271,7 +271,7 @@ export default function Expenses() {
           </div>
 
           <Card className="mt-4">
-            <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.05] xl:flex-row xl:items-center">
+            <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center">
               <SearchInput value={search} onChange={setSearch} placeholder="Search expenses by code or description…" className="w-full xl:max-w-sm" />
               <div className="flex flex-wrap gap-2 xl:ml-auto">
                 <Select value={status} onChange={(e) => setStatus(e.target.value)} className="w-auto min-w-[150px]">
@@ -293,7 +293,7 @@ export default function Expenses() {
             </div>
 
             {query.error && (
-              <div className="m-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+              <div className="m-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>{query.error}</span>
                   <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>Retry</Button>
@@ -303,7 +303,7 @@ export default function Expenses() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1050px]">
-                <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+                <thead className="bg-slate-50/80">
                   <tr>
                     <th className="table-head">Expense</th>
                     <th className="table-head">Employee</th>
@@ -319,7 +319,7 @@ export default function Expenses() {
                   {rows.map((r) => (
                     <tr key={r.id} className="table-row">
                       <td className="table-cell">
-                        <p className="font-semibold text-slate-800 dark:text-slate-100">{r.code || r.id}</p>
+                        <p className="font-semibold text-slate-800">{r.code || r.id}</p>
                         <p className="max-w-[260px] truncate text-[11px] text-slate-400">{r.description || '—'}</p>
                       </td>
                       <td className="table-cell">{r.employeeName || r.employeeId || '—'}</td>
@@ -327,14 +327,14 @@ export default function Expenses() {
                       <td className="table-cell tabular">{r.expenseDate ? fmtDate(r.expenseDate) : '—'}</td>
                       <td className="table-cell text-right tabular font-semibold">{fmtMoney(Number(r.amount ?? 0))} <span className="text-[10px] font-normal text-slate-400">{r.currency || ''}</span></td>
                       <td className="table-cell"><StatusBadge status={String(r.status || 'Draft')} /></td>
-                      <td className="table-cell"><p className="max-w-[220px] truncate text-[11px] text-slate-500 dark:text-slate-400">{r.reviewerRemarks || '—'}</p></td>
+                      <td className="table-cell"><p className="max-w-[220px] truncate text-[11px] text-slate-500">{r.reviewerRemarks || '—'}</p></td>
                       <td className="table-cell">
                         <div className="flex justify-end gap-1.5">
                           {canApprove(r.status) && (
                             <>
                               <Button size="sm" variant="secondary" onClick={() => { setRemarks(''); setDecision({ id: r.id, code: r.code || r.id, action: 'approve' }) }}>Approve</Button>
                               <Button size="sm" variant="ghost" onClick={() => { setRemarks(''); setDecision({ id: r.id, code: r.code || r.id, action: 'request-changes' }) }}><RotateCcw className="h-3.5 w-3.5" /></Button>
-                              <Button size="sm" variant="ghost" className="text-rose-600 hover:text-rose-700 dark:text-rose-400" onClick={() => { setRemarks(''); setDecision({ id: r.id, code: r.code || r.id, action: 'reject' }) }}><XCircle className="h-3.5 w-3.5" /></Button>
+                              <Button size="sm" variant="ghost" className="text-rose-600 hover:text-rose-700" onClick={() => { setRemarks(''); setDecision({ id: r.id, code: r.code || r.id, action: 'reject' }) }}><XCircle className="h-3.5 w-3.5" /></Button>
                             </>
                           )}
                           {canReimburse(r.status) && (
@@ -349,7 +349,7 @@ export default function Expenses() {
               </table>
 
               {query.loading && (
-                <div className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">Loading HR expenses from the ERP API…</div>
+                <div className="px-4 py-10 text-center text-sm text-slate-500">Loading HR expenses from the ERP API…</div>
               )}
 
               {!query.loading && !query.error && rows.length === 0 && (
@@ -412,11 +412,11 @@ export default function Expenses() {
           <Field label="Receipt path / reference (optional)" className="sm:col-span-2">
             <Input value={form.receiptPath} onChange={(e) => setForm((f) => ({ ...f, receiptPath: e.target.value }))} placeholder="Storage path or receipt reference if available" />
           </Field>
-          <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm text-slate-600 sm:col-span-2">
             <input type="checkbox" checked={form.submit} onChange={(e) => setForm((f) => ({ ...f, submit: e.target.checked }))} />
             Submit for review immediately
           </label>
-          <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 dark:bg-white/[0.03] dark:text-slate-400 sm:col-span-2">
+          <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 sm:col-span-2">
             Receipt upload/storage integration is environment-dependent. Provide a storage path/reference only if your deployment already supports it.
           </div>
         </div>

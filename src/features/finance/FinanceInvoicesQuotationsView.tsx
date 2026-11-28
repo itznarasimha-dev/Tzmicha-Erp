@@ -527,17 +527,17 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
       )}
 
       {/* ─── HEADER / BANNER & MULTI-COMPANY ENTITY SELECTOR ─── */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-3xl backdrop-blur-xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-3xl backdrop-blur-xl bg-white/70 border border-slate-200/80 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               {isQuotationsRoute ? 'Sales & Enterprise Quotations Register' : 'Invoices & Billing Register'}
             </h1>
             <Badge variant="primary" size="sm" className="font-mono text-[10px]">
               {isQuotationsRoute ? 'Commercial Quotations' : 'GST Sec 31 & 34'}
             </Badge>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             {isQuotationsRoute
               ? 'Consolidated proforma quotations and estimates created across Sales Representatives and Finance Controllers.'
               : 'Commercial billing engine with multi-company issuance, GST place-of-supply auto-split, and payment logs.'}
@@ -547,16 +547,16 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
         {/* Company Entity Switcher + Tab Switcher */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Active Legal Entity Pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl text-xs">
-            <Building2 className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
-            <span className="text-[10px] uppercase font-bold text-indigo-900 dark:text-indigo-300">Entity:</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50/80 border border-indigo-200 rounded-2xl text-xs">
+            <Building2 className="w-3.5 h-3.5 text-indigo-700" />
+            <span className="text-[10px] uppercase font-bold text-indigo-900">Entity:</span>
             <select
               value={activeCompanyProfileId}
               onChange={(e) => setActiveCompanyProfile(e.target.value)}
-              className="bg-transparent font-bold text-indigo-950 dark:text-indigo-200 focus:outline-none cursor-pointer text-xs"
+              className="bg-transparent font-bold text-indigo-950 focus:outline-none cursor-pointer text-xs"
             >
               {(companyProfiles || []).map((cp) => (
-                <option key={cp.id} value={cp.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option key={cp.id} value={cp.id} className="bg-white text-slate-900">
                   {cp.legalName} ({cp.stateCode})
                 </option>
               ))}
@@ -565,7 +565,7 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
 
           {/* Tab Switcher */}
           {!isQuotationsRoute ? (
-            <div className="flex items-center p-1 bg-slate-100/80 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs shrink-0">
+            <div className="flex items-center p-1 bg-slate-100/80 rounded-2xl border border-slate-200 text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -574,8 +574,8 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
                 }}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                   activeTab === 'invoices'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white  text-indigo-900  shadow-xs'
+                    : 'text-slate-600  hover:text-slate-900 '
                 }`}
               >
                 Tax Invoices ({invoices.length})
@@ -588,15 +588,15 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
                 }}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                   activeTab === 'credit_notes'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white  text-indigo-900  shadow-xs'
+                    : 'text-slate-600  hover:text-slate-900 '
                 }`}
               >
                 Credit / Debit Notes ({creditNotes?.length || 0})
               </button>
             </div>
           ) : (
-            <div className="flex items-center p-1 bg-slate-100/80 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs shrink-0">
+            <div className="flex items-center p-1 bg-slate-100/80 rounded-2xl border border-slate-200 text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -605,8 +605,8 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
                 }}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                   creatorFilter === 'all'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white  text-indigo-900  shadow-xs'
+                    : 'text-slate-600  hover:text-slate-900 '
                 }`}
               >
                 All Quotes ({quotations.length})
@@ -619,8 +619,8 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
                 }}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                   creatorFilter === 'sales'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white  text-indigo-900  shadow-xs'
+                    : 'text-slate-600  hover:text-slate-900 '
                 }`}
               >
                 Sales Team ({quotations.filter((q) => q.createdByUserRole === 'sales' || !q.createdByUserRole).length})
@@ -633,8 +633,8 @@ export const FinanceInvoicesQuotationsView: React.FC = () => {
                 }}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                   creatorFilter === 'finance'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-indigo-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white  text-indigo-900  shadow-xs'
+                    : 'text-slate-600  hover:text-slate-900 '
                 }`}
               >
                 Finance Team ({quotations.filter((q) => q.createdByUserRole === 'finance').length})

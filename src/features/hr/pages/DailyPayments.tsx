@@ -308,19 +308,19 @@ export default function DailyPayments() {
         <div className="text-center py-12">
           <div className="flex flex-col items-center gap-3 animate-pulse">
             <div className="w-12 h-12 rounded-full border-4 border-brand-500 border-t-transparent" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading payment data…</p>
+            <p className="text-sm text-slate-500">Loading payment data…</p>
           </div>
         </div>
       )}
       {useApi && paymentsQuery.error && (
         <div className="text-center py-12">
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto dark:bg-rose-500/10 dark:border-rose-500/20">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto">
             <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-rose-900 dark:text-rose-300">Unable to load payment data</h3>
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{paymentsQuery.error}</p>
+            <h3 className="text-lg font-semibold text-rose-900">Unable to load payment data</h3>
+            <p className="mt-2 text-sm text-rose-700">{paymentsQuery.error}</p>
             <button
               onClick={() => paymentsQuery.refetch()}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-300"
+              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700"
             >
               Retry
             </button>
@@ -352,8 +352,8 @@ export default function DailyPayments() {
         <HrPermissionNotice className="mb-4" message={`${describeMissingPermission('payment.create')} You can review existing payments but cannot record new ones.`} />
       )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-soft dark:border-white/[0.06] dark:bg-ink-900">
-        <span className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200"><CalendarDays className="h-4 w-4 text-brand-500" /> {fmtDate(today)}</span>
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-soft">
+        <span className="flex items-center gap-2 text-xs font-semibold text-slate-700"><CalendarDays className="h-4 w-4 text-brand-500" /> {fmtDate(today)}</span>
         <Badge tone="brand" dot>Live daily ledger</Badge>
         <span className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-400"><ShieldCheck className="h-3.5 w-3.5" /> Demo only — no real payments or bank transfers</span>
       </div>
@@ -373,15 +373,15 @@ export default function DailyPayments() {
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           {[
-            { label: 'Recorded', count: stageCounts.recorded, icon: FileText, tone: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300' },
-            { label: 'Approval', count: stageCounts.approval, icon: Clock3, tone: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400' },
-            { label: 'Approved', count: stageCounts.approved, icon: ThumbsUp, tone: 'bg-brand-100 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400' },
-            { label: 'Paid', count: stageCounts.paid, icon: CheckCircle2, tone: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400' },
+            { label: 'Recorded', count: stageCounts.recorded, icon: FileText, tone: 'bg-slate-100 text-slate-500  ' },
+            { label: 'Approval', count: stageCounts.approval, icon: Clock3, tone: 'bg-amber-100 text-amber-600  ' },
+            { label: 'Approved', count: stageCounts.approved, icon: ThumbsUp, tone: 'bg-brand-100 text-brand-600  ' },
+            { label: 'Paid', count: stageCounts.paid, icon: CheckCircle2, tone: 'bg-emerald-100 text-emerald-600  ' },
           ].map((step, i) => (
             <div key={step.label} className="flex flex-1 items-center gap-2">
-              <div className="flex w-full items-center gap-2.5 rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]">
+              <div className="flex w-full items-center gap-2.5 rounded-xl border border-slate-100 p-3">
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${step.tone}`}><step.icon className="h-4 w-4" /></span>
-                <span><span className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">{step.label}</span><span className="block text-[10px] text-slate-400">{step.count} payments</span></span>
+                <span><span className="block text-[11px] font-semibold text-slate-700">{step.label}</span><span className="block text-[10px] text-slate-400">{step.count} payments</span></span>
               </div>
               {i < 3 && <ArrowRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-300 sm:block" />}
             </div>
@@ -390,7 +390,7 @@ export default function DailyPayments() {
       </Card>
 
       <Card className="mt-4">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.05] xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center">
           <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Search payee, description or payment ID…" className="w-full xl:max-w-sm" />
           <div className="flex flex-wrap gap-2 xl:ml-auto">
             <Select value={period} onChange={(e) => { setPeriod(e.target.value); setPage(1) }} className="w-auto"><option value="All">All dates</option><option>Today</option><option>This week</option><option>This month</option><option value="Overdue">Overdue only</option></Select>
@@ -405,7 +405,7 @@ export default function DailyPayments() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1160px]">
-            <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+            <thead className="bg-slate-50/80">
               <tr>
                 <th className="table-head">Payee</th>
                 <th className="table-head">Category</th>
@@ -427,15 +427,15 @@ export default function DailyPayments() {
                       <div className="flex items-center gap-2.5">
                         <Avatar name={p.payee} src={emp?.photo} size="sm" />
                         <div className="min-w-0">
-                          <p className="max-w-[190px] truncate text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{p.payee}</p>
+                          <p className="max-w-[190px] truncate text-[12.5px] font-semibold text-slate-800">{p.payee}</p>
                           <p className="text-[10px] text-slate-400">{p.id} · {p.partyType}</p>
                         </div>
                       </div>
                     </td>
                     <td className="table-cell"><p className="text-[12px]">{p.category}</p><p className="max-w-[190px] truncate text-[10px] text-slate-400">{p.description}</p></td>
                     <td className="table-cell"><p className="text-[12px]">{fmtDate(p.date)}</p><p className={`text-[10px] ${p.paymentStatus === 'Overdue' ? 'text-rose-500' : 'text-slate-400'}`}>due {fmtDate(p.dueDate)}</p></td>
-                    <td className="table-cell"><span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400"><CreditCard className="h-3.5 w-3.5" /> {p.method}</span></td>
-                    <td className="table-cell text-right tabular font-bold text-slate-900 dark:text-white">{fmtMoney(p.amount)}</td>
+                    <td className="table-cell"><span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500"><CreditCard className="h-3.5 w-3.5" /> {p.method}</span></td>
+                    <td className="table-cell text-right tabular font-bold text-slate-900">{fmtMoney(p.amount)}</td>
                     <td className="table-cell"><StatusBadge status={p.approvalStatus} /></td>
                     <td className="table-cell"><StatusBadge status={p.paymentStatus} /></td>
                     <td className="table-cell text-right">
@@ -503,9 +503,9 @@ export default function DailyPayments() {
       >
         {selected && (
           <div className="space-y-5">
-            <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 dark:bg-white/[0.03]">
+            <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4">
               <Avatar name={selected.payee} src={selected.employeeId ? empMap.get(selected.employeeId)?.photo : undefined} size="lg" />
-              <div className="min-w-0 flex-1"><p className="font-semibold text-slate-800 dark:text-slate-100">{selected.payee}</p><p className="text-[11px] text-slate-400">{selected.partyType} · {selected.category}</p><p className="text-[10px] text-slate-400">{selected.id}</p></div>
+              <div className="min-w-0 flex-1"><p className="font-semibold text-slate-800">{selected.payee}</p><p className="text-[11px] text-slate-400">{selected.partyType} · {selected.category}</p><p className="text-[10px] text-slate-400">{selected.id}</p></div>
               <StatusBadge status={selected.paymentStatus} />
             </div>
 
@@ -525,19 +525,19 @@ export default function DailyPayments() {
                   { label: 'Paid', done: selected.paymentStatus === 'Paid', active: selected.approvalStatus === 'Approved' && selected.paymentStatus !== 'Paid' },
                 ].map((s, i) => (
                   <div key={s.label} className="flex items-center gap-2.5">
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold ${s.done ? 'bg-emerald-500 text-white' : s.active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400 dark:bg-white/10'}`}>{s.done ? <Check className="h-3 w-3" /> : i + 1}</span>
-                    <span className={`flex-1 text-[11px] ${s.done || s.active ? 'font-semibold text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>{s.label}</span>
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold ${s.done ? 'bg-emerald-500 text-white' : s.active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400 '}`}>{s.done ? <Check className="h-3 w-3" /> : i + 1}</span>
+                    <span className={`flex-1 text-[11px] ${s.done || s.active ? 'font-semibold text-slate-700 ' : 'text-slate-400'}`}>{s.label}</span>
                     {s.active && <Badge tone="brand">Current</Badge>}
                     {s.done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
                   </div>
                 ))}
               </div>
               {selected.approvalStatus === 'Rejected' && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg bg-rose-50 p-2.5 text-[11px] text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"><XCircle className="h-3.5 w-3.5" /> Rejected — no payment will be processed.</div>
+                <div className="mt-3 flex items-center gap-2 rounded-lg bg-rose-50 p-2.5 text-[11px] text-rose-700"><XCircle className="h-3.5 w-3.5" /> Rejected — no payment will be processed.</div>
               )}
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-slate-100 dark:border-white/[0.06]">
+            <div className="overflow-hidden rounded-xl border border-slate-100">
               {[
                 ['Description', selected.description],
                 ['Category', selected.category],
@@ -547,14 +547,14 @@ export default function DailyPayments() {
                 ['Due date', fmtDate(selected.dueDate)],
                 ['Approved by', selected.approvedBy || '—'],
               ].map(([label, value], i) => (
-                <div key={label} className={`flex items-start justify-between gap-4 px-3.5 py-2.5 text-xs ${i > 0 ? 'border-t border-slate-100 dark:border-white/[0.05]' : ''}`}>
+                <div key={label} className={`flex items-start justify-between gap-4 px-3.5 py-2.5 text-xs ${i > 0 ? 'border-t border-slate-100 ' : ''}`}>
                   <span className="shrink-0 text-slate-400">{label}</span>
-                  <span className="text-right font-medium text-slate-700 dark:text-slate-200">{value}</span>
+                  <span className="text-right font-medium text-slate-700">{value}</span>
                 </div>
               ))}
             </div>
 
-            {selected.remarks && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] italic text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">{selected.remarks}</p>}
+            {selected.remarks && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] italic text-amber-700">{selected.remarks}</p>}
 
             <div>
               <h4 className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400"><Clock3 className="h-3.5 w-3.5" /> Payment history</h4>
@@ -565,14 +565,14 @@ export default function DailyPayments() {
                 )}
                 {[...(historyByPayment[selected.id] ?? selected.history)].reverse().map((h, i) => (
                   <div key={h.id} className="flex gap-3">
-                    <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${i === 0 ? 'bg-brand-500' : 'bg-slate-300 dark:bg-white/20'}`} />
-                    <div><p className="text-[12px] font-medium text-slate-700 dark:text-slate-200">{h.action}</p><p className="text-[10px] text-slate-400">{h.actor} · {fmtDate(h.date)}</p></div>
+                    <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${i === 0 ? 'bg-brand-500' : 'bg-slate-300 '}`} />
+                    <div><p className="text-[12px] font-medium text-slate-700">{h.action}</p><p className="text-[10px] text-slate-400">{h.actor} · {fmtDate(h.date)}</p></div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <p className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[10px] text-slate-400 dark:bg-white/[0.03]"><ShieldCheck className="h-3.5 w-3.5 shrink-0" /> This workflow is simulated. No bank transfer, card charge or real money movement occurs.</p>
+            <p className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[10px] text-slate-400"><ShieldCheck className="h-3.5 w-3.5 shrink-0" /> This workflow is simulated. No bank transfer, card charge or real money movement occurs.</p>
           </div>
         )}
       </Drawer>
@@ -610,9 +610,9 @@ export default function DailyPayments() {
           </Field>
           <Field label="Due date" required error={errors.dueDate}><Input type="date" value={form.dueDate} onChange={(e) => setField('dueDate', e.target.value)} invalid={!!errors.dueDate} /></Field>
           <Field label="Description" required error={errors.description} className="sm:col-span-2"><Textarea value={form.description} onChange={(e) => setField('description', e.target.value)} placeholder="What is this payment for? Include invoice or receipt references." invalid={!!errors.description} /></Field>
-          <div className="rounded-xl bg-brand-50/70 p-3 text-[11px] leading-relaxed text-brand-700 dark:bg-brand-500/[0.07] dark:text-brand-300 sm:col-span-2">
+          <div className="rounded-xl bg-brand-50/70 p-3 text-[11px] leading-relaxed text-brand-700 sm:col-span-2">
             <p className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-3.5 w-3.5" /> Demo payment only</p>
-            <p className="mt-1 text-slate-500 dark:text-slate-400">The payment is stored locally and routed through a simulated Finance approval. No real money moves.</p>
+            <p className="mt-1 text-slate-500">The payment is stored locally and routed through a simulated Finance approval. No real money moves.</p>
           </div>
         </div>
       </Modal>

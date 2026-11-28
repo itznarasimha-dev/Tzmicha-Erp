@@ -55,10 +55,10 @@ html.dark .hr-portal-workspace * {
   font-variant-numeric: tabular-nums;
 }
 .glass {
-  @apply bg-white/80 backdrop-blur-xl dark:bg-ink-950/80;
+  @apply bg-white/80 backdrop-blur-xl ;
 }
 .focus-ring {
-  @apply outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-ink-950;
+  @apply outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white ;
 }
 
 .no-scrollbar::-webkit-scrollbar {

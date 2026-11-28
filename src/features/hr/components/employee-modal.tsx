@@ -252,7 +252,7 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
       <div className="space-y-6">
         <div>
           <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"><UserRound className="h-3.5 w-3.5" /></span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><UserRound className="h-3.5 w-3.5" /></span>
             <h3 className="text-sm font-semibold">Personal information</h3>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -271,9 +271,9 @@ export function EmployeeModal({ open, onClose, employee }: EmployeeModalProps) {
           </div>
         </div>
 
-        <div className="border-t border-slate-100 pt-5 dark:border-white/[0.06]">
+        <div className="border-t border-slate-100 pt-5">
           <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"><Building2 className="h-3.5 w-3.5" /></span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><Building2 className="h-3.5 w-3.5" /></span>
             <h3 className="text-sm font-semibold">Employment details</h3>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">

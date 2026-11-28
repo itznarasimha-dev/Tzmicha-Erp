@@ -341,16 +341,16 @@ export default function ContractDetail() {
       />
 
       {days < 0 && !['Terminated', 'Renewed'].includes(status) && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm dark:border-rose-500/20 dark:bg-rose-500/[0.07]">
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-500" />
-          <p className="flex-1 text-rose-800 dark:text-rose-300"><span className="font-semibold">This contract expired {Math.abs(days)} days ago.</span> Renew the terms or record termination to keep the register accurate.</p>
+          <p className="flex-1 text-rose-800"><span className="font-semibold">This contract expired {Math.abs(days)} days ago.</span> Renew the terms or record termination to keep the register accurate.</p>
           <Button size="sm" onClick={() => setRenewOpen(true)}><RefreshCw className="h-3.5 w-3.5" /> Renew now</Button>
         </div>
       )}
       {days >= 0 && days <= 30 && !['Terminated', 'Renewed', 'Pending Signature', 'Draft', 'Pending Review'].includes(status) && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/20 dark:bg-amber-500/[0.07]">
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
           <Clock3 className="h-4 w-4 shrink-0 text-amber-500" />
-          <p className="flex-1 text-amber-800 dark:text-amber-300"><span className="font-semibold">{days} days remaining.</span> Start the renewal conversation before {fmtDate(contract.endDate)}.</p>
+          <p className="flex-1 text-amber-800"><span className="font-semibold">{days} days remaining.</span> Start the renewal conversation before {fmtDate(contract.endDate)}.</p>
           <Button size="sm" variant="secondary" onClick={() => setRenewOpen(true)}><RefreshCw className="h-3.5 w-3.5" /> Renew</Button>
         </div>
       )}
@@ -368,17 +368,17 @@ export default function ContractDetail() {
                     <StatusBadge status={status} />
                     <Badge tone="slate">{contract.partyType}</Badge>
                   </div>
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{contract.contractType} · {contract.department} · <span className="font-mono text-[11px]">{contract.id}</span></p>
+                  <p className="mt-1 text-sm text-slate-500">{contract.contractType} · {contract.department} · <span className="font-mono text-[11px]">{contract.id}</span></p>
                   <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <InfoRow label="Contract value" value={<span className="tabular">{fmtMoney(contract.value)}</span>} />
                     <InfoRow label="Start date" value={fmtDate(contract.startDate)} />
                     <InfoRow label="End date" value={fmtDate(contract.endDate)} />
-                    <InfoRow label="Days remaining" value={<span className={days < 0 ? 'text-rose-600 dark:text-rose-400' : days <= 30 ? 'text-amber-600 dark:text-amber-400' : ''}>{days < 0 ? `${Math.abs(days)} overdue` : `${days} days`}</span>} />
+                    <InfoRow label="Days remaining" value={<span className={days < 0 ? 'text-rose-600 ' : days <= 30 ? 'text-amber-600 ' : ''}>{days < 0 ? `${Math.abs(days)} overdue` : `${days} days`}</span>} />
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/60 p-4 dark:border-white/[0.06] dark:bg-white/[0.02]">
+              <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/60 p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">Agreement lifecycle</p>
                   {!locked && nextAction && <Button size="sm" onClick={nextAction.onClick}>{nextAction.label} <ChevronRight className="h-3.5 w-3.5" /></Button>}
@@ -389,16 +389,16 @@ export default function ContractDetail() {
                     const current = step === status
                     return (
                       <div key={step} className="flex flex-1 items-center gap-2">
-                        <div className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 ${current ? 'border-brand-200 bg-white shadow-sm dark:border-brand-500/30 dark:bg-brand-500/[0.07]' : 'border-transparent'}`}>
-                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${complete ? 'bg-emerald-500 text-white' : current ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-slate-400'}`}>{complete ? <Check className="h-3 w-3" /> : i + 1}</span>
-                          <span className={`truncate text-[10.5px] ${current || complete ? 'font-semibold text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>{step}</span>
+                        <div className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 ${current ? 'border-brand-200 bg-white shadow-sm  ' : 'border-transparent'}`}>
+                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${complete ? 'bg-emerald-500 text-white' : current ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-500  '}`}>{complete ? <Check className="h-3 w-3" /> : i + 1}</span>
+                          <span className={`truncate text-[10.5px] ${current || complete ? 'font-semibold text-slate-700 ' : 'text-slate-400'}`}>{step}</span>
                         </div>
                         {i < FLOW.length - 1 && <ChevronRight className="hidden h-3 w-3 shrink-0 text-slate-300 sm:block" />}
                       </div>
                     )
                   })}
                 </div>
-                <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">{flowDescription[status]}</p>
+                <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">{flowDescription[status]}</p>
               </div>
             </div>
           </Card>
@@ -427,7 +427,7 @@ export default function ContractDetail() {
                   <InfoRow label="Created" value={fmtDate(contract.createdAt)} />
                   <InfoRow label="Total value" value={<span className="tabular">{fmtMoney(contract.value)}</span>} />
                 </dl>
-                {contract.notes && <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">{contract.notes}</p>}
+                {contract.notes && <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">{contract.notes}</p>}
               </SectionCard>
 
               <SectionCard title="Counterparty" subtitle="Who this agreement is with">
@@ -436,11 +436,11 @@ export default function ContractDetail() {
                     <div className="flex items-center gap-3">
                       <Avatar name={`${employee.firstName} ${employee.lastName}`} src={employee.photo} size="lg" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-slate-800 dark:text-slate-100">{employee.firstName} {employee.lastName}</p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{employee.designation} · {employee.department}</p>
+                        <p className="font-semibold text-slate-800">{employee.firstName} {employee.lastName}</p>
+                        <p className="text-xs text-slate-500">{employee.designation} · {employee.department}</p>
                         <p className="text-[11px] text-slate-400">{employee.email}</p>
                       </div>
-                      <Link to={`/employees/${employee.id}`} className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">Profile</Link>
+                      <Link to={`/employees/${employee.id}`} className="text-xs font-semibold text-brand-600 hover:underline">Profile</Link>
                     </div>
                     <div className="mt-4 grid grid-cols-2 gap-4">
                       <InfoRow label="Employee ID" value={employee.id} />
@@ -450,12 +450,12 @@ export default function ContractDetail() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-3 rounded-xl border border-slate-100 p-4 dark:border-white/[0.06]">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400"><Users className="h-5 w-5" /></div>
-                    <div><p className="font-semibold text-slate-800 dark:text-slate-100">{contract.partyName}</p><p className="text-xs text-slate-400">{contract.partyType} · {contract.department}</p></div>
+                  <div className="flex items-center gap-3 rounded-xl border border-slate-100 p-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><Users className="h-5 w-5" /></div>
+                    <div><p className="font-semibold text-slate-800">{contract.partyName}</p><p className="text-xs text-slate-400">{contract.partyType} · {contract.department}</p></div>
                   </div>
                 )}
-                <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 dark:border-white/[0.06]">
+                <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
                   <InfoRow label="Signed values" value={fmtMoney(paidSchedule)} />
                   <InfoRow label="Outstanding" value={fmtMoney(outstanding)} />
                 </div>
@@ -465,12 +465,12 @@ export default function ContractDetail() {
               <SectionCard title="Signatures" subtitle={`${pendingSignatures} of ${contract.signatures.length} awaiting signature`} className="lg:col-span-2" action={status === 'Pending Signature' ? <Badge tone="violet">Action needed</Badge> : <Badge tone="green">Complete</Badge>}>
                 <div className="space-y-3">
                   {contract.signatures.map((sig) => (
-                    <div key={sig.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]">
-                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${sig.status === 'Signed' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400'}`}>
+                    <div key={sig.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 p-3.5">
+                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${sig.status === 'Signed' ? 'bg-emerald-50 text-emerald-600  ' : 'bg-amber-50 text-amber-600  '}`}>
                         {sig.status === 'Signed' ? <CheckCircle2 className="h-4 w-4" /> : <FileSignature className="h-4 w-4" />}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{sig.name}</p>
+                        <p className="text-sm font-semibold text-slate-800">{sig.name}</p>
                         <p className="text-[11px] text-slate-400">{sig.role} {sig.signedAt ? `· signed ${fmtDate(sig.signedAt)}` : '· awaiting signature'}</p>
                       </div>
                       <StatusBadge status={sig.status} />
@@ -482,11 +482,11 @@ export default function ContractDetail() {
                       )}
                     </div>
                   ))}
-                  {!contract.signatures.length && <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400 dark:bg-white/[0.03]">No signatories recorded for this agreement.</p>}
+                  {!contract.signatures.length && <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400">No signatories recorded for this agreement.</p>}
                 </div>
                 {status === 'Pending Signature' && contract.signatures.every((s) => s.status === 'Signed') && (
-                  <div className="mt-3 flex items-center justify-between rounded-xl bg-emerald-50 p-3 dark:bg-emerald-500/10">
-                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">All signatures collected</p>
+                  <div className="mt-3 flex items-center justify-between rounded-xl bg-emerald-50 p-3">
+                    <p className="text-xs font-semibold text-emerald-700">All signatures collected</p>
                     <Button size="sm" onClick={() => setStepConfirm('activate')}>Activate contract</Button>
                   </div>
                 )}
@@ -512,13 +512,13 @@ export default function ContractDetail() {
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <Card className="p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total value</p><p className="tabular mt-1 text-lg font-bold">{fmtMoney(contract.value)}</p></Card>
-                <Card className="p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Settled</p><p className="tabular mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400">{fmtMoney(paidSchedule)}</p></Card>
-                <Card className="p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Outstanding</p><p className="tabular mt-1 text-lg font-bold text-amber-600 dark:text-amber-400">{fmtMoney(outstanding)}</p></Card>
+                <Card className="p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Settled</p><p className="tabular mt-1 text-lg font-bold text-emerald-600">{fmtMoney(paidSchedule)}</p></Card>
+                <Card className="p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Outstanding</p><p className="tabular mt-1 text-lg font-bold text-amber-600">{fmtMoney(outstanding)}</p></Card>
               </div>
               <SectionCard title="Payment schedule" subtitle={`${contract.paymentFrequency} cadence · demo schedule only`}>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[520px]">
-                    <thead><tr className="border-b border-slate-100 dark:border-white/[0.06]"><th className="table-head pl-0">Due date</th><th className="table-head">Amount</th><th className="table-head">Status</th><th className="table-head text-right pr-0">Action</th></tr></thead>
+                    <thead><tr className="border-b border-slate-100"><th className="table-head pl-0">Due date</th><th className="table-head">Amount</th><th className="table-head">Status</th><th className="table-head text-right pr-0">Action</th></tr></thead>
                     <tbody>
                       {contract.paymentSchedule.map((p) => {
                         const overdue = p.status !== 'Paid' && p.dueDate < todayISO()
@@ -528,7 +528,7 @@ export default function ContractDetail() {
                             <td className="table-cell pl-0"><p className="text-[12.5px] font-medium">{fmtDate(p.dueDate)}</p>{overdue && <p className="text-[10px] text-rose-500">Past due</p>}</td>
                             <td className="table-cell tabular font-semibold">{fmtMoney(p.amount)}</td>
                             <td className="table-cell"><StatusBadge status={display} /></td>
-                            <td className="table-cell pr-0 text-right">{p.status === 'Paid' ? <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Settled</span> : <Button size="sm" variant="secondary" disabled={locked} onClick={() => markPaid(p.id)}>Mark paid</Button>}</td>
+                            <td className="table-cell pr-0 text-right">{p.status === 'Paid' ? <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600"><CheckCircle2 className="h-3.5 w-3.5" /> Settled</span> : <Button size="sm" variant="secondary" disabled={locked} onClick={() => markPaid(p.id)}>Mark paid</Button>}</td>
                           </tr>
                         )
                       })}
@@ -545,7 +545,7 @@ export default function ContractDetail() {
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[560px]">
-                      <thead><tr className="border-b border-slate-100 dark:border-white/[0.06]"><th className="table-head pl-0">Payment</th><th className="table-head">Date</th><th className="table-head text-right">Amount</th><th className="table-head">Approval</th><th className="table-head">Payment status</th><th className="table-head text-right pr-0">Action</th></tr></thead>
+                      <thead><tr className="border-b border-slate-100"><th className="table-head pl-0">Payment</th><th className="table-head">Date</th><th className="table-head text-right">Amount</th><th className="table-head">Approval</th><th className="table-head">Payment status</th><th className="table-head text-right pr-0">Action</th></tr></thead>
                       <tbody>
                         {relatedPayments.map((p) => (
                           <tr key={p.id} className="table-row">
@@ -571,11 +571,11 @@ export default function ContractDetail() {
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
               <SectionCard title="Activity timeline" subtitle="Every change to this agreement, newest first">
                 <div className="relative space-y-5 pl-6">
-                  <span className="absolute bottom-2 left-[7px] top-2 w-px bg-slate-200 dark:bg-white/10" />
+                  <span className="absolute bottom-2 left-[7px] top-2 w-px bg-slate-200" />
                   {[...contract.history].reverse().map((h, i) => (
                     <div key={h.id} className="relative">
-                      <span className={`absolute -left-6 top-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white dark:ring-ink-900 ${i === 0 ? 'bg-brand-500' : 'bg-slate-300 dark:bg-white/20'}`}><span className="h-1.5 w-1.5 rounded-full bg-white" /></span>
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{h.action}</p>
+                      <span className={`absolute -left-6 top-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white  ${i === 0 ? 'bg-brand-500' : 'bg-slate-300 '}`}><span className="h-1.5 w-1.5 rounded-full bg-white" /></span>
+                      <p className="text-sm font-medium text-slate-800">{h.action}</p>
                       <p className="mt-0.5 text-[11px] text-slate-400">{fmtDate(h.date)} · {h.actor}</p>
                     </div>
                   ))}
@@ -597,7 +597,7 @@ export default function ContractDetail() {
             <h3 className="text-sm font-semibold">Quick facts</h3>
             <dl className="mt-4 space-y-3.5">
               <InfoRow label="Status" value={<StatusBadge status={status} />} />
-              <InfoRow label="Expiry" value={days < 0 ? <span className="text-rose-600 dark:text-rose-400">Expired {Math.abs(days)}d ago</span> : `${days} days left`} />
+              <InfoRow label="Expiry" value={days < 0 ? <span className="text-rose-600">Expired {Math.abs(days)}d ago</span> : `${days} days left`} />
               <InfoRow label="Signatures" value={`${contract.signatures.length - pendingSignatures}/${contract.signatures.length} signed`} />
               <InfoRow label="Documents" value={`${contract.documents.length} files`} />
               <InfoRow label="Payment schedule" value={`${contract.paymentSchedule.filter((p) => p.status === 'Paid').length}/${contract.paymentSchedule.length} settled`} />
@@ -614,31 +614,31 @@ export default function ContractDetail() {
                 <>
                   {!locked && nextAction && <Button className="w-full justify-start" onClick={nextAction.onClick}><nextAction.icon className="h-4 w-4" /> {nextAction.label}</Button>}
                   {!locked && ['Active', 'Expiring Soon', 'Expired'].includes(status) && <Button variant="secondary" className="w-full justify-start" onClick={() => setRenewOpen(true)}><RefreshCw className="h-4 w-4" /> Renew for 12 months</Button>}
-                  {!locked && status !== 'Draft' && <Button variant="secondary" className="w-full justify-start text-rose-600 hover:text-rose-700 dark:text-rose-400" onClick={() => setTerminateOpen(true)}><XCircle className="h-4 w-4" /> Terminate contract</Button>}
+                  {!locked && status !== 'Draft' && <Button variant="secondary" className="w-full justify-start text-rose-600 hover:text-rose-700" onClick={() => setTerminateOpen(true)}><XCircle className="h-4 w-4" /> Terminate contract</Button>}
                   <Button variant="secondary" className="w-full justify-start" onClick={() => setEditOpen(true)}><Pencil className="h-4 w-4" /> Edit details</Button>
                 </>
               ) : (
-                <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500 dark:bg-white/[0.03] dark:text-slate-400" title={describeMissingPermission('contract.write')}>
+                <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500" title={describeMissingPermission('contract.write')}>
                   {describeMissingPermission('contract.write')}
                 </p>
               )}
               <Button variant="secondary" className="w-full justify-start" onClick={exportContract}><Download className="h-4 w-4" /> Export summary</Button>
-              <Button variant="ghost" className="w-full justify-start text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10" onClick={() => setDeleteOpen(true)}><Trash2 className="h-4 w-4" /> Delete contract</Button>
+              <Button variant="ghost" className="w-full justify-start text-rose-600 hover:bg-rose-50" onClick={() => setDeleteOpen(true)}><Trash2 className="h-4 w-4" /> Delete contract</Button>
             </div>
           </Card>
 
           <Card className="p-5">
             <h3 className="flex items-center gap-2 text-sm font-semibold"><CalendarDays className="h-4 w-4 text-brand-500" /> Upcoming dates</h3>
             <div className="mt-4 space-y-3">
-              <div className="rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]">
+              <div className="rounded-xl border border-slate-100 p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">End of term</p>
-                <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{fmtDate(contract.endDate)}</p>
+                <p className="mt-1 text-sm font-semibold text-slate-800">{fmtDate(contract.endDate)}</p>
                 <p className="text-[11px] text-slate-400">{days < 0 ? `${Math.abs(days)} days overdue` : `${days} days remaining`}</p>
               </div>
               {contract.paymentSchedule.filter((p) => p.status !== 'Paid').slice(0, 1).map((p) => (
-                <div key={p.id} className="rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]">
+                <div key={p.id} className="rounded-xl border border-slate-100 p-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Next scheduled payment</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{fmtMoney(p.amount)}</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-800">{fmtMoney(p.amount)}</p>
                   <p className="text-[11px] text-slate-400">Due {fmtDate(p.dueDate)}</p>
                 </div>
               ))}

@@ -17,7 +17,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
 }) => {
   return (
     <div className={`flex flex-col items-center justify-center p-8 text-center rounded-xl border border-[var(--border)] bg-[var(--surface)] my-4 ${className || ''}`}>
-      <div className="w-12 h-12 rounded-xl bg-[var(--danger-soft)] border border-rose-200 dark:border-rose-900/50 flex items-center justify-center text-[var(--danger)] mb-3 shadow-xs">
+      <div className="w-12 h-12 rounded-xl bg-[var(--danger-soft)] border border-rose-200 flex items-center justify-center text-[var(--danger)] mb-3 shadow-xs">
         <AlertCircle className="w-6 h-6" />
       </div>
       <h4 className="text-[15px] font-semibold text-[var(--text)]">{title}</h4>

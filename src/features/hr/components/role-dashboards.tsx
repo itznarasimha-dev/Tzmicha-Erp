@@ -161,14 +161,14 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/[0.05]">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h3 className="text-[15px] font-semibold">My recent attendance</h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-500">
                 Only your own records — the ERP API scopes attendance to the signed-in employee.
               </p>
             </div>
-            <button onClick={() => navigate('/hr/attendance')} className="flex items-center gap-1 text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">
+            <button onClick={() => navigate('/hr/attendance')} className="flex items-center gap-1 text-[11px] font-semibold text-brand-600 hover:underline">
               View all <ArrowUpRight className="h-3 w-3" />
             </button>
           </div>
@@ -183,17 +183,17 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
               }
             />
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-white/[0.04]">
+            <div className="divide-y divide-slate-100">
               {recentAttendance.map((a) => (
                 <div key={a.id} className="flex items-center gap-3 px-5 py-3">
-                  <span className="w-[92px] shrink-0 text-[12px] font-semibold text-slate-700 dark:text-slate-200">
+                  <span className="w-[92px] shrink-0 text-[12px] font-semibold text-slate-700">
                     {fmtDateShort(a.date)}
                   </span>
                   <StatusBadge status={a.status} />
-                  <span className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                  <span className="text-[11.5px] text-slate-500">
                     {a.checkIn ? `${a.checkIn} – ${a.checkOut ?? '—'}` : 'no check-in recorded'}
                   </span>
-                  <span className="ml-auto tabular text-[11.5px] font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="ml-auto tabular text-[11.5px] font-semibold text-slate-600">
                     {Math.round(a.hours)}h
                   </span>
                 </div>
@@ -205,15 +205,15 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
         <div className="space-y-4">
           <SectionCard title="My leave" subtitle="Approved and pending requests" bodyClassName="p-4">
             {myLeaves.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-white/10">
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400">
                 No leave requests yet.
               </p>
             ) : (
               <div className="space-y-2">
                 {recentLeaves.map((l) => (
-                  <div key={l.id} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 dark:bg-white/[0.03]">
+                  <div key={l.id} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-semibold text-slate-700 dark:text-slate-200">{l.leaveType}</span>
+                      <span className="block truncate text-[12px] font-semibold text-slate-700">{l.leaveType}</span>
                       <span className="block text-[10.5px] text-slate-400">
                         {fmtDateShort(l.from)} – {fmtDateShort(l.to)} · {l.days}d
                       </span>
@@ -229,7 +229,7 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
           <SectionCard title="My payslips" subtitle={access.can('payroll.read') ? 'Latest available period' : 'Restricted by your role'} bodyClassName="p-4">
             {latestPayslip && access.can('payroll.read') ? (
               <>
-                <p className="tabular text-2xl font-bold text-slate-900 dark:text-white">{netPay.toLocaleString()}</p>
+                <p className="tabular text-2xl font-bold text-slate-900">{netPay.toLocaleString()}</p>
                 <p className="mt-0.5 text-[11px] text-slate-400">
                   net pay · {monthLabel(latestPayslip.period)}
                 </p>
@@ -242,7 +242,7 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
                 </div>
               </>
             ) : (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-white/10">
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400">
                 Payslip data is not available for your role. The ERP API requires payroll read permission.
               </p>
             )}
@@ -252,10 +252,10 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/[0.05]">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h3 className="text-[15px] font-semibold">My HR requests</h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Requests you raised and their current status</p>
+              <p className="mt-0.5 text-xs text-slate-500">Requests you raised and their current status</p>
             </div>
             {access.can('request.write') && (
               <Button size="sm" variant="secondary" onClick={() => navigate('/hr/requests?new=1')}>New request</Button>
@@ -268,11 +268,11 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
               description="Requests you raise in the ERP appear here with their full status history."
             />
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-white/[0.04]">
+            <div className="divide-y divide-slate-100">
               {recentRequests.map((r) => (
                 <div key={r.id} className="flex items-center gap-3 px-5 py-3">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">{r.subject}</span>
+                    <span className="block truncate text-[12.5px] font-semibold text-slate-700">{r.subject}</span>
                     <span className="block text-[10.5px] text-slate-400">
                       {r.type} · raised {fmtDate(r.createdAt)}
                       {r.assignedTo ? ` · assigned to ${r.assignedTo}` : ''}
@@ -289,15 +289,15 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
         <div className="space-y-4">
           <SectionCard title="My performance" subtitle="Review cycle status" bodyClassName="p-4">
             {myReviews.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-white/10">
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400">
                 No performance review has been assigned to you.
               </p>
             ) : (
               <div className="space-y-3">
                 {myReviews.slice(0, 3).map((r) => (
-                  <div key={r.id} className="rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03]">
+                  <div key={r.id} className="rounded-lg bg-slate-50 p-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-200">{r.cycle}</span>
+                      <span className="text-[12px] font-semibold text-slate-700">{r.cycle}</span>
                       <StatusBadge status={r.status} />
                     </div>
                     <p className="mt-0.5 text-[10.5px] text-slate-400">Period {r.period}</p>
@@ -312,12 +312,12 @@ export function SelfServiceDashboard({ view }: { view: HrDashboardView }) {
 
           <SectionCard title="My onboarding" subtitle="Assigned checklist progress" bodyClassName="p-4">
             {myOnboarding.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-white/10">
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400">
                 No onboarding checklist is assigned to you.
               </p>
             ) : (
               <>
-                <p className="tabular text-2xl font-bold text-slate-900 dark:text-white">{onboardingProgress}%</p>
+                <p className="tabular text-2xl font-bold text-slate-900">{onboardingProgress}%</p>
                 <p className="mt-0.5 text-[11px] text-slate-400">checklist complete</p>
                 <ProgressBar className="mt-3" value={onboardingProgress} tone="green" />
               </>
@@ -412,8 +412,8 @@ export function ManagerDashboard() {
       {team.length === 0 ? (
         <Card className="p-8 text-center">
           <Users className="mx-auto h-8 w-8 text-slate-300" />
-          <h3 className="mt-3 text-base font-semibold text-slate-900 dark:text-white">No reporting team assigned</h3>
-          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
+          <h3 className="mt-3 text-base font-semibold text-slate-900">No reporting team assigned</h3>
+          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
             The ERP directory does not list any employee with you as their reporting manager. Ask an HR administrator to
             set the manager relationship in the employee record.
           </p>
@@ -429,21 +429,21 @@ export function ManagerDashboard() {
 
           <div className="mt-4 grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/[0.05]">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                 <div>
                   <h3 className="text-[15px] font-semibold">My team</h3>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Employees whose manager you are</p>
+                  <p className="mt-0.5 text-xs text-slate-500">Employees whose manager you are</p>
                 </div>
                 <Badge tone="slate">{team.length} people</Badge>
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-white/[0.04]">
+              <div className="divide-y divide-slate-100">
                 {team.map((e) => {
                   const record = teamAttendance.find((a) => a.employeeId === e.id)
                   return (
                     <div key={e.id} className="flex items-center gap-3 px-5 py-3">
                       <Avatar name={fullName(e)} src={e.photo} size="sm" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">{fullName(e)}</span>
+                        <span className="block truncate text-[12.5px] font-semibold text-slate-700">{fullName(e)}</span>
                         <span className="block truncate text-[10.5px] text-slate-400">{e.designation} · {e.department}</span>
                       </span>
                       {record ? <StatusBadge status={record.status} /> : <span className="text-[11px] text-slate-400">no record</span>}
@@ -455,22 +455,22 @@ export function ManagerDashboard() {
 
             <SectionCard title="Pending approvals" subtitle="Items waiting on a decision" bodyClassName="p-3">
               {pendingLeaves.length === 0 && openRequests.length === 0 && pendingReviews.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-[11px] text-slate-400 dark:border-white/10">
+                <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-[11px] text-slate-400">
                   Nothing is waiting for your review.
                 </p>
               ) : (
                 <div className="space-y-1">
                   {pendingLeaves.slice(0, 4).map((l) => (
-                    <button key={l.id} onClick={() => navigate('/hr/leave')} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.03]">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400"><CalendarDays className="h-3.5 w-3.5" /></span>
-                      <span className="min-w-0 flex-1 text-[12px] font-medium text-slate-600 dark:text-slate-300">{l.leaveType} · {l.days}d</span>
-                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">{pendingLeaves.length}</span>
+                    <button key={l.id} onClick={() => navigate('/hr/leave')} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-slate-50">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><CalendarDays className="h-3.5 w-3.5" /></span>
+                      <span className="min-w-0 flex-1 text-[12px] font-medium text-slate-600">{l.leaveType} · {l.days}d</span>
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">{pendingLeaves.length}</span>
                     </button>
                   ))}
                   {openRequests.slice(0, 4).map((r) => (
-                    <button key={r.id} onClick={() => navigate('/hr/requests')} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.03]">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400"><MessageSquareText className="h-3.5 w-3.5" /></span>
-                      <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-slate-600 dark:text-slate-300">{r.subject}</span>
+                    <button key={r.id} onClick={() => navigate('/hr/requests')} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-slate-50">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600"><MessageSquareText className="h-3.5 w-3.5" /></span>
+                      <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-slate-600">{r.subject}</span>
                     </button>
                   ))}
                 </div>
@@ -529,16 +529,16 @@ export function FinanceDashboard() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <SectionCard title="Net payroll by period" subtitle="Derived from the payslips returned by the ERP API" bodyClassName="p-5">
           {payrollByPeriod.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-[11px] text-slate-400 dark:border-white/10">
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-[11px] text-slate-400">
               No payroll data is available for your scope.
             </p>
           ) : (
             <div className="space-y-2.5">
               {payrollByPeriod.map(([period, value]) => (
                 <div key={period} className="flex items-center gap-3">
-                  <span className="w-[92px] shrink-0 text-[11px] font-semibold text-slate-600 dark:text-slate-300">{monthLabel(period)}</span>
+                  <span className="w-[92px] shrink-0 text-[11px] font-semibold text-slate-600">{monthLabel(period)}</span>
                   <ProgressBar className="flex-1" size="sm" value={maxPayroll ? (value / maxPayroll) * 100 : 0} tone="brand" />
-                  <span className="tabular w-24 text-right text-[11px] font-semibold text-slate-700 dark:text-slate-200">{value.toLocaleString()}</span>
+                  <span className="tabular w-24 text-right text-[11px] font-semibold text-slate-700">{value.toLocaleString()}</span>
                 </div>
               ))}
             </div>
@@ -547,19 +547,19 @@ export function FinanceDashboard() {
 
         <SectionCard title="Payments awaiting approval" subtitle="HR daily payments queued for finance" bodyClassName="p-3">
           {pendingPayments.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-[11px] text-slate-400 dark:border-white/10">
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-[11px] text-slate-400">
               No payments are waiting for approval.
             </p>
           ) : (
             <div className="space-y-1">
               {pendingPayments.slice(0, 8).map((p) => (
-                <button key={p.id} onClick={() => navigate('/hr/payments')} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.03]">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400"><Receipt className="h-3.5 w-3.5" /></span>
+                <button key={p.id} onClick={() => navigate('/hr/payments')} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-slate-50">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><Receipt className="h-3.5 w-3.5" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] font-medium text-slate-600 dark:text-slate-300">{p.payee}</span>
+                    <span className="block truncate text-[12px] font-medium text-slate-600">{p.payee}</span>
                     <span className="block text-[10.5px] text-slate-400">{p.category} · due {fmtDate(p.dueDate)}</span>
                   </span>
-                  <span className="tabular text-[11.5px] font-semibold text-slate-700 dark:text-slate-200">{p.amount.toLocaleString()}</span>
+                  <span className="tabular text-[11.5px] font-semibold text-slate-700">{p.amount.toLocaleString()}</span>
                 </button>
               ))}
             </div>

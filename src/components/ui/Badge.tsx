@@ -17,40 +17,40 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => {
   const variantStyles = {
     primary:
-      'bg-[var(--accent-soft)] text-[var(--accent)] border-indigo-200 dark:border-indigo-900/50',
+      'bg-indigo-50 text-indigo-700 border-indigo-200/90',
     success:
-      'bg-[var(--success-soft)] text-[var(--success)] border-emerald-200 dark:border-emerald-900/50',
+      'bg-emerald-50 text-emerald-700 border-emerald-200/90',
     warning:
-      'bg-[var(--warning-soft)] text-[var(--warning)] border-amber-200 dark:border-amber-900/50',
+      'bg-amber-50 text-amber-700 border-amber-200/90',
     danger:
-      'bg-[var(--danger-soft)] text-[var(--danger)] border-rose-200 dark:border-rose-900/50',
+      'bg-rose-50 text-rose-700 border-rose-200/90',
     info:
-      'bg-[var(--info-soft)] text-[var(--info)] border-blue-200 dark:border-blue-900/50',
+      'bg-blue-50 text-blue-700 border-blue-200/90',
     neutral:
-      'bg-[var(--surface-2)] text-[var(--text-secondary)] border-[var(--border)]',
+      'bg-slate-100 text-slate-700 border-slate-200/90',
     purple:
-      'bg-purple-50 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/50',
+      'bg-purple-50 text-purple-700 border-purple-200/90',
   };
 
   const dotColors = {
-    primary: 'bg-[var(--accent)]',
-    success: 'bg-[var(--success)]',
-    warning: 'bg-[var(--warning)]',
-    danger: 'bg-[var(--danger)]',
-    info: 'bg-[var(--info)]',
-    neutral: 'bg-[var(--text-muted)]',
+    primary: 'bg-indigo-600',
+    success: 'bg-emerald-600',
+    warning: 'bg-amber-600',
+    danger: 'bg-rose-600',
+    info: 'bg-blue-600',
+    neutral: 'bg-slate-500',
     purple: 'bg-purple-600',
   };
 
   const sizeStyles = {
-    sm: 'text-[11px] px-2 py-0.5 font-medium',
-    md: 'text-[12px] px-2.5 py-0.5 font-medium',
+    sm: 'text-[11px] px-2.5 py-0.5 font-semibold tracking-wide',
+    md: 'text-[12px] px-3 py-0.5 font-semibold tracking-wide',
   };
 
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-full border transition-colors select-none font-sans',
+        'inline-flex items-center gap-1.5 rounded-full border transition-colors select-none font-sans whitespace-nowrap shrink-0 shadow-2xs',
         variantStyles[variant],
         sizeStyles[size],
         className

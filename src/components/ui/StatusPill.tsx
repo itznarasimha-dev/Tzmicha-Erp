@@ -48,10 +48,10 @@ export const StatusPill: React.FC<StatusPillProps> = ({
   }
 
   const variantStyles = {
-    success: 'bg-[var(--success-soft)] text-[var(--success)] border-emerald-200 dark:border-emerald-900/50',
-    warning: 'bg-[var(--warning-soft)] text-[var(--warning)] border-amber-200 dark:border-amber-900/50',
-    danger: 'bg-[var(--danger-soft)] text-[var(--danger)] border-rose-200 dark:border-rose-900/50',
-    info: 'bg-[var(--info-soft)] text-[var(--info)] border-blue-200 dark:border-blue-900/50',
+    success: 'bg-[var(--success-soft)] text-[var(--success)] border-emerald-200 ',
+    warning: 'bg-[var(--warning-soft)] text-[var(--warning)] border-amber-200 ',
+    danger: 'bg-[var(--danger-soft)] text-[var(--danger)] border-rose-200 ',
+    info: 'bg-[var(--info-soft)] text-[var(--info)] border-blue-200 ',
     neutral: 'bg-[var(--surface-2)] text-[var(--text-secondary)] border-[var(--border)]',
   };
 

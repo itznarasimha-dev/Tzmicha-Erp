@@ -984,6 +984,68 @@ export function SalesProvider({ children }) {
     };
     setCustomers((prev) => [...prev, newCustomer]);
 
+    // Persist to PostgreSQL backend database and sync with ERP Store
+    salesApi.createCustomer({
+      code: customerId,
+      name: newCustomer.name,
+      company: newCustomer.name,
+      phone: newCustomer.phone,
+      email: newCustomer.email,
+      address: newCustomer.address,
+      city: newCustomer.city,
+      creditLimit: newCustomer.creditLimit,
+      status: String(newCustomer.status || 'active').toLowerCase(),
+    }).then((created) => {
+      try {
+        const store = useErpStore.getState();
+        const mapped = {
+          id: String(created?.id || customerId),
+          code: customerId,
+          name: newCustomer.name,
+          businessName: newCustomer.name,
+          type: 'dealer',
+          regionId: 'reg-north',
+          contactPerson: newCustomer.contactPerson,
+          phone: newCustomer.phone,
+          email: newCustomer.email,
+          address: newCustomer.address,
+          creditLimit: newCustomer.creditLimit,
+          currentOutstanding: 0,
+          onboardingDate: new Date().toISOString().split('T')[0],
+          status: 'active',
+        };
+        useErpStore.setState({ customers: [mapped, ...store.customers.filter((c) => c.code !== customerId)] });
+      } catch (e) {
+        console.warn('ERP store customer sync failed:', e);
+      }
+    }).catch((err) => {
+      console.warn('Backend customer save failed, continuing with store sync:', err);
+      try {
+        const store = useErpStore.getState();
+        useErpStore.setState({
+          customers: [
+            {
+              id: customerId,
+              code: customerId,
+              name: newCustomer.name,
+              businessName: newCustomer.name,
+              type: 'dealer',
+              regionId: 'reg-north',
+              contactPerson: newCustomer.contactPerson,
+              phone: newCustomer.phone,
+              email: newCustomer.email,
+              address: newCustomer.address,
+              creditLimit: newCustomer.creditLimit,
+              currentOutstanding: 0,
+              onboardingDate: new Date().toISOString().split('T')[0],
+              status: 'active',
+            },
+            ...store.customers,
+          ],
+        });
+      } catch {}
+    });
+
     // Record audit log
     const auditEntry = {
       id: `AUD-CUST-${Date.now()}`,
@@ -1016,6 +1078,29 @@ export function SalesProvider({ children }) {
     setCustomers((prev) =>
       prev.map((c) => (c.id === id || c.customerId === id || c.code === id ? { ...c, ...safeUpdates } : c))
     );
+
+    if (target?.id && UUID_RE.test(String(target.id))) {
+      salesApi.updateCustomer(target.id, {
+        name: safeUpdates.name,
+        company: safeUpdates.name,
+        phone: safeUpdates.phone,
+        email: safeUpdates.email,
+        gstin: safeUpdates.gstin,
+        address: safeUpdates.address,
+        creditLimit: safeUpdates.creditLimit,
+        status: safeUpdates.status ? String(safeUpdates.status).toLowerCase() : undefined,
+      }).catch(() => {});
+    }
+
+    try {
+      useErpStore.setState((s) => ({
+        customers: s.customers.map((c) =>
+          c.id === id || c.code === id
+            ? { ...c, ...safeUpdates, businessName: safeUpdates.name || c.businessName }
+            : c
+        ),
+      }));
+    } catch {}
 
     const auditEntry = {
       id: `AUD-CUST-UPD-${Date.now()}`,

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useErpStore } from '../../store/useErpStore';
 import { InwardReceipt, ReceivingDiscrepancy, TransitDamageIncident, TransitResponsibility } from '../../types';
 import { formatINR } from '../../services/formatters';
@@ -36,6 +37,7 @@ import {
 } from 'lucide-react';
 
 export const AdminInwardReceivingView: React.FC = () => {
+  const navigate = useNavigate();
   const {
     inwardReceipts,
     warehouses,
@@ -955,15 +957,43 @@ export const AdminInwardReceivingView: React.FC = () => {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Freight Transit Damage Incidents &amp; Carrier Claims</CardTitle>
+              <CardTitle>Inbound Freight Transit Damage Incidents</CardTitle>
               <CardDescription>
-                Cargo damaged during line-haul transport. Review carrier vehicle #, LR Consignment Note, photographic damage evidence, and designate responsibility.
+                Cargo damaged during inbound line-haul transport from suppliers to regional warehouses. Review carrier vehicle #, LR Consignment Note, and photographic damage evidence.
               </CardDescription>
             </div>
-            <Badge variant="purple" size="sm">
-              {filteredTransitIncidents.length} Registered Carrier Incidents
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/admin/orders?tab=delivery_claims')}
+                className="text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+              >
+                <Truck className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
+                Customer Outward Delivery Claims Desk →
+              </Button>
+              <Badge variant="purple" size="sm">
+                {filteredTransitIncidents.length} Registered Carrier Incidents
+              </Badge>
+            </div>
           </CardHeader>
+
+          <div className="p-4 bg-indigo-50/70 border-b border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-indigo-950">
+              <AlertCircle className="w-4 h-4 text-indigo-600 shrink-0" />
+              <span>
+                <strong>Note:</strong> Outward customer traveling damages (client dispatch claims) are now centrally governed under <strong>Commercial Orders &amp; Dispatches</strong>.
+              </span>
+            </div>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => navigate('/admin/orders?tab=delivery_claims')}
+              className="text-xs shrink-0"
+            >
+              Open Customer Delivery Claims
+            </Button>
+          </div>
 
           <div className="space-y-4 p-4">
             {filteredTransitIncidents.length === 0 ? (

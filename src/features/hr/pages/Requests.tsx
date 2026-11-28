@@ -284,19 +284,19 @@ export default function Requests() {
         <div className="text-center py-12">
           <div className="flex flex-col items-center gap-3 animate-pulse">
             <div className="w-12 h-12 rounded-full border-4 border-brand-500 border-t-transparent" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading request data…</p>
+            <p className="text-sm text-slate-500">Loading request data…</p>
           </div>
         </div>
       )}
       {useApi && requestsQuery.error && (
         <div className="text-center py-12">
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto dark:bg-rose-500/10 dark:border-rose-500/20">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto">
             <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-rose-900 dark:text-rose-300">Unable to load request data</h3>
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{requestsQuery.error}</p>
+            <h3 className="text-lg font-semibold text-rose-900">Unable to load request data</h3>
+            <p className="mt-2 text-sm text-rose-700">{requestsQuery.error}</p>
             <button
               onClick={() => requestsQuery.refetch()}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-300"
+              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700"
             >
               Retry
             </button>
@@ -351,7 +351,7 @@ export default function Requests() {
         <Card>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px]">
-              <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+              <thead className="bg-slate-50/80">
                 <tr><th className="table-head">Request</th><th className="table-head">Employee</th><th className="table-head">Type</th><th className="table-head">Priority</th><th className="table-head">Assigned to</th><th className="table-head">Created</th><th className="table-head">Status</th><th className="table-head text-right">Action</th></tr>
               </thead>
               <tbody>
@@ -361,7 +361,7 @@ export default function Requests() {
                     <tr key={r.id} className="table-row cursor-pointer" onClick={() => { setSelectedId(r.id); setResponse('') }}>
                       <td className="table-cell">
                         <div className="max-w-[280px]">
-                          <p className="truncate font-semibold text-slate-800 dark:text-slate-100">{r.subject}</p>
+                          <p className="truncate font-semibold text-slate-800">{r.subject}</p>
                           <p className="text-[10px] text-slate-400">{r.id} · {r.responses.length} messages</p>
                         </div>
                       </td>
@@ -404,8 +404,8 @@ export default function Requests() {
                 return (
                   <button key={a} onClick={() => { setAssignee(a); setStatus('All'); setView('all'); setPage(1) }} className="flex w-full items-center gap-2.5 text-left">
                     <Avatar name={a} size="xs" />
-                    <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium text-slate-600 dark:text-slate-300">{a}</span>
-                    <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.06]"><span className="block h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, count * 22)}%` }} /></span>
+                    <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium text-slate-600">{a}</span>
+                    <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, count * 22)}%` }} /></span>
                     <span className="w-5 text-right text-[11px] font-semibold">{count}</span>
                   </button>
                 )
@@ -430,7 +430,7 @@ export default function Requests() {
         footer={selected ? (
           <>
             {access.can('request.write') && (
-              <Button variant="ghost" className="mr-auto text-rose-600 dark:text-rose-400" onClick={() => setDeleteTarget(selected)}><Trash2 className="h-4 w-4" /> Delete</Button>
+              <Button variant="ghost" className="mr-auto text-rose-600" onClick={() => setDeleteTarget(selected)}><Trash2 className="h-4 w-4" /> Delete</Button>
             )}
             {access.can('request.write') && selected.status === 'Open' && <Button onClick={() => setConfirmAction({ request: selected, action: 'start' })}><ArrowRight className="h-4 w-4" /> Start working</Button>}
             {access.can('request.write') && selected.status === 'In Progress' && <><Button variant="danger" onClick={() => setConfirmAction({ request: selected, action: 'reject' })}>Reject</Button><Button onClick={() => setConfirmAction({ request: selected, action: 'resolve' })}><CheckCircle2 className="h-4 w-4" /> Resolve</Button></>}
@@ -453,9 +453,9 @@ export default function Requests() {
                 <p className="mt-1 text-[11px] text-slate-400">Raised {fmtDate(selected.createdAt)} · {selected.responses.length} messages</p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3.5 dark:bg-white/[0.03]">
+              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3.5">
                 <Avatar name={e ? `${e.firstName} ${e.lastName}` : selected.employeeId} src={e?.photo} size="md" />
-                <div className="min-w-0 flex-1"><p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">{e ? `${e.firstName} ${e.lastName}` : selected.employeeId}</p><p className="text-[10px] text-slate-400">{e?.designation} · {e?.department} · {e?.email}</p></div>
+                <div className="min-w-0 flex-1"><p className="text-[13px] font-semibold text-slate-800">{e ? `${e.firstName} ${e.lastName}` : selected.employeeId}</p><p className="text-[10px] text-slate-400">{e?.designation} · {e?.department} · {e?.email}</p></div>
                 <div className="w-full sm:w-44">
                   <label className="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-400">Assigned to</label>
                   <Select value={selected.assignedTo} disabled={!access.can('request.write')} onChange={(ev) => reassign(ev.target.value)} title={access.can('request.write') ? undefined : describeMissingPermission('request.write')} className="h-8 py-1 text-xs">{assignees.map((a) => <option key={a}>{a}</option>)}</Select>
@@ -470,8 +470,8 @@ export default function Requests() {
                     return (
                       <div key={resp.id} className={`flex gap-2.5 ${isAgent ? 'flex-row-reverse' : ''}`}>
                         <Avatar name={resp.author} size="sm" className="mt-0.5" />
-                        <div className={`max-w-[82%] rounded-xl px-3.5 py-2.5 ${isAgent ? 'rounded-tr-sm bg-brand-600 text-white' : 'rounded-tl-sm bg-slate-100 text-slate-700 dark:bg-white/[0.06] dark:text-slate-200'}`}>
-                          <div className="flex items-center gap-2"><span className={`text-[10px] font-semibold ${isAgent ? 'text-brand-100' : 'text-slate-500 dark:text-slate-300'}`}>{resp.author}</span><span className={`text-[9px] ${isAgent ? 'text-brand-200' : 'text-slate-400'}`}>{fmtDateTime(resp.date)}</span></div>
+                        <div className={`max-w-[82%] rounded-xl px-3.5 py-2.5 ${isAgent ? 'rounded-tr-sm bg-brand-600 text-white' : 'rounded-tl-sm bg-slate-100 text-slate-700  '}`}>
+                          <div className="flex items-center gap-2"><span className={`text-[10px] font-semibold ${isAgent ? 'text-brand-100' : 'text-slate-500 '}`}>{resp.author}</span><span className={`text-[9px] ${isAgent ? 'text-brand-200' : 'text-slate-400'}`}>{fmtDateTime(resp.date)}</span></div>
                           <p className={`mt-1 text-xs leading-relaxed ${isAgent ? 'text-white' : ''}`}>{resp.message}</p>
                           {i === 0 && <span className={`mt-1 block text-[9px] ${isAgent ? 'text-brand-200' : 'text-slate-400'}`}>Original request</span>}
                         </div>
@@ -482,7 +482,7 @@ export default function Requests() {
               </div>
 
               {!['Resolved', 'Rejected'].includes(selected.status) ? (
-                <div className="rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]">
+                <div className="rounded-xl border border-slate-100 p-3.5">
                   <h4 className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Reply to employee</h4>
                   <Textarea value={response} onChange={(ev) => setResponse(ev.target.value)} placeholder="Share an update, ask for documents, or confirm next steps…" className="mt-2 min-h-[80px]" />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -494,17 +494,17 @@ export default function Requests() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl bg-slate-50 p-4 text-center dark:bg-white/[0.03]">
-                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">This request is {selected.status.toLowerCase()}.</p>
+                <div className="rounded-xl bg-slate-50 p-4 text-center">
+                  <p className="text-xs font-semibold text-slate-600">This request is {selected.status.toLowerCase()}.</p>
                   <p className="mt-1 text-[11px] text-slate-400">Reopen it to continue the conversation or add a final note.</p>
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-100 p-3.5 text-[11px] dark:border-white/[0.06]">
-                <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Employee ID</p><p className="mt-0.5 font-medium text-slate-700 dark:text-slate-200">{selected.employeeId}</p></div>
-                <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Request type</p><p className="mt-0.5 font-medium text-slate-700 dark:text-slate-200">{selected.type}</p></div>
-                <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Assigned owner</p><p className="mt-0.5 font-medium text-slate-700 dark:text-slate-200">{selected.assignedTo}</p></div>
-                <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Created</p><p className="mt-0.5 font-medium text-slate-700 dark:text-slate-200">{fmtDate(selected.createdAt)}</p></div>
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-100 p-3.5 text-[11px]">
+                <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Employee ID</p><p className="mt-0.5 font-medium text-slate-700">{selected.employeeId}</p></div>
+                <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Request type</p><p className="mt-0.5 font-medium text-slate-700">{selected.type}</p></div>
+                <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Assigned owner</p><p className="mt-0.5 font-medium text-slate-700">{selected.assignedTo}</p></div>
+                <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Created</p><p className="mt-0.5 font-medium text-slate-700">{fmtDate(selected.createdAt)}</p></div>
               </div>
             </div>
           )
@@ -528,7 +528,7 @@ export default function Requests() {
           <Field label="Priority"><Select value={form.priority} onChange={(e) => setField('priority', e.target.value)}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</Select></Field>
           <Field label="Assign to"><Select value={form.assignedTo} onChange={(e) => setField('assignedTo', e.target.value)}>{['Aisha Bello', 'Amara Okafor', 'Victor Nwosu', 'Hassan Ali', 'Tom Becker'].map((a) => <option key={a}>{a}</option>)}</Select></Field>
           <Field label="Description" required error={errors.description} className="sm:col-span-2"><Textarea value={form.description} onChange={(e) => setField('description', e.target.value)} placeholder="Add the details the employee shared, including dates and document requirements." invalid={!!errors.description} /></Field>
-          <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 dark:bg-white/[0.03] dark:text-slate-400 sm:col-span-2">The request will be visible in the shared queue and assigned directly to the selected owner. No email is sent in this demo.</div>
+          <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500 sm:col-span-2">The request will be visible in the shared queue and assigned directly to the selected owner. No email is sent in this demo.</div>
         </div>
       </Modal>
 

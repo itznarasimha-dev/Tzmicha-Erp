@@ -160,27 +160,27 @@ export const ManagerDashboard: React.FC = () => {
       )}
 
       {/* TOP HEADER: MANAGER OPERATIONS COMMAND */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+            <span className="p-1.5 rounded-xl bg-indigo-50 text-indigo-600">
               <Compass className="w-5 h-5" />
             </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
               Operations &amp; Tactical Management
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
             Operations Management Console
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Welcome back, <strong>{currentUser?.name || 'Pooja Hegde'}</strong> • Operations Manager (All Depots &amp; Field Teams)
           </p>
         </div>
 
         {/* Operational Badge and Quick Action Shortcuts */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5">
+          <span className="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-indigo-600" />
             Operational Authority Scope
           </span>
@@ -208,16 +208,16 @@ export const ManagerDashboard: React.FC = () => {
       </div>
 
       {/* ROLE BOUNDARY & GOVERNANCE NOTICE */}
-      <div className="rounded-2xl p-4 bg-gradient-to-r from-blue-50/80 via-indigo-50/50 to-slate-50 dark:from-slate-900 dark:via-indigo-950/20 dark:to-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 flex items-start sm:items-center justify-between gap-4">
+      <div className="rounded-2xl p-4 bg-gradient-to-r from-blue-50/80 via-indigo-50/50 to-slate-50 border border-indigo-200/80 flex items-start sm:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3">
           <span className="p-2 rounded-xl bg-indigo-600 text-white shrink-0 mt-0.5 sm:mt-0">
             <Building2 className="w-4 h-4" />
           </span>
           <div>
-            <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+            <h4 className="text-xs font-bold text-slate-900">
               Executive Operational Hierarchy Active ({currentOrganization?.name || 'Tzmicha ERP'})
             </h4>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed mt-0.5">
+            <p className="text-[11px] text-slate-600 leading-relaxed mt-0.5">
               The Manager role possesses complete operational sign-off for quotations, leave approvals, purchase orders, customer ledgers, and goods receiving. Global security governance and RBAC role reassignment remain strictly centralized under Super Admin.
             </p>
           </div>
@@ -230,17 +230,17 @@ export const ManagerDashboard: React.FC = () => {
       {/* METRICS CARDS: KEY OPERATIONAL KPIS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Pending Approvals */}
-        <Card className="hover:border-indigo-300 dark:hover:border-indigo-700 transition-all border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card className="hover:border-indigo-300 transition-all border-slate-200 shadow-xs">
           <CardHeader className="p-4 pb-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400 tracking-wider">
+              <span className="text-[11px] font-bold uppercase text-amber-600 tracking-wider">
                 Pending Approvals
               </span>
-              <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
+              <span className="p-2 rounded-xl bg-amber-50 text-amber-600">
                 <Clock className="w-4 h-4" />
               </span>
             </div>
-            <CardTitle className="text-2xl font-bold mt-2 text-slate-900 dark:text-slate-100">
+            <CardTitle className="text-2xl font-bold mt-2 text-slate-900">
               {totalPendingApprovals}
             </CardTitle>
             <CardDescription className="text-xs text-slate-500">
@@ -250,17 +250,17 @@ export const ManagerDashboard: React.FC = () => {
         </Card>
 
         {/* Active Workforce Fleet */}
-        <Card className="hover:border-indigo-300 dark:hover:border-indigo-700 transition-all border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card className="hover:border-indigo-300 transition-all border-slate-200 shadow-xs">
           <CardHeader className="p-4 pb-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase text-indigo-600 dark:text-indigo-400 tracking-wider">
+              <span className="text-[11px] font-bold uppercase text-indigo-600 tracking-wider">
                 Field &amp; Depot Staff
               </span>
-              <span className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600">
+              <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
                 <Users className="w-4 h-4" />
               </span>
             </div>
-            <CardTitle className="text-2xl font-bold mt-2 text-slate-900 dark:text-slate-100">
+            <CardTitle className="text-2xl font-bold mt-2 text-slate-900">
               {totalActiveUsers} Members
             </CardTitle>
             <CardDescription className="text-xs text-slate-500">
@@ -270,17 +270,17 @@ export const ManagerDashboard: React.FC = () => {
         </Card>
 
         {/* Gross Order Throughput */}
-        <Card className="hover:border-indigo-300 dark:hover:border-indigo-700 transition-all border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card className="hover:border-indigo-300 transition-all border-slate-200 shadow-xs">
           <CardHeader className="p-4 pb-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
+              <span className="text-[11px] font-bold uppercase text-emerald-600 tracking-wider">
                 Order Realization
               </span>
-              <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
+              <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
                 <DollarSign className="w-4 h-4" />
               </span>
             </div>
-            <CardTitle className="text-2xl font-bold mt-2 text-slate-900 dark:text-slate-100">
+            <CardTitle className="text-2xl font-bold mt-2 text-slate-900">
               ₹{(totalGrossOrderValue / 100000).toFixed(1)} Lakhs
             </CardTitle>
             <CardDescription className="text-xs text-slate-500">
@@ -290,17 +290,17 @@ export const ManagerDashboard: React.FC = () => {
         </Card>
 
         {/* Warehouse Inventory Health */}
-        <Card className="hover:border-indigo-300 dark:hover:border-indigo-700 transition-all border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card className="hover:border-indigo-300 transition-all border-slate-200 shadow-xs">
           <CardHeader className="p-4 pb-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase text-purple-600 dark:text-purple-400 tracking-wider">
+              <span className="text-[11px] font-bold uppercase text-purple-600 tracking-wider">
                 Critical Stock Lots
               </span>
-              <span className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600">
+              <span className="p-2 rounded-xl bg-purple-50 text-purple-600">
                 <Warehouse className="w-4 h-4" />
               </span>
             </div>
-            <CardTitle className="text-2xl font-bold mt-2 text-slate-900 dark:text-slate-100">
+            <CardTitle className="text-2xl font-bold mt-2 text-slate-900">
               {lowStockBatches.length} Lots Low
             </CardTitle>
             <CardDescription className="text-xs text-slate-500">
@@ -311,31 +311,31 @@ export const ManagerDashboard: React.FC = () => {
       </div>
 
       {/* OPERATIONS APPROVALS WORKFLOW CENTER */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600">
+              <span className="p-1.5 rounded-xl bg-amber-50 text-amber-600">
                 <FileCheck className="w-5 h-5" />
               </span>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              <h2 className="text-lg font-bold text-slate-900 tracking-tight">
                 Manager Approvals &amp; Exception Queue
               </h2>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Review requests requiring managerial sign-off before downstream execution.
             </p>
           </div>
 
           {/* Filter Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs">
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200 text-xs">
             <button
               type="button"
               onClick={() => setActiveTab('all')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                 activeTab === 'all'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white  text-indigo-600  shadow-xs'
+                  : 'text-slate-600  hover:text-slate-900'
               }`}
             >
               All Items ({totalPendingApprovals})
@@ -345,8 +345,8 @@ export const ManagerDashboard: React.FC = () => {
               onClick={() => setActiveTab('orders')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                 activeTab === 'orders'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white  text-indigo-600  shadow-xs'
+                  : 'text-slate-600  hover:text-slate-900'
               }`}
             >
               Orders ({pendingOrders.length})
@@ -356,8 +356,8 @@ export const ManagerDashboard: React.FC = () => {
               onClick={() => setActiveTab('leaves')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                 activeTab === 'leaves'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white  text-indigo-600  shadow-xs'
+                  : 'text-slate-600  hover:text-slate-900'
               }`}
             >
               Leaves ({pendingLeaves.length})
@@ -367,8 +367,8 @@ export const ManagerDashboard: React.FC = () => {
               onClick={() => setActiveTab('inventory')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                 activeTab === 'inventory'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white  text-indigo-600  shadow-xs'
+                  : 'text-slate-600  hover:text-slate-900'
               }`}
             >
               Quotations ({pendingQuotations.length})
@@ -387,11 +387,11 @@ export const ManagerDashboard: React.FC = () => {
               {pendingOrders.map((order) => (
                 <div
                   key={order.id}
-                  className="p-4 rounded-2xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all hover:bg-amber-50/70"
+                  className="p-4 rounded-2xl bg-amber-50/40 border border-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all hover:bg-amber-50/70"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-amber-900 dark:text-amber-200 text-xs bg-amber-100 dark:bg-amber-900/60 px-2 py-0.5 rounded-lg">
+                      <span className="font-mono font-bold text-amber-900 text-xs bg-amber-100 px-2 py-0.5 rounded-lg">
                         {order.orderNumber}
                       </span>
                       <Badge variant="warning" size="sm">
@@ -401,10 +401,10 @@ export const ManagerDashboard: React.FC = () => {
                         Placed by <strong>{order.salesUserName || 'Sales Rep'}</strong>
                       </span>
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h4 className="text-sm font-bold text-slate-900">
                       {order.customerName}
                     </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                    <p className="text-xs text-slate-600">
                       Total Order Value: <strong className="font-mono text-emerald-600 font-bold">₹{order.totalAmount.toLocaleString('en-IN')}</strong> • Items: {order.items?.length || 1} lines
                     </p>
                   </div>
@@ -414,7 +414,7 @@ export const ManagerDashboard: React.FC = () => {
                       onClick={() => handleRejectOrder(order.id, order.orderNumber)}
                       variant="secondary"
                       size="sm"
-                      className="text-xs text-rose-600 hover:bg-rose-50 border-rose-200 dark:border-rose-900/50"
+                      className="text-xs text-rose-600 hover:bg-rose-50 border-rose-200"
                     >
                       <XCircle className="w-3.5 h-3.5 mr-1" />
                       Decline
@@ -443,11 +443,11 @@ export const ManagerDashboard: React.FC = () => {
               {pendingLeaves.map((leave) => (
                 <div
                   key={leave.id}
-                  className="p-4 rounded-2xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all hover:bg-indigo-50/70"
+                  className="p-4 rounded-2xl bg-indigo-50/40 border border-indigo-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all hover:bg-indigo-50/70"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-indigo-900 dark:text-indigo-200 text-xs bg-indigo-100 dark:bg-indigo-900/60 px-2 py-0.5 rounded-lg">
+                      <span className="font-mono font-bold text-indigo-900 text-xs bg-indigo-100 px-2 py-0.5 rounded-lg">
                         {leave.id}
                       </span>
                       <Badge variant="primary" size="sm">
@@ -457,10 +457,10 @@ export const ManagerDashboard: React.FC = () => {
                         {leave.startDate} to {leave.endDate} ({leave.durationDays} Days)
                       </span>
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h4 className="text-sm font-bold text-slate-900">
                       {leave.employeeName} <span className="text-xs font-normal text-slate-500">({leave.roleTitle})</span>
                     </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                    <p className="text-xs text-slate-600">
                       Reason: "{leave.reason}"
                     </p>
                   </div>
@@ -470,7 +470,7 @@ export const ManagerDashboard: React.FC = () => {
                       onClick={() => handleRejectLeave(leave.id, leave.employeeName)}
                       variant="secondary"
                       size="sm"
-                      className="text-xs text-rose-600 hover:bg-rose-50 border-rose-200 dark:border-rose-900/50"
+                      className="text-xs text-rose-600 hover:bg-rose-50 border-rose-200"
                     >
                       <XCircle className="w-3.5 h-3.5 mr-1" />
                       Decline
@@ -499,11 +499,11 @@ export const ManagerDashboard: React.FC = () => {
               {pendingQuotations.map((quote) => (
                 <div
                   key={quote.id}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all hover:bg-slate-100/60"
+                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all hover:bg-slate-100/60"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-xs bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded-lg">
+                      <span className="font-mono font-bold text-slate-800 text-xs bg-slate-200 px-2 py-0.5 rounded-lg">
                         {quote.quotationNo}
                       </span>
                       <Badge variant="neutral" size="sm">
@@ -513,10 +513,10 @@ export const ManagerDashboard: React.FC = () => {
                         Expires: {quote.validUntil}
                       </span>
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h4 className="text-sm font-bold text-slate-900">
                       {quote.customerName}
                     </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                    <p className="text-xs text-slate-600">
                       Total: <strong className="font-mono text-emerald-600">₹{(quote.grandTotal || 0).toLocaleString('en-IN')}</strong> • Rep: {quote.assignedSalesUserName || 'Sales Desk'}
                     </p>
                   </div>
@@ -535,7 +535,7 @@ export const ManagerDashboard: React.FC = () => {
                       onClick={() => handleApproveQuotation(quote.id, quote.quotationNo)}
                       variant="primary"
                       size="sm"
-                      className="text-xs bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm"
+                      className="text-xs bg-slate-900 text-white shadow-sm"
                     >
                       <Check className="w-3.5 h-3.5 mr-1" />
                       Sign Off
@@ -549,10 +549,10 @@ export const ManagerDashboard: React.FC = () => {
           {/* EMPTY STATE */}
           {totalPendingApprovals === 0 && (
             <div className="py-12 text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-base font-bold text-slate-900">
                 All Operations Cleared &amp; Up to Date!
               </h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -566,9 +566,9 @@ export const ManagerDashboard: React.FC = () => {
       {/* OPERATIONAL MODULE LAUNCHPAD */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Sales & Commercial Desk */}
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3 shadow-xs">
+        <div className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600">
+            <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
               <ShoppingBag className="w-5 h-5" />
             </span>
             <Button
@@ -580,22 +580,22 @@ export const ManagerDashboard: React.FC = () => {
               Open Hub →
             </Button>
           </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-base font-bold text-slate-900">
             Sales &amp; Customer Orders
           </h3>
           <p className="text-xs text-slate-500 leading-relaxed">
             Manage live field quotations, approve customer credit limits, track delivery dispatches, and review sales rep commission targets.
           </p>
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between text-xs text-slate-600 dark:text-slate-400 font-medium">
+          <div className="pt-2 border-t border-slate-100 flex justify-between text-xs text-slate-600 font-medium">
             <span>Active Customers:</span>
-            <strong className="text-slate-900 dark:text-slate-100">{customers.length} Accounts</strong>
+            <strong className="text-slate-900">{customers.length} Accounts</strong>
           </div>
         </div>
 
         {/* Warehouse, Logistics & QC Inward */}
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3 shadow-xs">
+        <div className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600">
+            <span className="p-2 rounded-xl bg-purple-50 text-purple-600">
               <Truck className="w-5 h-5" />
             </span>
             <Button
@@ -607,22 +607,22 @@ export const ManagerDashboard: React.FC = () => {
               Open Hub →
             </Button>
           </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-base font-bold text-slate-900">
             Inventory &amp; Inward GRN
           </h3>
           <p className="text-xs text-slate-500 leading-relaxed">
             Track multi-depot stock quotas, review inward goods receipt notes (GRN), authorize damaged item write-offs, and monitor lot expiration.
           </p>
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between text-xs text-slate-600 dark:text-slate-400 font-medium">
+          <div className="pt-2 border-t border-slate-100 flex justify-between text-xs text-slate-600 font-medium">
             <span>Tracked Suppliers:</span>
-            <strong className="text-slate-900 dark:text-slate-100">{suppliers.length} Vendors</strong>
+            <strong className="text-slate-900">{suppliers.length} Vendors</strong>
           </div>
         </div>
 
         {/* Field Workforce & Attendance */}
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3 shadow-xs">
+        <div className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600">
+            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
               <UserCheck className="w-5 h-5" />
             </span>
             <Button
@@ -634,15 +634,15 @@ export const ManagerDashboard: React.FC = () => {
               Open Hub →
             </Button>
           </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-base font-bold text-slate-900">
             Workforce Attendance &amp; Leaves
           </h3>
           <p className="text-xs text-slate-500 leading-relaxed">
             Monitor real-time employee attendance punch-ins, field location check-ins, approve operational shift rotations, and inspect leave audit trails.
           </p>
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between text-xs text-slate-600 dark:text-slate-400 font-medium">
+          <div className="pt-2 border-t border-slate-100 flex justify-between text-xs text-slate-600 font-medium">
             <span>Operating Teams:</span>
-            <strong className="text-slate-900 dark:text-slate-100">{users.length} Employees</strong>
+            <strong className="text-slate-900">{users.length} Employees</strong>
           </div>
         </div>
       </div>

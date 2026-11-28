@@ -4,8 +4,9 @@ import { useErpStore } from '../../store/useErpStore';
 import { Card, CardHeader, CardTitle, CardDescription } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { SearchInput } from '../../components/ui/Input';
+import { SearchInput, Input, Select } from '../../components/ui/Input';
 import { Pagination } from '../../components/ui/Pagination';
+import { formatINR } from '../../services/formatters';
 import {
   Eye,
   ShoppingBag,
@@ -28,9 +29,15 @@ import {
   Send,
   History,
   XCircle,
+  AlertCircle,
+  Camera,
+  ShieldAlert,
+  DollarSign,
+  RotateCcw,
+  FileText,
 } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
-import { SalesOrder, PurchaseOrder } from '../../types';
+import { SalesOrder, PurchaseOrder, TransitDamageIncident } from '../../types';
 import { CreatePurchaseOrderModal } from './CreatePurchaseOrderModal';
 
 export const AdminOrdersView: React.FC = () => {
@@ -50,10 +57,16 @@ export const AdminOrdersView: React.FC = () => {
     approvePurchaseOrder,
     rejectPurchaseOrder,
     sendPurchaseOrderToSupplier,
+    transitDamageIncidents,
+    assessTransitDamageFinance,
+    decideTransitDamageAdmin,
+    updateTransitIncident,
   } = useErpStore();
 
   const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
-  const [orderTypeTab, setOrderTypeTab] = useState<'all' | 'sales' | 'purchase'>('all');
+  const [orderTypeTab, setOrderTypeTab] = useState<'all' | 'sales' | 'purchase' | 'delivery_claims'>(
+    searchParams.get('tab') === 'claims' || searchParams.get('tab') === 'delivery_claims' ? 'delivery_claims' : 'all'
+  );
   const [statusFilter, setStatusFilter] = useState('all');
   const [viewSalesOrder, setViewSalesOrder] = useState<SalesOrder | null>(null);
   const [viewPurchaseOrder, setViewPurchaseOrder] = useState<PurchaseOrder | null>(null);
@@ -61,6 +74,17 @@ export const AdminOrdersView: React.FC = () => {
   const [isCreatePoOpen, setIsCreatePoOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  // Delivery Claims State
+  const [financeAssessIncident, setFinanceAssessIncident] = useState<TransitDamageIncident | null>(null);
+  const [financeLossType, setFinanceLossType] = useState<'complete_loss' | 'repairable'>('complete_loss');
+  const [financeLossAmount, setFinanceLossAmount] = useState('0');
+  const [financeRepairAmount, setFinanceRepairAmount] = useState('0');
+  const [financeAssessNotes, setFinanceAssessNotes] = useState('');
+
+  const [adminDecideIncident, setAdminDecideIncident] = useState<TransitDamageIncident | null>(null);
+  const [adminFulfillmentDecision, setAdminFulfillmentDecision] = useState<'send_replacement' | 'refund_customer' | 'repair_and_redeliver'>('send_replacement');
+  const [adminFulfillmentNotes, setAdminFulfillmentNotes] = useState('');
 
   // Sync search param if URL changes
   useEffect(() => {
@@ -308,6 +332,18 @@ export const AdminOrdersView: React.FC = () => {
             <Building2 className="w-3.5 h-3.5" />
             Purchase Orders PO ({purchaseOrders?.length || 0})
           </button>
+          <button
+            type="button"
+            onClick={() => setOrderTypeTab('delivery_claims')}
+            className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${
+              orderTypeTab === 'delivery_claims'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Truck className="w-3.5 h-3.5 text-amber-500" />
+            Customer Delivery Claims &amp; Transit ({transitDamageIncidents.length})
+          </button>
         </div>
 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 lg:max-w-xl justify-end">
@@ -343,6 +379,7 @@ export const AdminOrdersView: React.FC = () => {
       </div>
 
       {/* Orders Table */}
+      {orderTypeTab !== 'delivery_claims' ? (
       <Card>
         <CardHeader>
           <div>
@@ -741,6 +778,235 @@ export const AdminOrdersView: React.FC = () => {
           </div>
         )}
       </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Customer Outward Delivery Claims &amp; Traveling Freight Damages</CardTitle>
+              <CardDescription>
+                Governance desk for goods damaged during line-haul transport to customers. Review carrier vehicle #, LR Consignment Note, photographic damage evidence logged by Store Keepers, designate carrier responsibility, assess financial losses, and issue Admin fulfillment directives (e.g. automatic replacement dispatch task to Store Keeper).
+              </CardDescription>
+            </div>
+            <Badge variant="purple" size="sm">
+              {transitDamageIncidents.length} Registered Transit Incidents
+            </Badge>
+          </CardHeader>
+
+          <div className="space-y-4 p-4">
+            {transitDamageIncidents.length === 0 ? (
+              <div className="py-12 text-center text-slate-400">
+                <Truck className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+                <p className="font-semibold text-slate-700">No customer transit damage claims on file</p>
+                <p className="text-xs text-slate-400">All outward customer dispatches have arrived without reported carrier damages.</p>
+              </div>
+            ) : (
+              transitDamageIncidents.map((t) => (
+                <div
+                  key={t.id}
+                  className="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-4 transition-all hover:border-indigo-300"
+                >
+                  {/* Top Bar */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs flex items-center justify-center">
+                        <Truck className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-slate-900 text-sm">{t.incidentNumber}</span>
+                          <span className="text-slate-300">•</span>
+                          <span className="font-bold text-slate-700">{t.transporterName}</span>
+                          {t.customerName && (
+                            <>
+                              <span className="text-slate-300">•</span>
+                              <span className="font-semibold text-indigo-700">Client: {t.customerName}</span>
+                            </>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
+                          <span className="font-mono">Vehicle: <strong>{t.vehicleNumber}</strong></span>
+                          <span>•</span>
+                          <span className="font-mono">LR / Waybill: <strong>{t.consignmentNoteNumber}</strong></span>
+                          <span>•</span>
+                          <span>Route: {t.route}</span>
+                          {t.orderId && (
+                            <>
+                              <span>•</span>
+                              <span className="font-mono text-indigo-600">Order: {t.orderId}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant={
+                          t.responsibilityStatus === 'transporter_responsibility'
+                            ? 'danger'
+                            : t.responsibilityStatus === 'supplier_responsibility'
+                            ? 'purple'
+                            : t.responsibilityStatus === 'company_responsibility'
+                            ? 'warning'
+                            : 'neutral'
+                        }
+                      >
+                        {String(t.responsibilityStatus || 'under_review').replace(/_/g, ' ').toUpperCase()}
+                      </Badge>
+                      <Badge
+                        variant={
+                          t.resolutionStatus === 'unresolved'
+                            ? 'danger'
+                            : 'success'
+                        }
+                      >
+                        {String(t.resolutionStatus || 'unresolved').replace(/_/g, ' ').toUpperCase()}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {/* Damages & Store Keeper Notes */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Damaged Consignment</span>
+                      <p className="font-bold text-slate-800 text-sm">{t.productName}</p>
+                      <p className="text-slate-500 font-mono text-[11px]">Batch: {t.batchNumber || 'N/A'}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="font-bold text-rose-700">{t.damagedQuantity} units damaged</span>
+                        <span className="text-slate-400">/</span>
+                        <span className="font-bold text-slate-700">{formatINR(t.totalDamageValue)}</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-purple-50/50 rounded-xl border border-purple-100 space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">Finance Assessment</span>
+                      {t.lossType ? (
+                        <div className="space-y-1">
+                          <p className="font-bold text-slate-900 capitalize">{t.lossType.replace(/_/g, ' ')}</p>
+                          <p className="text-rose-700 font-mono font-bold">Loss: {formatINR(t.lossAmount || 0)}</p>
+                          {t.repairAmount ? <p className="text-amber-700 font-mono">Repair: {formatINR(t.repairAmount)}</p> : null}
+                          <p className="text-[10px] text-slate-500">By {t.financeAssessedBy || 'Finance'}</p>
+                        </div>
+                      ) : (
+                        <p className="text-slate-500 italic text-[11px]">Awaiting Finance team assessment</p>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full mt-2 text-xs"
+                        onClick={() => {
+                          setFinanceAssessIncident(t);
+                          setFinanceLossType(t.lossType === 'repairable' ? 'repairable' : 'complete_loss');
+                          setFinanceLossAmount(String(t.lossAmount || t.totalDamageValue || 0));
+                          setFinanceRepairAmount(String(t.repairAmount || 0));
+                          setFinanceAssessNotes(t.resolutionNotes || '');
+                        }}
+                      >
+                        {t.lossType ? 'Update Financials' : 'Perform Assessment'}
+                      </Button>
+                    </div>
+
+                    <div className="p-3 bg-indigo-50/50 rounded-xl border border-indigo-100 space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1">
+                        <ShieldAlert className="w-3.5 h-3.5" /> Admin Directive
+                      </span>
+                      {t.adminDecision ? (
+                        <div className="space-y-1">
+                          <p className="font-bold text-indigo-900 capitalize">{t.adminDecision.replace(/_/g, ' ')}</p>
+                          {t.replacementDispatched ? (
+                            <Badge variant="success" size="sm">Store Keeper Dispatched Replacement</Badge>
+                          ) : t.adminDecision === 'send_replacement' ? (
+                            <p className="text-[10px] text-amber-700 font-bold">Store Keeper task active ({t.replacementTaskId || 'Active'})</p>
+                          ) : null}
+                          <p className="text-[10px] text-slate-600 truncate">{t.adminDecisionNotes}</p>
+                        </div>
+                      ) : (
+                        <p className="text-slate-500 italic text-[11px]">Awaiting Admin directive</p>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        className="w-full mt-2 text-xs"
+                        onClick={() => {
+                          setAdminDecideIncident(t);
+                          setAdminFulfillmentDecision(
+                            t.adminDecision === 'refund_customer' || t.adminDecision === 'repair_and_redeliver'
+                              ? t.adminDecision
+                              : 'send_replacement'
+                          );
+                          setAdminFulfillmentNotes(
+                            t.adminDecisionNotes || `Transit damage on customer delivery. Authorized replacement dispatch.`
+                          );
+                        }}
+                      >
+                        {t.adminDecision ? 'Modify Directive' : 'Authorize Fulfillment'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Store Keeper Dock Inspection Notes & Photos */}
+                  <div className="p-3 bg-amber-50/50 rounded-xl border border-amber-200/60 text-xs space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-amber-900 flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-amber-700" />
+                        Store Keeper Inspection &amp; Cargo Handover Notes
+                      </span>
+                      <span className="text-[10px] text-slate-500">Reported by Store Keeper</span>
+                    </div>
+                    <p className="text-slate-700">
+                      {t.damageDescription || 'Cargo showed outer carton crushing and fluid seepage upon delivery inspection.'}
+                    </p>
+                    {t.evidenceAttachments && t.evidenceAttachments.length > 0 && (
+                      <div className="flex items-center gap-2 overflow-x-auto pt-1">
+                        {t.evidenceAttachments.map((imgUrl, idx) => (
+                          <div key={idx} className="w-20 h-16 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                            <img src={imgUrl} alt={`Evidence ${idx + 1}`} className="w-full h-full object-cover" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Controls */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold text-slate-600">Designate Responsibility:</span>
+                      <select
+                        value={t.responsibilityStatus}
+                        onChange={(e) => updateTransitIncident(t.id, { responsibilityStatus: e.target.value as any })}
+                        className="rounded-xl px-2.5 py-1 text-xs font-bold text-slate-800 border border-slate-200 bg-white cursor-pointer"
+                      >
+                        <option value="under_review">Under Review</option>
+                        <option value="transporter_responsibility">Transporter Responsibility</option>
+                        <option value="supplier_responsibility">Supplier Responsibility</option>
+                        <option value="company_responsibility">Company Responsibility</option>
+                        <option value="undetermined">Undetermined</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => updateTransitIncident(t.id, { resolutionStatus: 'transporter_claim_filed' as any })}
+                      >
+                        File Carrier Claim
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => updateTransitIncident(t.id, { resolutionStatus: 'resolved' as any })}
+                      >
+                        Mark Case Resolved
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           MODAL 1: SALES ORDER DETAILS (OUTWARD SO)
@@ -1101,6 +1367,127 @@ export const AdminOrdersView: React.FC = () => {
             setViewPurchaseOrder(newPo);
           }}
         />
+      )}
+
+      {/* Finance Assessment Modal */}
+      {financeAssessIncident && (
+        <Modal
+          isOpen={!!financeAssessIncident}
+          onClose={() => setFinanceAssessIncident(null)}
+          title={`Finance Assessment: Incident ${financeAssessIncident.incidentNumber}`}
+          size="md"
+        >
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs font-bold text-slate-700">Financial Loss Disposition</label>
+              <select
+                value={financeLossType}
+                onChange={(e) => setFinanceLossType(e.target.value as any)}
+                className="w-full mt-1 rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-medium"
+              >
+                <option value="complete_loss">Complete Loss (Total Write-Off / Insurance Recovery)</option>
+                <option value="repairable">Repairable (Refurbish &amp; Restock to Secondary Grade)</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-700">Estimated Total Loss Amount (₹)</label>
+              <Input
+                type="number"
+                value={financeLossAmount}
+                onChange={(e) => setFinanceLossAmount(e.target.value)}
+                className="mt-1"
+              />
+            </div>
+            {financeLossType === 'repairable' && (
+              <div>
+                <label className="text-xs font-bold text-slate-700">Estimated Refurbishment Cost (₹)</label>
+                <Input
+                  type="number"
+                  value={financeRepairAmount}
+                  onChange={(e) => setFinanceRepairAmount(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+            )}
+            <div>
+              <label className="text-xs font-bold text-slate-700">Assessment Notes &amp; Ledger Instructions</label>
+              <textarea
+                value={financeAssessNotes}
+                onChange={(e) => setFinanceAssessNotes(e.target.value)}
+                rows={3}
+                placeholder="Details of insurance claim deduction, carrier surcharge holdback, or customer credit..."
+                className="w-full mt-1 p-2.5 text-xs border border-slate-200 rounded-xl"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setFinanceAssessIncident(null)}>Cancel</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  assessTransitDamageFinance(financeAssessIncident.id, {
+                    lossType: financeLossType,
+                    lossAmount: Number(financeLossAmount) || 0,
+                    repairAmount: Number(financeRepairAmount) || 0,
+                    resolutionNotes: financeAssessNotes,
+                  });
+                  setFinanceAssessIncident(null);
+                }}
+              >
+                Commit Financial Assessment
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Admin Fulfillment Directive Modal */}
+      {adminDecideIncident && (
+        <Modal
+          isOpen={!!adminDecideIncident}
+          onClose={() => setAdminDecideIncident(null)}
+          title={`Admin Fulfillment Directive: Incident ${adminDecideIncident.incidentNumber}`}
+          size="md"
+        >
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs font-bold text-slate-700">Customer Resolution Action</label>
+              <select
+                value={adminFulfillmentDecision}
+                onChange={(e) => setAdminFulfillmentDecision(e.target.value as any)}
+                className="w-full mt-1 rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-medium"
+              >
+                <option value="send_replacement">Send Replacement Immediately (Store Keeper Urgent Task)</option>
+                <option value="refund_customer">Credit Customer Account / Issue Full Refund</option>
+                <option value="repair_and_redeliver">Repair Cargo &amp; Re-deliver to Customer</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-700">Directive Notes &amp; Dispatch Instructions</label>
+              <textarea
+                value={adminFulfillmentNotes}
+                onChange={(e) => setAdminFulfillmentNotes(e.target.value)}
+                rows={3}
+                placeholder="Instructions dispatched to Store Keeper and Logistics coordinator..."
+                className="w-full mt-1 p-2.5 text-xs border border-slate-200 rounded-xl"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setAdminDecideIncident(null)}>Cancel</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  decideTransitDamageAdmin(adminDecideIncident.id, {
+                    decision: adminFulfillmentDecision,
+                    notes: adminFulfillmentNotes,
+                  });
+                  setAdminDecideIncident(null);
+                }}
+              >
+                Authorize &amp; Notify Store Keeper
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

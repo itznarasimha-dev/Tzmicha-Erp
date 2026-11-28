@@ -87,17 +87,17 @@ export const AdminStockOverview: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* ─── Header ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Regional Available Stock &amp; Pricing Master
             </h1>
-            <Badge variant="primary" size="sm" className="bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800">
+            <Badge variant="primary" size="sm" className="bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
               Multi-Depot Real-time Ledger
             </Badge>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Consolidated inventory balances across all regional warehouses, storage bays, standard selling prices, and active promotional discounts.
           </p>
         </div>
@@ -105,20 +105,20 @@ export const AdminStockOverview: React.FC = () => {
         {/* Region & Warehouse Filters in Header */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Region Selector */}
-          <div className="flex items-center gap-2 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 px-3 py-1.5 rounded-2xl text-xs shadow-xs">
-            <Warehouse className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span className="font-semibold text-slate-700 dark:text-slate-300">Region:</span>
+          <div className="flex items-center gap-2 bg-indigo-50/80 border border-indigo-200 px-3 py-1.5 rounded-2xl text-xs shadow-xs">
+            <Warehouse className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="font-semibold text-slate-700">Region:</span>
             <select
               value={selectedRegionId}
               onChange={(e) => {
                 setSelectedRegionId(e.target.value);
                 setCurrentPage(1);
               }}
-              className="bg-transparent text-indigo-950 dark:text-indigo-200 font-bold focus:outline-none cursor-pointer"
+              className="bg-transparent text-indigo-950 font-bold focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-white dark:bg-slate-900">All Regions Consolidated</option>
+              <option value="all" className="bg-white">All Regions Consolidated</option>
               {regions.map((r) => (
-                <option key={r.id} value={r.id} className="bg-white dark:bg-slate-900">
+                <option key={r.id} value={r.id} className="bg-white">
                   {r.name}
                 </option>
               ))}
@@ -126,21 +126,21 @@ export const AdminStockOverview: React.FC = () => {
           </div>
 
           {/* Warehouse Selector */}
-          <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-2xl text-xs shadow-xs">
-            <span className="font-semibold text-slate-600 dark:text-slate-300">Warehouse:</span>
+          <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-2xl text-xs shadow-xs">
+            <span className="font-semibold text-slate-600">Warehouse:</span>
             <select
               value={selectedWarehouseId}
               onChange={(e) => {
                 setSelectedWarehouseId(e.target.value);
                 setCurrentPage(1);
               }}
-              className="bg-transparent text-slate-900 dark:text-slate-100 font-bold focus:outline-none cursor-pointer"
+              className="bg-transparent text-slate-900 font-bold focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-white dark:bg-slate-900">All Warehouses / Depots</option>
+              <option value="all" className="bg-white">All Warehouses / Depots</option>
               {warehouses
                 .filter((w) => selectedRegionId === 'all' || w.regionId === selectedRegionId)
                 .map((w) => (
-                  <option key={w.id} value={w.id} className="bg-white dark:bg-slate-900">
+                  <option key={w.id} value={w.id} className="bg-white">
                     {w.name} ({w.city || w.code})
                   </option>
                 ))}
@@ -151,60 +151,60 @@ export const AdminStockOverview: React.FC = () => {
 
       {/* ─── Summary KPI Mini-cards ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 shadow-xs flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-white border border-emerald-200/80 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
+            <p className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
               Available For Immediate Order
             </p>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-0.5 font-mono">
+            <div className="text-2xl font-bold text-slate-900 mt-0.5 font-mono">
               {totalAvailable.toLocaleString('en-IN')} units
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[11px] text-slate-500 mt-0.5">
               Available in selected warehouses
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-blue-200/80 dark:border-blue-900/60 shadow-xs flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-white border border-blue-200/80 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">
+            <p className="text-[10px] font-bold text-blue-800 uppercase tracking-wider">
               Reserved Against Booked Orders
             </p>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-0.5 font-mono">
+            <div className="text-2xl font-bold text-slate-900 mt-0.5 font-mono">
               {totalReserved.toLocaleString('en-IN')} units
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[11px] text-slate-500 mt-0.5">
               Allocated to pending dispatch
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
             <Boxes className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-purple-200/80 dark:border-purple-900/60 shadow-xs flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-white border border-purple-200/80 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold text-purple-800 dark:text-purple-300 uppercase tracking-wider">
+            <p className="text-[10px] font-bold text-purple-800 uppercase tracking-wider">
               Completed Customer Deliveries
             </p>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-0.5 font-mono">
+            <div className="text-2xl font-bold text-slate-900 mt-0.5 font-mono">
               {totalDispatched.toLocaleString('en-IN')} units
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[11px] text-slate-500 mt-0.5">
               Outward transit completed
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
             <Warehouse className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       {/* ─── Search & Status Filters ─── */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
         <div className="flex-1 max-w-sm">
           <SearchInput
             value={searchTerm}
@@ -225,7 +225,7 @@ export const AdminStockOverview: React.FC = () => {
               setStatusFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 font-medium focus:outline-none cursor-pointer"
+            className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 font-medium focus:outline-none cursor-pointer"
           >
             <option value="all">All Stock Statuses</option>
             <option value="in_stock">In Stock (Active Available)</option>
@@ -235,7 +235,7 @@ export const AdminStockOverview: React.FC = () => {
           </select>
 
           {/* Page Size Selector */}
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500">
             <span>Show:</span>
             <select
               value={pageSize}
@@ -243,7 +243,7 @@ export const AdminStockOverview: React.FC = () => {
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1 text-slate-700 dark:text-slate-200 font-bold focus:outline-none cursor-pointer"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 text-slate-700 font-bold focus:outline-none cursor-pointer"
             >
               <option value={10}>10</option>
               <option value={25}>25</option>
@@ -263,7 +263,7 @@ export const AdminStockOverview: React.FC = () => {
                 Shows landed unit cost, catalog standard price, active promotional rate, minimum floor price, and stock levels.
               </CardDescription>
             </div>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-xs text-slate-500 font-medium">
               Showing <strong>{filteredBatches.length}</strong> active batches
             </span>
           </div>
@@ -272,7 +272,7 @@ export const AdminStockOverview: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500 font-semibold uppercase text-[10px]">
+              <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase text-[10px]">
                 <th className="pb-3 px-3">Batch Number</th>
                 <th className="pb-3 px-3">Product Name &amp; SKU</th>
                 <th className="pb-3 px-3">Warehouse &amp; Depot</th>
@@ -286,10 +286,10 @@ export const AdminStockOverview: React.FC = () => {
                 <th className="pb-3 px-3 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 font-medium">
+            <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
               {paginatedBatches.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="py-8 text-center text-slate-400 dark:text-slate-500">
+                  <td colSpan={11} className="py-8 text-center text-slate-400">
                     No batches match the selected region, warehouse, or search criteria.
                   </td>
                 </tr>
@@ -306,40 +306,40 @@ export const AdminStockOverview: React.FC = () => {
                   const isOnPromo = pricing?.isPromotional && pricing.discountPercent > 0;
 
                   return (
-                    <tr key={b.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
-                      <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100 font-mono">
+                    <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-3 font-bold text-slate-900 font-mono">
                         {b.batchNumber}
                         <div className="text-[10px] text-slate-400 font-sans font-normal">Exp: {b.expiryDate}</div>
                       </td>
 
                       <td className="py-3 px-3">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">{b.productName}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">SKU: {b.productSku}</div>
+                        <div className="font-semibold text-slate-900">{b.productName}</div>
+                        <div className="text-[11px] text-slate-500">SKU: {b.productSku}</div>
                       </td>
 
                       <td className="py-3 px-3">
-                        <div className="text-slate-800 dark:text-slate-200">{wh?.name || 'Central Depot'}</div>
-                        <div className="text-[10px] text-indigo-700 dark:text-indigo-400 font-semibold">{reg?.name}</div>
+                        <div className="text-slate-800">{wh?.name || 'Central Depot'}</div>
+                        <div className="text-[10px] text-indigo-700 font-semibold">{reg?.name}</div>
                       </td>
 
                       <td className="py-3 px-3 text-center">
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono text-sm">
+                        <span className="font-bold text-emerald-700 font-mono text-sm">
                           {b.availableQuantity}
                         </span>
                         {b.availableQuantity <= 50 && (
-                          <span className="block text-[10px] text-amber-600 dark:text-amber-400 font-bold">Low Stock</span>
+                          <span className="block text-[10px] text-amber-600 font-bold">Low Stock</span>
                         )}
                       </td>
 
-                      <td className="py-3 px-3 text-center font-bold text-blue-700 dark:text-blue-400 font-mono">
+                      <td className="py-3 px-3 text-center font-bold text-blue-700 font-mono">
                         {b.reservedQuantity}
                       </td>
 
-                      <td className="py-3 px-3 font-bold text-slate-700 dark:text-slate-300 font-mono">
+                      <td className="py-3 px-3 font-bold text-slate-700 font-mono">
                         ₹{b.actualUnitCost.toLocaleString('en-IN')}
                       </td>
 
-                      <td className="py-3 px-3 font-mono font-medium text-slate-600 dark:text-slate-400">
+                      <td className="py-3 px-3 font-mono font-medium text-slate-600">
                         {isOnPromo ? (
                           <span className="line-through text-slate-400 mr-1.5">
                             ₹{standardPrice.toLocaleString('en-IN')}
@@ -350,7 +350,7 @@ export const AdminStockOverview: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-3 font-bold font-mono">
-                        <span className="text-indigo-700 dark:text-indigo-400">
+                        <span className="text-indigo-700">
                           ₹{effectivePrice.toLocaleString('en-IN')}
                         </span>
                         {isOnPromo && (
@@ -360,7 +360,7 @@ export const AdminStockOverview: React.FC = () => {
                         )}
                       </td>
 
-                      <td className="py-3 px-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      <td className="py-3 px-3 font-mono text-[11px] text-slate-500">
                         ₹{floorPrice.toLocaleString('en-IN')}
                       </td>
 
@@ -394,8 +394,8 @@ export const AdminStockOverview: React.FC = () => {
 
         {/* ─── Pagination Footer ─── */}
         {totalPages > 1 && (
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">
+          <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <span className="text-slate-500">
               Showing {(currentPage - 1) * pageSize + 1} to{' '}
               {Math.min(currentPage * pageSize, totalItems)} of {totalItems} batches
             </span>
@@ -412,7 +412,7 @@ export const AdminStockOverview: React.FC = () => {
                 Previous
               </Button>
 
-              <span className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-bold text-slate-800 dark:text-slate-200">
+              <span className="px-3 py-1 rounded-lg bg-slate-100 font-mono font-bold text-slate-800">
                 Page {currentPage} of {totalPages}
               </span>
 
@@ -434,13 +434,13 @@ export const AdminStockOverview: React.FC = () => {
       {/* Batch Inspection Modal */}
       {selectedBatchDetails && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 shadow-xl space-y-4">
             <div className="flex justify-between items-start">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h3 className="text-base font-bold text-slate-900">
                   Batch Detailed Provenance: {selectedBatchDetails.batchNumber}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500">
                   {selectedBatchDetails.productName} ({selectedBatchDetails.productSku})
                 </p>
               </div>
@@ -448,27 +448,27 @@ export const AdminStockOverview: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 block">Available Quantity:</span>
-                <strong className="text-sm font-mono text-emerald-700 dark:text-emerald-400">
+              <div className="p-3 rounded-xl bg-slate-50">
+                <span className="text-slate-500 block">Available Quantity:</span>
+                <strong className="text-sm font-mono text-emerald-700">
                   {selectedBatchDetails.availableQuantity} units
                 </strong>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 block">Reserved Quantity:</span>
-                <strong className="text-sm font-mono text-blue-700 dark:text-blue-400">
+              <div className="p-3 rounded-xl bg-slate-50">
+                <span className="text-slate-500 block">Reserved Quantity:</span>
+                <strong className="text-sm font-mono text-blue-700">
                   {selectedBatchDetails.reservedQuantity} units
                 </strong>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 block">Landed Unit Cost:</span>
-                <strong className="text-sm font-mono text-slate-900 dark:text-slate-100">
+              <div className="p-3 rounded-xl bg-slate-50">
+                <span className="text-slate-500 block">Landed Unit Cost:</span>
+                <strong className="text-sm font-mono text-slate-900">
                   ₹{selectedBatchDetails.actualUnitCost.toLocaleString('en-IN')}
                 </strong>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 block">Expiry Date:</span>
-                <strong className="text-sm font-mono text-slate-900 dark:text-slate-100">
+              <div className="p-3 rounded-xl bg-slate-50">
+                <span className="text-slate-500 block">Expiry Date:</span>
+                <strong className="text-sm font-mono text-slate-900">
                   {selectedBatchDetails.expiryDate}
                 </strong>
               </div>

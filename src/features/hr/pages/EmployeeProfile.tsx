@@ -121,7 +121,7 @@ export default function EmployeeProfile() {
   return (
     <div>
       <div className="no-print mb-4 flex items-center justify-between gap-3">
-        <button onClick={() => navigate('/hr/employees')} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400"><ArrowLeft className="h-3.5 w-3.5" /> Back to employees</button>
+        <button onClick={() => navigate('/hr/employees')} className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-600"><ArrowLeft className="h-3.5 w-3.5" /> Back to employees</button>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={exportProfile}><Download className="h-3.5 w-3.5" /> Export profile</Button>
           {access.can('employee.update') && (
@@ -147,9 +147,9 @@ export default function EmployeeProfile() {
                   <h1 className="text-2xl font-bold sm:text-[28px]">{fullName(employee)}</h1>
                   <StatusBadge status={employee.status} />
                 </div>
-                <p className="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">{employee.designation} · {employee.department}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-                  <span className="flex items-center gap-1"><span className="font-semibold text-slate-700 dark:text-slate-300">{employee.id}</span></span>
+                <p className="mt-1 text-sm font-medium text-slate-600">{employee.designation} · {employee.department}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                  <span className="flex items-center gap-1"><span className="font-semibold text-slate-700">{employee.id}</span></span>
                   <span className="flex items-center gap-1"><Mail className="h-3 w-3" /> {employee.email}</span>
                   <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {employee.phone}</span>
                   <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {employee.location || '—'}</span>
@@ -162,7 +162,7 @@ export default function EmployeeProfile() {
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 dark:border-white/[0.06] sm:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-4">
             {[
               { label: 'Tenure', value: tenure, hint: `Joined ${fmtDate(employee.joiningDate)}` },
               { label: 'Attendance rate', value: `${attendanceRate}%`, hint: 'last 30 records' },
@@ -171,7 +171,7 @@ export default function EmployeeProfile() {
             ].map((s) => (
               <div key={s.label}>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">{s.label}</p>
-                <p className="tabular mt-1 text-lg font-bold text-slate-900 dark:text-white">{s.value}</p>
+                <p className="tabular mt-1 text-lg font-bold text-slate-900">{s.value}</p>
                 <p className="text-[10.5px] text-slate-400">{s.hint}</p>
               </div>
             ))}
@@ -199,7 +199,7 @@ export default function EmployeeProfile() {
             <div className="p-5">
               {tab === 'overview' && (
                 <div className="space-y-6">
-                  {employee.bio && <p className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">{employee.bio}</p>}
+                  {employee.bio && <p className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">{employee.bio}</p>}
                   <div>
                     <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><BriefcaseBusiness className="h-4 w-4 text-brand-500" /> Employment</h3>
                     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
@@ -214,10 +214,10 @@ export default function EmployeeProfile() {
                       <InfoRow label="Bank account" value={employee.bankAccount} />
                     </dl>
                   </div>
-                  <div className="border-t border-slate-100 pt-5 dark:border-white/[0.06]">
+                  <div className="border-t border-slate-100 pt-5">
                     <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><UserRound className="h-4 w-4 text-brand-500" /> Personal</h3>
                     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-                      <InfoRow label="Email" value={<a href={`mailto:${employee.email}`} className="text-brand-600 hover:underline dark:text-brand-400">{employee.email}</a>} />
+                      <InfoRow label="Email" value={<a href={`mailto:${employee.email}`} className="text-brand-600 hover:underline">{employee.email}</a>} />
                       <InfoRow label="Phone" value={employee.phone} />
                       <InfoRow label="Date of birth" value={`${fmtDate(employee.dob)} · ${ageLabel(employee.dob)} yrs`} />
                       <InfoRow label="Gender" value={employee.gender} />
@@ -232,20 +232,20 @@ export default function EmployeeProfile() {
                 <div>
                   <div className="mb-4 grid grid-cols-4 gap-2">
                     {[
-                      ['Present', attendanceBase.filter((a) => a.status === 'Present').length, 'text-emerald-600 dark:text-emerald-400'],
-                      ['Late', attendanceBase.filter((a) => a.status === 'Late').length, 'text-violet-600 dark:text-violet-400'],
-                      ['Absent', attendanceBase.filter((a) => a.status === 'Absent').length, 'text-rose-600 dark:text-rose-400'],
-                      ['Leave', attendanceBase.filter((a) => a.status === 'On Leave').length, 'text-amber-600 dark:text-amber-400'],
+                      ['Present', attendanceBase.filter((a) => a.status === 'Present').length, 'text-emerald-600 '],
+                      ['Late', attendanceBase.filter((a) => a.status === 'Late').length, 'text-violet-600 '],
+                      ['Absent', attendanceBase.filter((a) => a.status === 'Absent').length, 'text-rose-600 '],
+                      ['Leave', attendanceBase.filter((a) => a.status === 'On Leave').length, 'text-amber-600 '],
                     ].map(([label, value, color]) => (
-                      <div key={label as string} className="rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]">
+                      <div key={label as string} className="rounded-xl border border-slate-100 p-3">
                         <p className={`tabular text-xl font-bold ${color}`}>{value as number}</p>
                         <p className="text-[10px] text-slate-400">{label as string}</p>
                       </div>
                     ))}
                   </div>
-                  <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-white/[0.06]">
+                  <div className="overflow-x-auto rounded-xl border border-slate-100">
                     <table className="w-full min-w-[520px]">
-                      <thead className="bg-slate-50 dark:bg-white/[0.03]"><tr><th className="table-head">Date</th><th className="table-head">Check in</th><th className="table-head">Check out</th><th className="table-head">Hours</th><th className="table-head">Source</th><th className="table-head">Status</th></tr></thead>
+                      <thead className="bg-slate-50"><tr><th className="table-head">Date</th><th className="table-head">Check in</th><th className="table-head">Check out</th><th className="table-head">Hours</th><th className="table-head">Source</th><th className="table-head">Status</th></tr></thead>
                       <tbody>
                         {attendance.slice(0, 12).map((a) => (
                           <tr key={a.id} className="table-row">
@@ -268,9 +268,9 @@ export default function EmployeeProfile() {
                 <div>
                   <div className="mb-5 grid gap-3 sm:grid-cols-2">
                     {balances.slice(0, 4).map((b) => (
-                      <div key={b.id} className="rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]">
+                      <div key={b.id} className="rounded-xl border border-slate-100 p-3.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">{b.name}</span>
+                          <span className="font-semibold text-slate-700">{b.name}</span>
                           <span className="tabular text-slate-400">{b.remaining}/{b.allocation} days</span>
                         </div>
                         <ProgressBar className="mt-2.5" value={(b.remaining / Math.max(b.allocation, 1)) * 100} tone={b.remaining / Math.max(b.allocation, 1) < 0.25 ? 'red' : 'brand'} size="sm" />
@@ -278,9 +278,9 @@ export default function EmployeeProfile() {
                       </div>
                     ))}
                   </div>
-                  <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-white/[0.06]">
+                  <div className="overflow-x-auto rounded-xl border border-slate-100">
                     <table className="w-full min-w-[560px]">
-                      <thead className="bg-slate-50 dark:bg-white/[0.03]"><tr><th className="table-head">Type</th><th className="table-head">Dates</th><th className="table-head">Days</th><th className="table-head">Applied</th><th className="table-head">Status</th></tr></thead>
+                      <thead className="bg-slate-50"><tr><th className="table-head">Type</th><th className="table-head">Dates</th><th className="table-head">Days</th><th className="table-head">Applied</th><th className="table-head">Status</th></tr></thead>
                       <tbody>
                         {leaves.map((l) => (
                           <tr key={l.id} className="table-row">
@@ -301,14 +301,14 @@ export default function EmployeeProfile() {
               {tab === 'contracts' && (
                 <div className="space-y-3">
                   {contracts.map((c) => (
-                    <button key={c.id} onClick={() => navigate(`/hr/contracts/${c.id}`)} className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-slate-100 p-4 text-left transition hover:border-brand-200 hover:bg-slate-50/60 dark:border-white/[0.06] dark:hover:border-brand-500/30 dark:hover:bg-white/[0.02]">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400"><BriefcaseBusiness className="h-5 w-5" /></span>
+                    <button key={c.id} onClick={() => navigate(`/hr/contracts/${c.id}`)} className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-slate-100 p-4 text-left transition hover:border-brand-200 hover:bg-slate-50/60">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><BriefcaseBusiness className="h-5 w-5" /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{c.title}</p>
+                        <p className="truncate text-sm font-semibold text-slate-800">{c.title}</p>
                         <p className="text-[11px] text-slate-400">{c.id} · {c.contractType} · {fmtDate(c.startDate)} – {fmtDate(c.endDate)}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{fmtMoney(c.value)}</p>
+                        <p className="text-sm font-semibold text-slate-800">{fmtMoney(c.value)}</p>
                         <p className="text-[10px] text-slate-400">{c.paymentFrequency}</p>
                       </div>
                       <StatusBadge status={c.status} />
@@ -321,18 +321,18 @@ export default function EmployeeProfile() {
               {tab === 'performance' && (
                 <div className="space-y-4">
                   {reviews.map((r) => (
-                    <div key={r.id} className="rounded-xl border border-slate-100 p-4 dark:border-white/[0.06]">
+                    <div key={r.id} className="rounded-xl border border-slate-100 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{r.cycle}</p>
+                          <p className="text-sm font-semibold text-slate-800">{r.cycle}</p>
                           <p className="text-[11px] text-slate-400">Due {fmtDate(r.dueDate)} · {r.manager}</p>
                         </div>
                         <StatusBadge status={r.status} />
                       </div>
                       <div className="mt-3 grid grid-cols-3 gap-2">
                         {[['Self', r.selfRating], ['Manager', r.managerRating], ['HR', r.hrRating]].map(([label, rating]) => (
-                          <div key={label as string} className="rounded-lg bg-slate-50 p-2.5 text-center dark:bg-white/[0.03]">
-                            <p className="tabular text-lg font-bold text-slate-900 dark:text-white">{rating ? `${rating}.0` : '—'}</p>
+                          <div key={label as string} className="rounded-lg bg-slate-50 p-2.5 text-center">
+                            <p className="tabular text-lg font-bold text-slate-900">{rating ? `${rating}.0` : '—'}</p>
                             <p className="text-[10px] text-slate-400">{label as string} rating</p>
                           </div>
                         ))}
@@ -340,7 +340,7 @@ export default function EmployeeProfile() {
                       <div className="mt-3 space-y-2">
                         {r.goals.map((g) => (
                           <div key={g.id}>
-                            <div className="mb-1 flex items-center justify-between text-[11px]"><span className="text-slate-600 dark:text-slate-300">{g.title}</span><span className="font-semibold text-slate-500">{g.progress}%</span></div>
+                            <div className="mb-1 flex items-center justify-between text-[11px]"><span className="text-slate-600">{g.title}</span><span className="font-semibold text-slate-500">{g.progress}%</span></div>
                             <ProgressBar value={g.progress} size="sm" tone={g.progress >= 100 ? 'green' : g.progress > 60 ? 'brand' : 'amber'} />
                           </div>
                         ))}
@@ -354,12 +354,12 @@ export default function EmployeeProfile() {
               {tab === 'requests' && (
                 <div className="space-y-3">
                   {requests.map((r) => (
-                    <div key={r.id} className="rounded-xl border border-slate-100 p-4 dark:border-white/[0.06]">
+                    <div key={r.id} className="rounded-xl border border-slate-100 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{r.subject}</p>
+                        <p className="text-sm font-semibold text-slate-800">{r.subject}</p>
                         <div className="flex items-center gap-2"><StatusBadge status={r.priority} /><StatusBadge status={r.status} /></div>
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{r.description}</p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{r.description}</p>
                       <p className="mt-2 text-[10px] text-slate-400">{r.type} · {r.id} · raised {fmtDate(r.createdAt)}</p>
                     </div>
                   ))}
@@ -374,14 +374,14 @@ export default function EmployeeProfile() {
           <Card className="p-5">
             <h3 className="flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4 text-brand-500" /> At a glance</h3>
             <div className="mt-4 space-y-3 text-xs">
-              <div className="flex items-center justify-between"><span className="text-slate-400">Reporting manager</span><span className="font-medium text-slate-700 dark:text-slate-200">{employee.manager}</span></div>
-              <div className="flex items-center justify-between"><span className="text-slate-400">Employment type</span><span className="font-medium text-slate-700 dark:text-slate-200">{employee.employmentType}</span></div>
-              <div className="flex items-center justify-between"><span className="text-slate-400">Joined</span><span className="font-medium text-slate-700 dark:text-slate-200">{fmtDate(employee.joiningDate)}</span></div>
-              <div className="flex items-center justify-between"><span className="text-slate-400">Tenure</span><span className="font-medium text-slate-700 dark:text-slate-200">{tenure}</span></div>
-              <div className="flex items-center justify-between"><span className="text-slate-400">Location</span><span className="font-medium text-slate-700 dark:text-slate-200">{employee.location}</span></div>
+              <div className="flex items-center justify-between"><span className="text-slate-400">Reporting manager</span><span className="font-medium text-slate-700">{employee.manager}</span></div>
+              <div className="flex items-center justify-between"><span className="text-slate-400">Employment type</span><span className="font-medium text-slate-700">{employee.employmentType}</span></div>
+              <div className="flex items-center justify-between"><span className="text-slate-400">Joined</span><span className="font-medium text-slate-700">{fmtDate(employee.joiningDate)}</span></div>
+              <div className="flex items-center justify-between"><span className="text-slate-400">Tenure</span><span className="font-medium text-slate-700">{tenure}</span></div>
+              <div className="flex items-center justify-between"><span className="text-slate-400">Location</span><span className="font-medium text-slate-700">{employee.location}</span></div>
             </div>
-            <div className="mt-5 border-t border-slate-100 pt-4 dark:border-white/[0.06]">
-              <div className="flex items-center justify-between text-[11px]"><span className="font-semibold text-slate-600 dark:text-slate-300">Profile completeness</span><span className="font-bold text-brand-600 dark:text-brand-400">{completeness}%</span></div>
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <div className="flex items-center justify-between text-[11px]"><span className="font-semibold text-slate-600">Profile completeness</span><span className="font-bold text-brand-600">{completeness}%</span></div>
               <ProgressBar value={completeness} className="mt-2" size="sm" />
               <p className="mt-2 text-[10px] leading-relaxed text-slate-400">Add missing documents and emergency details to complete this profile.</p>
             </div>
@@ -393,7 +393,7 @@ export default function EmployeeProfile() {
               <Badge tone="slate">{employee.skills.length}</Badge>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {employee.skills.map((s) => <span key={s} className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">{s}</span>)}
+              {employee.skills.map((s) => <span key={s} className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">{s}</span>)}
               {employee.skills.length === 0 && <p className="text-xs text-slate-400">No skills added yet.</p>}
             </div>
           </Card>
@@ -406,7 +406,7 @@ export default function EmployeeProfile() {
             {access.can('document.write') ? (
               <FileDrop compact label="Upload document" hint="PDF, DOCX or image · 10 MB" onFiles={addDocs} />
             ) : (
-              <p className="rounded-xl border border-dashed border-slate-200 px-3 py-3 text-center text-[11px] text-slate-400 dark:border-white/10" title={describeMissingPermission('document.write')}>
+              <p className="rounded-xl border border-dashed border-slate-200 px-3 py-3 text-center text-[11px] text-slate-400" title={describeMissingPermission('document.write')}>
                 Document upload requires the document write permission.
               </p>
             )}
@@ -414,14 +414,14 @@ export default function EmployeeProfile() {
               {employee.documents.slice(0, 4).map((doc) => (
                 <DocumentRow key={doc.id} doc={doc} onPreview={() => setPreview(doc)} onVerify={() => verifyDoc(doc.id)} onRemove={() => removeDoc(doc.id)} />
               ))}
-              {employee.documents.length === 0 && <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-white/10">No documents uploaded yet.</p>}
+              {employee.documents.length === 0 && <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400">No documents uploaded yet.</p>}
             </div>
             {employee.documents.length > 4 && (
-              <button onClick={() => document.querySelector<HTMLButtonElement>('[data-docs]')?.click()} className="mt-2 w-full text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">View all {employee.documents.length} documents</button>
+              <button onClick={() => document.querySelector<HTMLButtonElement>('[data-docs]')?.click()} className="mt-2 w-full text-[11px] font-semibold text-brand-600 hover:underline">View all {employee.documents.length} documents</button>
             )}
           </Card>
 
-          <Card className="bg-slate-900 p-5 text-white dark:bg-white/[0.04]">
+          <Card className="bg-slate-900 p-5 text-white">
             <div className="flex items-center gap-3">
               <Avatar name={employee.manager} size="md" />
               <div className="min-w-0">

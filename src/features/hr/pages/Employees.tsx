@@ -190,13 +190,13 @@ export default function Employees() {
       )}
       {useApi && employeesQuery.error && (
         <div className="text-center py-12">
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto dark:bg-rose-500/10 dark:border-rose-500/20">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto">
             <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-rose-900 dark:text-rose-300">Unable to load employees</h3>
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{employeesQuery.error}</p>
+            <h3 className="text-lg font-semibold text-rose-900">Unable to load employees</h3>
+            <p className="mt-2 text-sm text-rose-700">{employeesQuery.error}</p>
             <button
               onClick={() => employeesQuery.refetch()}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-300"
+              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700"
             >
               Retry
             </button>
@@ -213,7 +213,7 @@ export default function Employees() {
       )}
 
       <Card className="mt-4">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.05] xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center">
           <SearchInput value={search} onChange={setSearch} placeholder="Search by name, ID, email, role or department…" className="w-full xl:max-w-sm" />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:ml-auto xl:flex">
             <Select value={department} onChange={(e) => setDepartment(e.target.value)} className="min-w-[140px]">
@@ -239,18 +239,18 @@ export default function Employees() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-[11px] text-slate-500">
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          <span><b className="font-semibold text-slate-700 dark:text-slate-200">{filtered.length}</b> employees match your filters</span>
+          <span><b className="font-semibold text-slate-700">{filtered.length}</b> employees match your filters</span>
           {(search || department !== 'All' || status !== 'All' || type !== 'All') && (
-            <button onClick={() => { setSearch(''); setDepartment('All'); setStatus('All'); setType('All') }} className="ml-1 font-semibold text-brand-600 hover:underline dark:text-brand-400">Clear filters</button>
+            <button onClick={() => { setSearch(''); setDepartment('All'); setStatus('All'); setType('All') }} className="ml-1 font-semibold text-brand-600 hover:underline">Clear filters</button>
           )}
           <span className="ml-auto hidden items-center gap-1 sm:flex"><Building2 className="h-3 w-3" /> {new Set(filtered.map((e) => e.department)).size} departments</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px]">
-            <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+            <thead className="bg-slate-50/80">
               <tr>
                 <th className="table-head">Employee</th>
                 <th className="table-head">Department</th>
@@ -267,14 +267,14 @@ export default function Employees() {
                     <div className="flex items-center gap-3">
                       <Avatar name={fullName(e)} src={e.photo} size="md" />
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-slate-800 dark:text-slate-100">{fullName(e)}</p>
+                        <p className="truncate font-semibold text-slate-800">{fullName(e)}</p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400"><span>{e.id}</span><span className="h-1 w-1 rounded-full bg-slate-300" /><span className="truncate">{e.email}</span></p>
                       </div>
                     </div>
                   </td>
                   <td className="table-cell">{e.department}</td>
                   <td className="table-cell">
-                    <p className="max-w-[170px] truncate text-slate-700 dark:text-slate-300">{e.designation}</p>
+                    <p className="max-w-[170px] truncate text-slate-700">{e.designation}</p>
                     <p className="mt-0.5 text-[11px] text-slate-400">
                       {access.canViewSalary(e.id) ? `${fmtMoney(e.salary ?? 0, true)} / yr · ` : ''}{e.employmentType}
                     </p>
@@ -288,7 +288,7 @@ export default function Employees() {
                         <IconButton aria-label={`Edit ${fullName(e)}`} onClick={() => { setEditing(e as Employee); setModalOpen(true) }} title="Edit employee"><Pencil className="h-3.5 w-3.5" /></IconButton>
                       )}
                       {access.can('employee.delete') && (
-                        <IconButton aria-label={`Delete ${fullName(e)}`} onClick={() => setDeleting(e as Employee)} className="hover:text-rose-600 dark:hover:text-rose-400" title="Delete employee"><Trash2 className="h-3.5 w-3.5" /></IconButton>
+                        <IconButton aria-label={`Delete ${fullName(e)}`} onClick={() => setDeleting(e as Employee)} className="hover:text-rose-600" title="Delete employee"><Trash2 className="h-3.5 w-3.5" /></IconButton>
                       )}
                     </div>
                   </td>
@@ -327,13 +327,13 @@ export default function Employees() {
             const head = employeesList.find((e) => e.department === d.name && /director|head|vp|lead|manager/i.test(e.designation) && !e.managerId)
             return (
               <button key={d.id} onClick={() => { setDepartment(d.name); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="card card-hover flex items-center gap-3 p-4 text-left">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"><Building2 className="h-5 w-5" /></span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Building2 className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{d.name}</p>
+                  <p className="truncate text-sm font-semibold text-slate-800">{d.name}</p>
                   <p className="truncate text-[11px] text-slate-400">{head ? `${fullName(head)} · ${head.designation}` : `${d.head} · department head`}</p>
                 </div>
                 <div className="text-right">
-                  <p className="tabular text-lg font-bold text-slate-900 dark:text-white">{count}</p>
+                  <p className="tabular text-lg font-bold text-slate-900">{count}</p>
                   <p className="text-[10px] text-slate-400">people</p>
                 </div>
                 <ArrowUpRight className="h-4 w-4 text-slate-300" />

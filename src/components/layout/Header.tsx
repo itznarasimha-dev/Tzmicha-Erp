@@ -84,7 +84,7 @@ const UserAvatar: React.FC<UserAvatarProps> = ({ src, name, size = 'md', classNa
     <div
       className={clsx(
         sizeClasses[size],
-        'rounded-xl overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-200/80 dark:ring-slate-700/80 flex items-center justify-center',
+        'rounded-xl overflow-hidden shrink-0 bg-slate-100  ring-1 ring-slate-200/80  flex items-center justify-center',
         className
       )}
     >
@@ -372,12 +372,12 @@ export const Header: React.FC<HeaderProps> = ({
             else navigate('/admin/queries');
           }}
           type="button"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/80 transition-colors relative"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 transition-colors relative"
           title="Role Queries & Helpdesk Chat"
         >
           <MessageSquare className="w-4 h-4 text-indigo-600" />
           {openQueriesCount > 0 && (
-            <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-950" />
+            <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
           )}
         </button>
 
@@ -385,20 +385,20 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => setNotifOpen(!notifOpen)}
             type="button"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 dark:text-spte-slate-400 dark:hover:text-white dark:hover:bg-slate-800/80 transition-colors relative"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 transition-colors relative"
             title="Notifications"
           >
             <Bell className="w-4 h-4" />
             {unreadNotifs.length > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950" />
+              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500 ring-2 ring-white" />
             )}
           </button>
 
           {notifOpen && (
-            <div className="absolute right-[-48px] sm:right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[0_20px_50px_rgba(0,0,0,0.18)] p-3 z-[999] ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800 px-1">
+            <div className="absolute right-[-48px] sm:right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm rounded-2xl bg-white border border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.18)] p-3 z-[999] ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95 duration-150">
+              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 px-1">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 tracking-wide">Notifications</h4>
+                  <h4 className="text-xs font-bold text-slate-900 tracking-wide">Notifications</h4>
                   {unreadNotifs.length > 0 && (
                     <Badge variant="danger" size="sm">
                       {unreadNotifs.length} new
@@ -416,7 +416,7 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
 
-              <div className="max-h-72 overflow-y-auto py-1 space-y-1 divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="max-h-72 overflow-y-auto py-1 space-y-1 divide-y divide-slate-100">
                 {visibleNotifications.length === 0 ? (
                   <p className="text-xs text-slate-400 text-center py-6">No notifications yet</p>
                 ) : (
@@ -424,7 +424,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <div
                       key={n.id}
                       onClick={() => openNotification(n)}
-                      className="pt-2 flex items-start gap-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition-colors"
+                      className="pt-2 flex items-start gap-2.5 cursor-pointer hover:bg-slate-50 p-2 rounded-xl transition-colors"
                     >
                       <div className="mt-0.5 shrink-0">
                         {n.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
@@ -434,12 +434,12 @@ export const Header: React.FC<HeaderProps> = ({
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{n.title}</p>
+                          <p className="text-xs font-semibold text-slate-900 truncate">{n.title}</p>
                           {!n.read && (
                             <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 shrink-0" />
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5 leading-relaxed">{n.message}</p>
+                        <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-relaxed">{n.message}</p>
                         <p className="text-[10px] text-slate-400 mt-1 font-mono">
                           {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </p>
@@ -456,7 +456,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => setSettingsOpen(!settingsOpen)}
             type="button"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/80 transition-colors"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
             title="System Preferences"
           >
             <Settings className="w-4 h-4" />
@@ -464,13 +464,13 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Quick Settings Dropdown */}
           {settingsOpen && (
-            <div className="absolute right-[-24px] sm:right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-72 max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[0_20px_50px_rgba(0,0,0,0.18)] p-3.5 z-[999] ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95 duration-150">
-              <div className="pb-2.5 border-b border-slate-100 dark:border-slate-800">
+            <div className="absolute right-[-24px] sm:right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-72 max-w-sm rounded-2xl bg-white border border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.18)] p-3.5 z-[999] ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95 duration-150">
+              <div className="pb-2.5 border-b border-slate-100">
                 <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400">System Preferences</span>
-                <div className="text-xs font-medium text-slate-900 dark:text-slate-100 mt-0.5">{currentOrganization?.name || 'Tzmicha ERP'}</div>
+                <div className="text-xs font-medium text-slate-900 mt-0.5">{currentOrganization?.name || 'Tzmicha ERP'}</div>
               </div>
 
-              <div className="py-2.5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+              <div className="py-2.5 space-y-2 text-xs text-slate-700">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Subscription Tier:</span>
                   <Badge variant="purple" size="sm">
@@ -479,15 +479,15 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Team Code:</span>
-                  <span className="font-mono font-medium text-slate-900 dark:text-slate-100">{currentOrganization?.teamId || 'APEX-2026'}</span>
+                  <span className="font-mono font-medium text-slate-900">{currentOrganization?.teamId || 'APEX-2026'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Currency Mode:</span>
-                  <span className="font-medium text-slate-900 dark:text-slate-100">{currentOrganization?.currency || 'INR (₹)'}</span>
+                  <span className="font-medium text-slate-900">{currentOrganization?.currency || 'INR (₹)'}</span>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+              <div className="pt-2 border-t border-slate-100 space-y-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -505,7 +505,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setSettingsOpen(false);
                     navigate('/admin/organizations');
                   }}
-                  className="w-full text-center py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="w-full text-center py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
                 >
                   View Organization Profile
                 </button>
@@ -518,23 +518,23 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => setUserMenuOpen(!userMenuOpen)}
-            className="flex items-center gap-1.5 pl-1 pr-1.5 py-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 pl-1 pr-1.5 py-1 rounded-xl hover:bg-slate-100/80 transition-colors cursor-pointer"
             title="User Account"
           >
             <div className="relative">
               <UserAvatar src={currentUser.avatar} name={currentUser.name} size="md" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-950" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white" />
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
           </button>
 
           {/* User Menu Dropdown */}
           {userMenuOpen && (
-            <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-84 max-w-sm max-h-[calc(100vh-5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[0_20px_50px_rgba(0,0,0,0.18)] p-3 z-[999] ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95 duration-150">
-              <div className="px-2 pb-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
+            <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-84 max-w-sm max-h-[calc(100vh-5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white border border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.18)] p-3 z-[999] ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95 duration-150">
+              <div className="px-2 pb-2.5 border-b border-slate-100 flex items-center gap-2.5">
                 <UserAvatar src={currentUser.avatar} name={currentUser.name} size="lg" />
                 <div className="min-w-0 flex-1">
-                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 block truncate">{currentUser.name}</span>
+                  <span className="text-xs font-semibold text-slate-900 block truncate">{currentUser.name}</span>
                   <span className="text-[11px] text-slate-500 block truncate font-light">{currentUser.email}</span>
                   <div className="mt-1 flex items-center gap-1.5">
                     <Badge variant={getRoleBadgeVariant(currentUser.role)} size="sm">
@@ -551,7 +551,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setUserMenuOpen(false);
                     setProfilePicModalOpen(true);
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer"
                 >
                   <Camera className="w-4 h-4 text-indigo-600" />
                   <span>Update Profile Picture</span>
@@ -563,7 +563,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setUserMenuOpen(false);
                     navigate('/admin/users');
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   <Users className="w-4 h-4 text-slate-400" />
                   <span>Personnel Directory</span>
@@ -582,7 +582,7 @@ export const Header: React.FC<HeaderProps> = ({
                     else if (role === 'hr') navigate('/hr/queries');
                     else navigate('/admin/queries');
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4 text-indigo-500" />
                   <span>Queries &amp; Helpdesk Chat</span>
@@ -594,9 +594,9 @@ export const Header: React.FC<HeaderProps> = ({
                     setUserMenuOpen(false);
                     setLeaveModalOpen(true);
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer"
                 >
-                  <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <Calendar className="w-4 h-4 text-amber-600" />
                   <span>Request Leave / Time-Off</span>
                 </button>
 
@@ -607,9 +607,9 @@ export const Header: React.FC<HeaderProps> = ({
                       setUserMenuOpen(false);
                       navigate(currentUser.role === 'admin' ? '/admin/attendance' : '/hr/leaves');
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
                   >
-                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <Check className="w-4 h-4 text-emerald-600" />
                     <span>Review &amp; Approve Leaves ({(leaveRequests || []).filter((l) => l.status === 'pending').length} Pending)</span>
                   </button>
                 )}
@@ -620,7 +620,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setUserMenuOpen(false);
                     navigate('/admin/organizations');
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   <Building2 className="w-4 h-4 text-slate-400" />
                   <span>Organization Profile</span>
@@ -632,7 +632,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setUserMenuOpen(false);
                     navigate('/admin/subscription');
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   <CreditCard className="w-4 h-4 text-slate-400" />
                   <span>Subscription Plans</span>
@@ -644,21 +644,21 @@ export const Header: React.FC<HeaderProps> = ({
                     setUserMenuOpen(false);
                     navigate('/admin/audit-logs');
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   <Shield className="w-4 h-4 text-slate-400" />
                   <span>Audit Logs</span>
                 </button>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => {
                     setUserMenuOpen(false);
                     handleSignOut();
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Sign Out</span>
@@ -689,14 +689,14 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Universal Employee Leave Request Modal (All Roles) */}
       {leaveModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 shadow-xl space-y-4">
             <div className="flex justify-between items-start">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-amber-600" />
                   Submit Leave Request
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Request planned or emergency leave. Routes directly to Admin and HR desks.
                 </p>
               </div>
@@ -704,23 +704,23 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {leaveSubmittedNotice ? (
-              <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-2">
-                <Check className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
-                <h4 className="font-bold text-emerald-900 dark:text-emerald-200 text-sm">Leave Request Submitted!</h4>
-                <p className="text-xs text-emerald-700 dark:text-emerald-300">
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+                <Check className="w-8 h-8 text-emerald-600 mx-auto" />
+                <h4 className="font-bold text-emerald-900 text-sm">Leave Request Submitted!</h4>
+                <p className="text-xs text-emerald-700">
                   Notification dispatched to HR and Administrator.
                 </p>
               </div>
             ) : (
               <form onSubmit={handleLeaveSubmit} className="space-y-3.5 text-xs">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Leave Category
                   </label>
                   <select
                     value={leaveType}
                     onChange={(e) => setLeaveType(e.target.value as any)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium"
                   >
                     <option value="casual">Casual Leave (Personal / Planned)</option>
                     <option value="sick">Sick / Medical Leave</option>
@@ -731,34 +731,34 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       Start Date
                     </label>
                     <input
                       type="date"
                       value={leaveStartDate}
                       onChange={(e) => setLeaveStartDate(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       End Date
                     </label>
                     <input
                       type="date"
                       value={leaveEndDate}
                       onChange={(e) => setLeaveEndDate(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium"
                       required
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Duration (Days)
                   </label>
                   <input
@@ -767,13 +767,13 @@ export const Header: React.FC<HeaderProps> = ({
                     step="0.5"
                     value={leaveDays}
                     onChange={(e) => setLeaveDays(Number(e.target.value))}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium font-mono"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium font-mono"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Reason / Handover Notes
                   </label>
                   <textarea
@@ -781,16 +781,16 @@ export const Header: React.FC<HeaderProps> = ({
                     value={leaveReason}
                     onChange={(e) => setLeaveReason(e.target.value)}
                     placeholder="Briefly state reason for leave and any colleague covering urgent tasks..."
-                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium"
                     required
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setLeaveModalOpen(false)}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                   >
                     Cancel
                   </button>

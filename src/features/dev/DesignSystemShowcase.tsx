@@ -95,9 +95,9 @@ export const DesignSystemShowcase: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={toggleDarkMode} icon={<Sun className="w-4 h-4 dark:hidden" />}>
-            <span className="hidden dark:inline">Light Mode</span>
-            <span className="dark:hidden">Dark Mode</span>
+          <Button variant="secondary" size="sm" onClick={toggleDarkMode} icon={<Sun className="w-4 h-4" />}>
+            <span className="hidden">Light Mode</span>
+            <span className="">Dark Mode</span>
           </Button>
           <Button variant="primary" size="sm" onClick={() => setIsModalOpen(true)}>
             Open Sample Modal

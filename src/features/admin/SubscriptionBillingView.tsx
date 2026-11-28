@@ -409,7 +409,7 @@ export const SubscriptionBillingView: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
               Subscription &amp; Billing
             </h1>
             <Badge variant="purple" size="sm">
@@ -420,7 +420,7 @@ export const SubscriptionBillingView: React.FC = () => {
               {statusBadge.label}
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Manage your enterprise license tier, plan renewals, tax invoices, and regional multi-depot operational capacity.
           </p>
         </div>
@@ -428,18 +428,18 @@ export const SubscriptionBillingView: React.FC = () => {
         {/* Top Action Buttons & Reviewer State Simulator */}
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Reviewer State Simulator Dropdown */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs">
             <Sliders className="w-3.5 h-3.5 text-slate-400 ml-1.5" />
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 hidden sm:inline">UI State:</span>
+            <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">UI State:</span>
             <select
               value={simulatedExpiryState}
               onChange={(e) => setSimulatedExpiryState(e.target.value as any)}
-              className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer py-1 pr-1"
+              className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer py-1 pr-1"
               title="Switch UI state to preview warning banners"
             >
-              <option value="normal" className="dark:bg-slate-900">Active (33 Days Left)</option>
-              <option value="expiring_soon" className="dark:bg-slate-900">Expiring Soon (4 Days Warning)</option>
-              <option value="expired" className="dark:bg-slate-900">Expired (0 Days Critical)</option>
+              <option value="normal" className="">Active (33 Days Left)</option>
+              <option value="expiring_soon" className="">Expiring Soon (4 Days Warning)</option>
+              <option value="expired" className="">Expired (0 Days Critical)</option>
             </select>
           </div>
 
@@ -457,19 +457,19 @@ export const SubscriptionBillingView: React.FC = () => {
 
       {/* Prominent Expiry Warning Banner (Conditioned on Days Remaining) */}
       {simulatedExpiryState === 'expiring_soon' && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-800/80 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
+        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wide">
+                <h3 className="text-sm font-bold text-amber-900 uppercase tracking-wide">
                   Urgent: Subscription Expiring in {daysRemaining} Days
                 </h3>
                 <Badge variant="warning" size="sm">Action Required</Badge>
               </div>
-              <p className="text-xs text-amber-800 dark:text-amber-300 mt-1 leading-relaxed">
+              <p className="text-xs text-amber-800 mt-1 leading-relaxed">
                 Your license for <strong>{org.plan} Multi-Tenant</strong> expires on <strong>{expiryDate}</strong>.
                 Renew now to maintain uninterrupted access to multi-depot stock allocation, inward GRN validation, and sales order processing.
               </p>
@@ -480,7 +480,7 @@ export const SubscriptionBillingView: React.FC = () => {
               onClick={() => setGracePeriodModalOpen(true)}
               variant="secondary"
               size="sm"
-              className="text-xs flex-1 sm:flex-none border-amber-300 text-amber-900 dark:text-amber-200"
+              className="text-xs flex-1 sm:flex-none border-amber-300 text-amber-900"
             >
               Request 7-Day Extension
             </Button>
@@ -499,19 +499,19 @@ export const SubscriptionBillingView: React.FC = () => {
 
       {/* Critical Expired Alert Banner */}
       {simulatedExpiryState === 'expired' && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-400 dark:border-rose-800/80 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
+        <div className="p-4 sm:p-5 rounded-2xl bg-rose-50 border-2 border-rose-400 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
               <AlertOctagon className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wide">
+                <h3 className="text-sm font-bold text-rose-900 uppercase tracking-wide">
                   Critical Alert: License Expired on {expiryDate}
                 </h3>
                 <Badge variant="danger" size="sm">Read-Only Mode Active</Badge>
               </div>
-              <p className="text-xs text-rose-800 dark:text-rose-300 mt-1 leading-relaxed">
+              <p className="text-xs text-rose-800 mt-1 leading-relaxed">
                 Your ERP subscription is past due. Field Sales order generation and Store Keeper inward GRN creation have been locked in compliance with corporate safety rules. Recharge your license immediately to re-enable operational access.
               </p>
             </div>
@@ -676,15 +676,15 @@ export const SubscriptionBillingView: React.FC = () => {
         </div>
 
         {/* Enterprise Billing & Legal Entity Info Card (4 Cols) */}
-        <div className="lg:col-span-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
+        <div className="lg:col-span-4 rounded-3xl bg-white border border-slate-200 p-6 flex flex-col justify-between shadow-sm">
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-slate-100 text-indigo-600 flex items-center justify-center font-bold">
                   <Building2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                     Billed Entity Details
                   </h3>
                   <span className="text-[11px] text-slate-400">Registered Tax Profile</span>
@@ -696,33 +696,33 @@ export const SubscriptionBillingView: React.FC = () => {
             <div className="mt-4 space-y-3 text-xs">
               <div>
                 <span className="text-slate-400 text-[11px] block">Corporate Entity Name:</span>
-                <span className="font-bold text-slate-800 dark:text-slate-200">{org.legalName || org.name}</span>
+                <span className="font-bold text-slate-800">{org.legalName || org.name}</span>
               </div>
               <div>
                 <span className="text-slate-400 text-[11px] block">GST Identification No. (GSTIN):</span>
-                <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-md inline-block mt-0.5">
+                <span className="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md inline-block mt-0.5">
                   {org.taxGstNumber || '07AAACA1234F1Z5'}
                 </span>
               </div>
               <div>
                 <span className="text-slate-400 text-[11px] block">Billing Admin / Contact:</span>
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+                <span className="font-medium text-slate-700">
                   {org.adminName || 'Rajesh Verma'} ({org.adminEmail || 'rajesh.verma@apexflow-erp.com'})
                 </span>
               </div>
               <div>
                 <span className="text-slate-400 text-[11px] block">Place of Supply / State:</span>
-                <span className="font-medium text-slate-700 dark:text-slate-300">07 - Delhi NCR (IGST/CGST Applicable)</span>
+                <span className="font-medium text-slate-700">07 - Delhi NCR (IGST/CGST Applicable)</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div className="mt-5 pt-4 border-t border-slate-100 space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => navigate('/admin/customers')}
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer text-left"
+                className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer text-left"
               >
                 <span className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-indigo-600" />
@@ -733,7 +733,7 @@ export const SubscriptionBillingView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/admin/orders')}
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer text-left"
+                className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer text-left"
               >
                 <span className="flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-emerald-600" />
@@ -752,7 +752,7 @@ export const SubscriptionBillingView: React.FC = () => {
       {/* SECTION: RESOURCE CONSUMPTION & QUOTA METERS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* User Seats Quota */}
-        <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+        <div className="rounded-2xl p-4 bg-white border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-500 font-semibold flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-indigo-500" />
@@ -762,10 +762,10 @@ export const SubscriptionBillingView: React.FC = () => {
               {limits.maxEmployees > 50 ? 'Unlimited' : `${currentUsersCount}/${limits.maxEmployees}`}
             </Badge>
           </div>
-          <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+          <div className="text-xl font-bold text-slate-900">
             {currentUsersCount} <span className="text-xs font-normal text-slate-400">Personnel Registered</span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
             <div
               className="h-full rounded-full bg-indigo-500"
               style={{ width: `${limits.maxEmployees > 50 ? 25 : Math.min(100, (currentUsersCount / limits.maxEmployees) * 100)}%` }}
@@ -774,7 +774,7 @@ export const SubscriptionBillingView: React.FC = () => {
         </div>
 
         {/* Operational Depots Quota */}
-        <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+        <div className="rounded-2xl p-4 bg-white border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-500 font-semibold flex items-center gap-1.5">
               <Warehouse className="w-3.5 h-3.5 text-emerald-500" />
@@ -784,10 +784,10 @@ export const SubscriptionBillingView: React.FC = () => {
               {limits.maxWarehouses > 50 ? 'Unlimited' : `${currentDepotsCount}/${limits.maxWarehouses}`}
             </Badge>
           </div>
-          <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+          <div className="text-xl font-bold text-slate-900">
             {currentDepotsCount} <span className="text-xs font-normal text-slate-400">Warehouses Active</span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
             <div
               className="h-full rounded-full bg-emerald-500"
               style={{ width: `${limits.maxWarehouses > 50 ? 30 : Math.min(100, (currentDepotsCount / limits.maxWarehouses) * 100)}%` }}
@@ -796,7 +796,7 @@ export const SubscriptionBillingView: React.FC = () => {
         </div>
 
         {/* Regional Territories Quota */}
-        <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+        <div className="rounded-2xl p-4 bg-white border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-500 font-semibold flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-amber-500" />
@@ -806,10 +806,10 @@ export const SubscriptionBillingView: React.FC = () => {
               {limits.maxRegions > 50 ? 'Unlimited' : `${currentRegionsCount}/${limits.maxRegions}`}
             </Badge>
           </div>
-          <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+          <div className="text-xl font-bold text-slate-900">
             {currentRegionsCount} <span className="text-xs font-normal text-slate-400">Territories Configured</span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
             <div
               className="h-full rounded-full bg-amber-500"
               style={{ width: `${limits.maxRegions > 50 ? 40 : Math.min(100, (currentRegionsCount / limits.maxRegions) * 100)}%` }}
@@ -818,7 +818,7 @@ export const SubscriptionBillingView: React.FC = () => {
         </div>
 
         {/* Master Product Catalog SKUs */}
-        <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+        <div className="rounded-2xl p-4 bg-white border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-500 font-semibold flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-purple-500" />
@@ -826,10 +826,10 @@ export const SubscriptionBillingView: React.FC = () => {
             </span>
             <Badge variant="purple" size="sm">24% Utilized</Badge>
           </div>
-          <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+          <div className="text-xl font-bold text-slate-900">
             {currentProductsCount || 34} <span className="text-xs font-normal text-slate-400">/ 10,000 Catalog SKUs</span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
             <div className="h-full rounded-full bg-purple-500" style={{ width: '24%' }} />
           </div>
         </div>
@@ -839,24 +839,24 @@ export const SubscriptionBillingView: React.FC = () => {
       <div className="space-y-4 pt-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-indigo-600" />
               Available Plans &amp; Recharge Tiers
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500">
               Select your preferred operational tier or renew the current package with instant license provisioning.
             </p>
           </div>
 
           {/* Billing Duration Switcher Pills */}
-          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 self-start sm:self-auto overflow-x-auto max-w-full">
+          <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-200 self-start sm:self-auto overflow-x-auto max-w-full">
             <button
               type="button"
               onClick={() => setSelectedCycle('monthly')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
                 selectedCycle === 'monthly'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white  text-slate-900  shadow-sm'
+                  : 'text-slate-600  hover:text-slate-900'
               }`}
             >
               Monthly
@@ -866,8 +866,8 @@ export const SubscriptionBillingView: React.FC = () => {
               onClick={() => setSelectedCycle('quarterly')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
                 selectedCycle === 'quarterly'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white  text-slate-900  shadow-sm'
+                  : 'text-slate-600  hover:text-slate-900'
               }`}
             >
               Quarterly <span className="text-[10px] text-emerald-600 font-semibold">-5%</span>
@@ -877,8 +877,8 @@ export const SubscriptionBillingView: React.FC = () => {
               onClick={() => setSelectedCycle('half_yearly')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
                 selectedCycle === 'half_yearly'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white  text-slate-900  shadow-sm'
+                  : 'text-slate-600  hover:text-slate-900'
               }`}
             >
               Half-Yearly <span className="text-[10px] text-emerald-600 font-semibold">-10%</span>
@@ -889,7 +889,7 @@ export const SubscriptionBillingView: React.FC = () => {
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                 selectedCycle === 'yearly'
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-indigo-600'
+                  : 'text-slate-600  hover:text-indigo-600'
               }`}
             >
               Yearly
@@ -912,8 +912,8 @@ export const SubscriptionBillingView: React.FC = () => {
                 key={plan.tier}
                 className={`rounded-3xl p-6 transition-all relative flex flex-col justify-between ${
                   plan.isRecommended
-                    ? 'bg-gradient-to-b from-indigo-50/60 via-white to-white dark:from-slate-800 dark:to-slate-900 border-2 border-indigo-500 shadow-xl'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md'
+                    ? 'bg-gradient-to-b from-indigo-50/60 via-white to-white   border-2 border-indigo-500 shadow-xl'
+                    : 'bg-white  border border-slate-200  shadow-sm hover:shadow-md'
                 }`}
               >
                 {/* Badges */}
@@ -927,26 +927,26 @@ export const SubscriptionBillingView: React.FC = () => {
 
                 <div>
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-lg font-bold text-slate-900">
                       {plan.name}
                     </h3>
                     {isCurrent && (
                       <Badge variant="purple" size="sm">Current Plan</Badge>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 min-h-[36px]">
+                  <p className="text-xs text-slate-500 mt-1 min-h-[36px]">
                     {plan.tagline}
                   </p>
 
                   {/* Price Block */}
-                  <div className="mt-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="mt-5 pb-5 border-b border-slate-100">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-bold text-slate-900 dark:text-slate-100">
+                      <span className="text-3xl font-bold text-slate-900">
                         ₹{pricing.monthlyEffective.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs text-slate-400 font-medium">/ month</span>
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+                    <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
                       <span>Billed ₹{pricing.taxableBase.toLocaleString('en-IN')} per {cycleInfo.label}</span>
                       {cycleInfo.discountPct > 0 && (
                         <span className="text-emerald-600 font-bold">({cycleInfo.saveTag})</span>
@@ -955,16 +955,16 @@ export const SubscriptionBillingView: React.FC = () => {
                   </div>
 
                   {/* Quota Highlights */}
-                  <div className="py-4 border-b border-slate-100 dark:border-slate-800 space-y-2 text-xs">
-                    <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+                  <div className="py-4 border-b border-slate-100 space-y-2 text-xs">
+                    <div className="flex items-center gap-2 font-bold text-slate-800">
                       <Users className="w-4 h-4 text-indigo-500 shrink-0" />
                       <span>{plan.maxEmployees}</span>
                     </div>
-                    <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+                    <div className="flex items-center gap-2 font-bold text-slate-800">
                       <MapPin className="w-4 h-4 text-amber-500 shrink-0" />
                       <span>{plan.maxRegions}</span>
                     </div>
-                    <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+                    <div className="flex items-center gap-2 font-bold text-slate-800">
                       <Warehouse className="w-4 h-4 text-emerald-500 shrink-0" />
                       <span>{plan.maxWarehouses}</span>
                     </div>
@@ -976,7 +976,7 @@ export const SubscriptionBillingView: React.FC = () => {
                       Included Capabilities
                     </span>
                     {plan.features.map((feat, idx) => (
-                      <div key={idx} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      <div key={idx} className="flex items-start gap-2 text-xs text-slate-600">
                         <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                         <span>{feat}</span>
                       </div>
@@ -985,7 +985,7 @@ export const SubscriptionBillingView: React.FC = () => {
                 </div>
 
                 {/* Plan Action CTA */}
-                <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="mt-8 pt-4 border-t border-slate-100">
                   <Button
                     onClick={() => handleOpenRechargeModal(plan)}
                     variant={plan.isRecommended ? 'primary' : 'secondary'}
@@ -1012,35 +1012,35 @@ export const SubscriptionBillingView: React.FC = () => {
       </div>
 
       {/* SECTION 6: NAVIGATION TO DEDICATED BILLING LEDGER & MASTER TRACEABILITY PAGE */}
-      <div className="rounded-3xl bg-gradient-to-r from-indigo-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-indigo-950/30 dark:to-slate-900 border-2 border-indigo-200/80 dark:border-indigo-800/80 p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="rounded-3xl bg-gradient-to-r from-indigo-50 via-purple-50 to-slate-50 border-2 border-indigo-200/80 p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-3 max-w-2xl">
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-xl bg-indigo-600 text-white shadow-sm">
               <Layers className="w-5 h-5" />
             </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
               Dedicated Billing Registry Module
             </span>
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
             Billing Ledger &amp; Master Traceability Matrix
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             Customer IDs, Supplier IDs, Sales/Purchase Order IDs, and Product Batches allocated under this tenant quota have been organized into a dedicated Master Traceability and Billing page.
           </p>
 
           <div className="flex items-center gap-2 flex-wrap pt-1">
-            <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
-              <strong className="text-indigo-600 dark:text-indigo-400 font-mono">{customerCount}</strong> Customers
+            <span className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
+              <strong className="text-indigo-600 font-mono">{customerCount}</strong> Customers
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
-              <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{supplierCount}</strong> Suppliers
+            <span className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
+              <strong className="text-emerald-600 font-mono">{supplierCount}</strong> Suppliers
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
-              <strong className="text-amber-600 dark:text-amber-400 font-mono">{orderCount}</strong> Orders &amp; POs
+            <span className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
+              <strong className="text-amber-600 font-mono">{orderCount}</strong> Orders &amp; POs
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
-              <strong className="text-purple-600 dark:text-purple-400 font-mono">{batchCount}</strong> Batches Tracked
+            <span className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
+              <strong className="text-purple-600 font-mono">{batchCount}</strong> Batches Tracked
             </span>
           </div>
         </div>
@@ -1081,37 +1081,37 @@ export const SubscriptionBillingView: React.FC = () => {
           {paymentSuccessData ? (
             /* SUCCESS STATE */
             <div className="text-center py-6 px-2 space-y-4 animate-in fade-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-inner">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
                 <Check className="w-8 h-8" />
               </div>
 
               <div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                <h3 className="text-xl font-bold text-slate-900">
                   Payment Confirmed &amp; License Provisioned!
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+                <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
                   Your subscription to <strong>{paymentSuccessData.planName}</strong> has been successfully renewed and applied to team <strong>{org.teamId}</strong>.
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 max-w-md mx-auto text-left text-xs space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 max-w-md mx-auto text-left text-xs space-y-2">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Invoice Number:</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{paymentSuccessData.id}</span>
+                  <span className="font-mono font-bold text-slate-900">{paymentSuccessData.id}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Transaction UTR:</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{paymentSuccessData.transactionId}</span>
+                  <span className="font-mono font-bold text-slate-900">{paymentSuccessData.transactionId}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Total Paid:</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                  <span className="font-bold text-emerald-600 font-mono">
                     ₹{paymentSuccessData.totalAmount.toLocaleString('en-IN')}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">New Validity Period:</span>
-                  <span className="font-medium text-slate-800 dark:text-slate-200">{paymentSuccessData.validityRange}</span>
+                  <span className="font-medium text-slate-800">{paymentSuccessData.validityRange}</span>
                 </div>
               </div>
 
@@ -1141,24 +1141,24 @@ export const SubscriptionBillingView: React.FC = () => {
             /* CHECKOUT / CONFIRMATION STATE */
             <div className="space-y-6">
               {/* Step 1: Selected Plan & Cycle Overview */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-slate-800 dark:to-slate-800/80 border border-indigo-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wide">
+                    <span className="text-xs font-bold text-indigo-700 uppercase tracking-wide">
                       Selected Plan
                     </span>
                     <Badge variant="purple" size="sm">{targetPlan.tier}</Badge>
                   </div>
-                  <h4 className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                  <h4 className="text-lg font-bold text-slate-900 mt-0.5">
                     {targetPlan.name}
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500">
                     {targetPlan.maxEmployees} • {targetPlan.maxRegions} • {targetPlan.maxWarehouses}
                   </p>
                 </div>
 
                 {/* Change Cycle inside modal */}
-                <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+                <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 text-xs">
                   <span className="text-[11px] font-bold text-slate-400 px-1.5">Cycle:</span>
                   {(['monthly', 'quarterly', 'half_yearly', 'yearly'] as BillingCycle[]).map((c) => (
                     <button
@@ -1168,7 +1168,7 @@ export const SubscriptionBillingView: React.FC = () => {
                       className={`px-2.5 py-1 rounded-lg font-bold capitalize transition-all cursor-pointer ${
                         targetCycle === c
                           ? 'bg-indigo-600 text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                          : 'text-slate-600  hover:text-slate-900'
                       }`}
                     >
                       {c.replace('_', '-')}
@@ -1179,7 +1179,7 @@ export const SubscriptionBillingView: React.FC = () => {
 
               {/* Step 2: Payment Method Selection */}
               <div className="space-y-3">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block uppercase tracking-wider">
+                <label className="text-xs font-bold text-slate-700 block uppercase tracking-wider">
                   Select Corporate Payment Gateway
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1188,13 +1188,13 @@ export const SubscriptionBillingView: React.FC = () => {
                     onClick={() => setPaymentMethod('upi')}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                       paymentMethod === 'upi'
-                        ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                        ? 'border-indigo-600 bg-indigo-50/50  ring-2 ring-indigo-500/20'
+                        : 'border-slate-200  hover:border-slate-300'
                     }`}
                   >
                     <QrCode className="w-5 h-5 text-indigo-600 mb-2" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100">UPI / QR Code</div>
+                      <div className="text-xs font-bold text-slate-900">UPI / QR Code</div>
                       <div className="text-[10px] text-slate-400">GPay, PhonePe, Paytm</div>
                     </div>
                   </button>
@@ -1204,13 +1204,13 @@ export const SubscriptionBillingView: React.FC = () => {
                     onClick={() => setPaymentMethod('netbanking')}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                       paymentMethod === 'netbanking'
-                        ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                        ? 'border-indigo-600 bg-indigo-50/50  ring-2 ring-indigo-500/20'
+                        : 'border-slate-200  hover:border-slate-300'
                     }`}
                   >
                     <Building2 className="w-5 h-5 text-indigo-600 mb-2" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100">Net Banking</div>
+                      <div className="text-xs font-bold text-slate-900">Net Banking</div>
                       <div className="text-[10px] text-slate-400">HDFC, ICICI, SBI, Axis</div>
                     </div>
                   </button>
@@ -1220,13 +1220,13 @@ export const SubscriptionBillingView: React.FC = () => {
                     onClick={() => setPaymentMethod('card')}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                       paymentMethod === 'card'
-                        ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                        ? 'border-indigo-600 bg-indigo-50/50  ring-2 ring-indigo-500/20'
+                        : 'border-slate-200  hover:border-slate-300'
                     }`}
                   >
                     <CreditCard className="w-5 h-5 text-indigo-600 mb-2" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100">Corporate Card</div>
+                      <div className="text-xs font-bold text-slate-900">Corporate Card</div>
                       <div className="text-[10px] text-slate-400">Visa, MasterCard, Amex</div>
                     </div>
                   </button>
@@ -1236,13 +1236,13 @@ export const SubscriptionBillingView: React.FC = () => {
                     onClick={() => setPaymentMethod('wire')}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                       paymentMethod === 'wire'
-                        ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                        ? 'border-indigo-600 bg-indigo-50/50  ring-2 ring-indigo-500/20'
+                        : 'border-slate-200  hover:border-slate-300'
                     }`}
                   >
                     <FileText className="w-5 h-5 text-indigo-600 mb-2" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100">NEFT / RTGS</div>
+                      <div className="text-xs font-bold text-slate-900">NEFT / RTGS</div>
                       <div className="text-[10px] text-slate-400">Virtual Bank Account</div>
                     </div>
                   </button>
@@ -1250,12 +1250,12 @@ export const SubscriptionBillingView: React.FC = () => {
 
                 {/* Sub-form based on selected payment method */}
                 {paymentMethod === 'upi' && (
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-4">
                     <div className="w-20 h-20 bg-white p-1 rounded-xl border border-slate-200 shadow-sm shrink-0 flex items-center justify-center">
                       <QrCode className="w-16 h-16 text-slate-900" />
                     </div>
                     <div className="text-xs space-y-1">
-                      <div className="font-bold text-slate-900 dark:text-slate-100">
+                      <div className="font-bold text-slate-900">
                         Scan with any UPI App or enter VPA
                       </div>
                       <div className="text-slate-500">
@@ -1269,12 +1269,12 @@ export const SubscriptionBillingView: React.FC = () => {
                 )}
 
                 {paymentMethod === 'netbanking' && (
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
-                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">Select Bank:</label>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <label className="text-xs font-semibold text-slate-600">Select Bank:</label>
                     <select
                       value={selectedBank}
                       onChange={(e) => setSelectedBank(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold"
+                      className="w-full px-3 py-2 rounded-xl text-xs bg-white border border-slate-200 text-slate-800 font-semibold"
                     >
                       <option>HDFC Bank Corporate</option>
                       <option>ICICI Corporate Banking</option>
@@ -1286,7 +1286,7 @@ export const SubscriptionBillingView: React.FC = () => {
                 )}
 
                 {paymentMethod === 'card' && (
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="col-span-2">
                         <label className="text-[11px] font-semibold text-slate-500 block mb-1">Card Number</label>
@@ -1294,7 +1294,7 @@ export const SubscriptionBillingView: React.FC = () => {
                           type="text"
                           value={cardDetails.number}
                           onChange={(e) => setCardDetails({ ...cardDetails, number: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold"
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono text-xs font-semibold"
                         />
                       </div>
                       <div>
@@ -1303,7 +1303,7 @@ export const SubscriptionBillingView: React.FC = () => {
                           type="text"
                           value={cardDetails.name}
                           onChange={(e) => setCardDetails({ ...cardDetails, name: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -1313,7 +1313,7 @@ export const SubscriptionBillingView: React.FC = () => {
                             type="text"
                             value={cardDetails.expiry}
                             onChange={(e) => setCardDetails({ ...cardDetails, expiry: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-center"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-center"
                           />
                         </div>
                         <div>
@@ -1323,7 +1323,7 @@ export const SubscriptionBillingView: React.FC = () => {
                             value={cardDetails.cvv}
                             maxLength={4}
                             onChange={(e) => setCardDetails({ ...cardDetails, cvv: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-center"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-center"
                           />
                         </div>
                       </div>
@@ -1332,10 +1332,10 @@ export const SubscriptionBillingView: React.FC = () => {
                 )}
 
                 {paymentMethod === 'wire' && (
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2">
                     <div className="flex justify-between">
                       <span className="text-slate-500">Virtual Beneficiary:</span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200">Tzmicha Technologies Pvt Ltd</span>
+                      <span className="font-bold text-slate-800">Tzmicha Technologies Pvt Ltd</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Virtual Account No:</span>
@@ -1343,7 +1343,7 @@ export const SubscriptionBillingView: React.FC = () => {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">IFSC Code:</span>
-                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200">ICIC0000104</span>
+                      <span className="font-mono font-bold text-slate-800">ICIC0000104</span>
                     </div>
                   </div>
                 )}
@@ -1351,7 +1351,7 @@ export const SubscriptionBillingView: React.FC = () => {
 
               {/* Step 3: Coupon Code Input */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block uppercase tracking-wider">
+                <label className="text-xs font-bold text-slate-700 block uppercase tracking-wider">
                   Promotional or Enterprise Voucher Code
                 </label>
                 <div className="flex items-center gap-2">
@@ -1362,7 +1362,7 @@ export const SubscriptionBillingView: React.FC = () => {
                       placeholder="Try GROWTH20 or ANNUAL20..."
                       value={couponCode}
                       onChange={(e) => setCouponCode(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 uppercase font-mono font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
+                      className="w-full pl-8 pr-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 uppercase font-mono font-bold text-slate-900 placeholder-slate-400 focus:outline-none"
                     />
                   </div>
                   <Button
@@ -1390,34 +1390,34 @@ export const SubscriptionBillingView: React.FC = () => {
                 const { months } = getCycleDetails(targetCycle);
 
                 return (
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                    <div className="flex justify-between text-slate-600">
                       <span>Base Plan Price ({months} months @ ₹{targetPlan.monthlyBasePrice.toLocaleString('en-IN')}/mo):</span>
                       <span className="font-mono">₹{costs.gross.toLocaleString('en-IN')}</span>
                     </div>
 
                     {costs.cycleDiscount > 0 && (
-                      <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                      <div className="flex justify-between text-emerald-600">
                         <span>Billing Cycle Savings ({getCycleDetails(targetCycle).saveTag}):</span>
                         <span className="font-mono font-semibold">-₹{costs.cycleDiscount.toLocaleString('en-IN')}</span>
                       </div>
                     )}
 
                     {costs.extraPromoDiscount > 0 && (
-                      <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                      <div className="flex justify-between text-emerald-600">
                         <span>Voucher Discount ({couponCode.toUpperCase()} - {appliedDiscount}%):</span>
                         <span className="font-mono font-semibold">-₹{costs.extraPromoDiscount.toLocaleString('en-IN')}</span>
                       </div>
                     )}
 
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                    <div className="flex justify-between text-slate-600">
                       <span>GST @ 18% (CGST 9% + SGST 9%):</span>
                       <span className="font-mono">₹{costs.gst18.toLocaleString('en-IN')}</span>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between items-baseline text-slate-900 dark:text-slate-100 font-bold">
+                    <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline text-slate-900 font-bold">
                       <span className="text-sm">Net Total Payable:</span>
-                      <span className="text-xl font-bold text-indigo-600 dark:text-indigo-400 font-mono">
+                      <span className="text-xl font-bold text-indigo-600 font-mono">
                         ₹{costs.netTotal.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -1469,22 +1469,22 @@ export const SubscriptionBillingView: React.FC = () => {
           maxWidth="md"
         >
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 leading-relaxed">
+            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed">
               <strong>Enterprise Procurement Grace Policy:</strong> We understand that corporate Purchase Order sign-offs and treasury releases can occasionally take a few days. You may activate a one-time 7-day operational extension without service interruption.
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-xs font-semibold text-slate-700">
                 Reason for Delay / Purchase Order Reference:
               </label>
               <textarea
                 rows={3}
                 defaultValue="Corporate PO #TZM-PO-2026-992 is under executive signature with finance department."
-                className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 focus:outline-none"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
               <Button
                 onClick={() => setGracePeriodModalOpen(false)}
                 variant="secondary"

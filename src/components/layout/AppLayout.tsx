@@ -51,17 +51,17 @@ export const AppLayout: React.FC = () => {
           {apiError && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-[var(--warning-soft)] px-4 py-3 text-xs text-amber-900 shadow-xs backdrop-blur-md dark:border-amber-500/30 dark:text-amber-100"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-[var(--warning-soft)] px-4 py-3 text-xs text-amber-900 shadow-xs backdrop-blur-md"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
                 <span className="font-medium truncate">{apiError}</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => void fetchLiveDataFromApi()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-[var(--surface)] px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:text-amber-100"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-[var(--surface)] px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Retry
@@ -70,7 +70,7 @@ export const AppLayout: React.FC = () => {
                   type="button"
                   onClick={clearApiError}
                   aria-label="Dismiss error banner"
-                  className="rounded-lg p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/50"
+                  className="rounded-lg p-1 text-amber-700 hover:bg-amber-100"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

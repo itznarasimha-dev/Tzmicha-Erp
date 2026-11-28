@@ -156,7 +156,7 @@ export default function Contracts() {
       />
 
       {(syncError || (isApi && contractsQuery.error)) && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           <span>{contractsQuery.error || syncError}</span>
           <Button size="sm" variant="secondary" onClick={() => void refreshContracts()}>Retry</Button>
         </div>
@@ -172,20 +172,20 @@ export default function Contracts() {
       </div>
 
       {alerts.length > 0 && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50/60 p-4 dark:border-amber-500/20 dark:from-amber-500/[0.08] dark:to-orange-500/[0.03]">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50/60 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"><AlertTriangle className="h-4.5 w-4.5" /></div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600"><AlertTriangle className="h-4.5 w-4.5" /></div>
               <div>
-                <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">{alerts.length} contract{alerts.length === 1 ? '' : 's'} need attention</p>
-                <p className="mt-0.5 text-xs text-amber-700/80 dark:text-amber-300/70">Expired agreements or renewals due within 30 days. Review terms before the deadline.</p>
+                <p className="text-sm font-semibold text-amber-900">{alerts.length} contract{alerts.length === 1 ? '' : 's'} need attention</p>
+                <p className="mt-0.5 text-xs text-amber-700/80">Expired agreements or renewals due within 30 days. Review terms before the deadline.</p>
               </div>
             </div>
             <div className="flex flex-1 flex-wrap gap-2 lg:justify-end">
               {alerts.slice(0, 3).map((c) => (
-                <button key={c.id} onClick={() => navigate(`/contracts/${c.id}`)} className="flex items-center gap-2 rounded-lg border border-amber-200/80 bg-white/80 px-2.5 py-1.5 text-left text-[11px] transition hover:border-amber-300 hover:bg-white dark:border-amber-500/20 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]">
-                  <span className="max-w-[170px] truncate font-semibold text-amber-900 dark:text-amber-200">{c.title}</span>
-                  <span className="shrink-0 font-semibold text-amber-600 dark:text-amber-400">{c.daysRemaining < 0 ? `${Math.abs(c.daysRemaining)}d overdue` : `${c.daysRemaining}d left`}</span>
+                <button key={c.id} onClick={() => navigate(`/contracts/${c.id}`)} className="flex items-center gap-2 rounded-lg border border-amber-200/80 bg-white/80 px-2.5 py-1.5 text-left text-[11px] transition hover:border-amber-300 hover:bg-white">
+                  <span className="max-w-[170px] truncate font-semibold text-amber-900">{c.title}</span>
+                  <span className="shrink-0 font-semibold text-amber-600">{c.daysRemaining < 0 ? `${Math.abs(c.daysRemaining)}d overdue` : `${c.daysRemaining}d left`}</span>
                   <ChevronRight className="h-3 w-3 text-amber-500" />
                 </button>
               ))}
@@ -196,7 +196,7 @@ export default function Contracts() {
       )}
 
       <Card className="mt-4">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.05] xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center">
           <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Search contracts, parties or IDs…" className="w-full xl:max-w-sm" />
           <div className="flex flex-wrap gap-2 xl:ml-auto">
             <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} className="w-auto min-w-[150px]"><option value="All">All statuses</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</Select>
@@ -211,7 +211,7 @@ export default function Contracts() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1140px]">
-            <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+            <thead className="bg-slate-50/80">
               <tr>
                 <th className="table-head">Contract</th>
                 <th className="table-head">Party</th>
@@ -231,25 +231,25 @@ export default function Contracts() {
                   <tr key={c.id} className="table-row cursor-pointer" onClick={() => navigate(`/contracts/${c.id}`)}>
                     <td className="table-cell">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"><FileText className="h-4 w-4" /></span>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><FileText className="h-4 w-4" /></span>
                         <div className="min-w-0">
-                          <p className="max-w-[240px] truncate font-semibold text-slate-800 dark:text-slate-100">{c.title}</p>
+                          <p className="max-w-[240px] truncate font-semibold text-slate-800">{c.title}</p>
                           <p className="text-[11px] text-slate-400">{c.id} · {c.department}</p>
                         </div>
                       </div>
                     </td>
                     <td className="table-cell">
-                      <p className="text-[12.5px] font-medium text-slate-700 dark:text-slate-200">{c.partyName}</p>
+                      <p className="text-[12.5px] font-medium text-slate-700">{c.partyName}</p>
                       <p className="text-[11px] text-slate-400">{c.partyType}</p>
                     </td>
                     <td className="table-cell"><p className="max-w-[170px] truncate text-[12px]">{c.contractType}</p><p className="text-[11px] text-slate-400">{c.paymentFrequency}</p></td>
-                    <td className="table-cell text-right tabular font-semibold text-slate-900 dark:text-white">{c.value ? fmtMoney(c.value) : '—'}</td>
+                    <td className="table-cell text-right tabular font-semibold text-slate-900">{c.value ? fmtMoney(c.value) : '—'}</td>
                     <td className="table-cell"><p className="text-[12px]">{fmtDate(c.startDate)}</p><p className="text-[11px] text-slate-400">to {fmtDate(c.endDate)}</p></td>
                     <td className="table-cell">
                       {c.daysRemaining < 0 ? <Badge tone="red">{Math.abs(c.daysRemaining)}d overdue</Badge> : c.daysRemaining <= 30 ? <Badge tone="amber">{c.daysRemaining}d left</Badge> : <span className="text-[12px] text-slate-500">{c.daysRemaining}d</span>}
                     </td>
                     <td className="table-cell">
-                      {pendingSig ? <Badge tone="violet">{pendingSig} pending</Badge> : <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Complete</span>}
+                      {pendingSig ? <Badge tone="violet">{pendingSig} pending</Badge> : <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600"><CheckCircle2 className="h-3.5 w-3.5" /> Complete</span>}
                     </td>
                     <td className="table-cell"><StatusBadge status={c.effectiveStatus} /></td>
                     <td className="table-cell text-right">
@@ -257,7 +257,7 @@ export default function Contracts() {
                         {access.can('contract.write') && (
                           <IconButton aria-label={`Edit ${c.title}`} onClick={() => { setEditing(c); setModalOpen(true) }}><Pencil className="h-3.5 w-3.5" /></IconButton>
                         )}
-                        <IconButton aria-label={`Delete ${c.title}`} onClick={() => setDeleting(c)} className="hover:text-rose-600 dark:hover:text-rose-400" title="Delete contract is not supported by the ERP API"><Trash2 className="h-3.5 w-3.5" /></IconButton>
+                        <IconButton aria-label={`Delete ${c.title}`} onClick={() => setDeleting(c)} className="hover:text-rose-600" title="Delete contract is not supported by the ERP API"><Trash2 className="h-3.5 w-3.5" /></IconButton>
                         <IconButton aria-label={`Open ${c.title}`} onClick={() => navigate(`/contracts/${c.id}`)}><ChevronRight className="h-4 w-4" /></IconButton>
                       </div>
                     </td>
@@ -290,7 +290,7 @@ export default function Contracts() {
           />
         )}
         {(syncStatus === 'loading' || (isApi && contractsQuery.loading)) && (
-          <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-white/[0.05] dark:text-slate-400">Loading latest contracts from the ERP API…</div>
+          <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">Loading latest contracts from the ERP API…</div>
         )}
       </Card>
 
@@ -309,11 +309,11 @@ export default function Contracts() {
               const pct = counts.total ? Math.round((count / counts.total) * 100) : 0
               return (
                 <button key={s} onClick={() => { setStatus(s); setPage(1) }} className="flex w-full items-center gap-3 text-left">
-                  <span className="w-32 shrink-0 text-[11px] font-medium text-slate-500 dark:text-slate-400">{s}</span>
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.06]">
+                  <span className="w-32 shrink-0 text-[11px] font-medium text-slate-500">{s}</span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
                     <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7 }} className={`h-full rounded-full ${s === 'Expired' || s === 'Terminated' ? 'bg-rose-500' : s === 'Expiring Soon' ? 'bg-amber-500' : s === 'Active' ? 'bg-emerald-500' : s === 'Renewed' ? 'bg-violet-500' : 'bg-brand-500'}`} />
                   </div>
-                  <span className="tabular w-12 shrink-0 text-right text-[11px] font-semibold text-slate-700 dark:text-slate-200">{count} <span className="font-normal text-slate-400">/{pct}%</span></span>
+                  <span className="tabular w-12 shrink-0 text-right text-[11px] font-semibold text-slate-700">{count} <span className="font-normal text-slate-400">/{pct}%</span></span>
                 </button>
               )
             })}
@@ -325,17 +325,17 @@ export default function Contracts() {
           <p className="mt-0.5 text-xs text-slate-400">Contracts ending in the next 90 days</p>
           <div className="mt-4 space-y-2.5">
             {enriched.filter((c) => c.daysRemaining >= 0 && c.daysRemaining <= 90 && !['Terminated', 'Renewed'].includes(c.effectiveStatus)).sort((a, b) => a.daysRemaining - b.daysRemaining).slice(0, 4).map((c) => (
-              <button key={c.id} onClick={() => navigate(`/contracts/${c.id}`)} className="flex w-full items-center gap-3 rounded-xl border border-slate-100 p-2.5 text-left transition hover:border-brand-200 hover:bg-brand-50/40 dark:border-white/[0.06] dark:hover:border-brand-500/30 dark:hover:bg-brand-500/[0.05]">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400"><CalendarClock className="h-4 w-4" /></span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-semibold text-slate-700 dark:text-slate-200">{c.title}</span><span className="block text-[10px] text-slate-400">{c.partyName}</span></span>
+              <button key={c.id} onClick={() => navigate(`/contracts/${c.id}`)} className="flex w-full items-center gap-3 rounded-xl border border-slate-100 p-2.5 text-left transition hover:border-brand-200 hover:bg-brand-50/40">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500"><CalendarClock className="h-4 w-4" /></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-semibold text-slate-700">{c.title}</span><span className="block text-[10px] text-slate-400">{c.partyName}</span></span>
                 <Badge tone={c.daysRemaining <= 30 ? 'amber' : 'slate'}>{c.daysRemaining}d</Badge>
               </button>
             ))}
             {!enriched.some((c) => c.daysRemaining >= 0 && c.daysRemaining <= 90 && !['Terminated', 'Renewed'].includes(c.effectiveStatus)) && (
-              <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400 dark:bg-white/[0.03]">No contracts close in the next 90 days.</p>
+              <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400">No contracts close in the next 90 days.</p>
             )}
           </div>
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-brand-50/70 p-3 text-[11px] text-brand-700 dark:bg-brand-500/[0.07] dark:text-brand-300">
+          <div className="mt-4 flex items-center gap-2 rounded-xl bg-brand-50/70 p-3 text-[11px] text-brand-700">
             <TrendingUp className="h-4 w-4 shrink-0" />
             <span>{fmtMoney(counts.value, true)} of active contract value under management.</span>
           </div>

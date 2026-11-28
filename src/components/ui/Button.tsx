@@ -36,11 +36,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       outline:
         'border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)] hover:bg-[var(--surface-2)] bg-transparent',
       danger:
-        'bg-[var(--danger-soft)] hover:bg-rose-100 dark:hover:bg-rose-950/40 text-[var(--danger)] border border-rose-200 dark:border-rose-900/50 shadow-xs',
+        'bg-[var(--danger-soft)] hover:bg-rose-100  text-[var(--danger)] border border-rose-200  shadow-xs',
       ghost:
         'hover:bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)] bg-transparent border border-transparent',
       success:
-        'bg-[var(--success-soft)] hover:bg-emerald-100 dark:hover:bg-emerald-950/40 text-[var(--success)] border border-emerald-200 dark:border-emerald-900/50 shadow-xs',
+        'bg-[var(--success-soft)] hover:bg-emerald-100  text-[var(--success)] border border-emerald-200  shadow-xs',
     };
 
     const sizes = {

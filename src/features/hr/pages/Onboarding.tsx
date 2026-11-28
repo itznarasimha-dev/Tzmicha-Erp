@@ -34,11 +34,11 @@ function ProgressRing({ value, size = 58 }: { value: number; size?: number }) {
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke} className="text-slate-100 dark:text-white/[0.08]" />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke} className="text-slate-100" />
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="url(#ringGradient)" strokeWidth={stroke} strokeDasharray={`${(value / 100) * circ} ${circ}`} strokeLinecap="round" />
         <defs><linearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#6366f1" /><stop offset="100%" stopColor="#14b8a6" /></linearGradient></defs>
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular text-slate-700 dark:text-slate-200">{value}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular text-slate-700">{value}%</span>
     </div>
   )
 }
@@ -296,19 +296,19 @@ export default function Onboarding() {
         <div className="text-center py-12">
           <div className="flex flex-col items-center gap-3 animate-pulse">
             <div className="w-12 h-12 rounded-full border-4 border-brand-500 border-t-transparent" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading onboarding data…</p>
+            <p className="text-sm text-slate-500">Loading onboarding data…</p>
           </div>
         </div>
       )}
       {useApi && onboardingQuery.error && (
         <div className="text-center py-12">
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto dark:bg-rose-500/10 dark:border-rose-500/20">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto">
             <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-rose-900 dark:text-rose-300">Unable to load onboarding data</h3>
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{onboardingQuery.error}</p>
+            <h3 className="text-lg font-semibold text-rose-900">Unable to load onboarding data</h3>
+            <p className="mt-2 text-sm text-rose-700">{onboardingQuery.error}</p>
             <button
               onClick={() => onboardingQuery.refetch()}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-300"
+              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700"
             >
               Retry
             </button>
@@ -348,14 +348,14 @@ export default function Onboarding() {
       </div>
 
       <Card className="mt-4">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-white/[0.05] xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center">
           <SearchInput value={search} onChange={setSearch} placeholder="Search joiner, role or email…" className="w-full xl:max-w-sm" />
           <div className="flex flex-wrap items-center gap-2 xl:ml-auto">
             <Select value={department} onChange={(e) => setDepartment(e.target.value)}><option value="All">All departments</option>{db.settings.departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}</Select>
             <Select value={status} onChange={(e) => setStatus(e.target.value)}><option value="All">All statuses</option>{['Not Started', 'In Progress', 'Ready', 'Completed'].map((s) => <option key={s}>{s}</option>)}</Select>
-            <div className="flex rounded-lg bg-slate-100 p-0.5 dark:bg-white/[0.05]">
-              <button onClick={() => setView('cards')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'cards' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}><LayoutGrid className="h-3.5 w-3.5" /> Cards</button>
-              <button onClick={() => setView('table')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'table' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}><List className="h-3.5 w-3.5" /> Table</button>
+            <div className="flex rounded-lg bg-slate-100 p-0.5">
+              <button onClick={() => setView('cards')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'cards' ? 'bg-white text-slate-900 shadow-sm  ' : 'text-slate-500 '}`}><LayoutGrid className="h-3.5 w-3.5" /> Cards</button>
+              <button onClick={() => setView('table')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'table' ? 'bg-white text-slate-900 shadow-sm  ' : 'text-slate-500 '}`}><List className="h-3.5 w-3.5" /> Table</button>
             </div>
           </div>
         </div>
@@ -368,12 +368,12 @@ export default function Onboarding() {
               const docsVerified = o.documents.filter((d) => d.status === 'Verified').length
               const checklistDone = o.checklist.filter((c) => c.done).length
               return (
-                <button key={o.id} onClick={() => { setSelectedId(o.id); setNotes(o.notes) }} className="group rounded-2xl border border-slate-200 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg dark:border-white/[0.07] dark:hover:border-brand-500/40">
+                <button key={o.id} onClick={() => { setSelectedId(o.id); setNotes(o.notes) }} className="group rounded-2xl border border-slate-200 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
                   <div className="flex items-start gap-3">
                     <Avatar name={o.name} size="lg" />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2"><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{o.name}</p><StatusBadge status={o.status} /></div>
-                      <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">{o.designation} · {o.department}</p>
+                      <div className="flex items-center gap-2"><p className="truncate text-sm font-semibold text-slate-800">{o.name}</p><StatusBadge status={o.status} /></div>
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500">{o.designation} · {o.department}</p>
                       <p className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400"><CalendarClock className="h-3 w-3" /> Starts {fmtDate(o.joiningDate)} · {days === 0 ? 'today' : days > 0 ? `in ${days} days` : `${Math.abs(days)} days ago`}</p>
                     </div>
                     <ProgressRing value={progress} size={52} />
@@ -382,13 +382,13 @@ export default function Onboarding() {
                     <ProgressBar value={progress} size="sm" tone={progress >= 85 ? 'green' : progress > 40 ? 'brand' : 'amber'} />
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2 text-[10px]">
-                    <div className="rounded-lg bg-slate-50 p-2 dark:bg-white/[0.03]"><p className="text-slate-400">Checklist</p><p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{checklistDone}/{o.checklist.length}</p></div>
-                    <div className="rounded-lg bg-slate-50 p-2 dark:bg-white/[0.03]"><p className="text-slate-400">Documents</p><p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{docsVerified}/{o.documents.length}</p></div>
-                    <div className="rounded-lg bg-slate-50 p-2 dark:bg-white/[0.03]"><p className="text-slate-400">ERP access</p><p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{o.systems.filter((s) => s.enabled).length}/{o.systems.length}</p></div>
+                    <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">Checklist</p><p className="mt-0.5 font-semibold text-slate-700">{checklistDone}/{o.checklist.length}</p></div>
+                    <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">Documents</p><p className="mt-0.5 font-semibold text-slate-700">{docsVerified}/{o.documents.length}</p></div>
+                    <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">ERP access</p><p className="mt-0.5 font-semibold text-slate-700">{o.systems.filter((s) => s.enabled).length}/{o.systems.length}</p></div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-white/[0.06]">
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
                     <span className="flex items-center gap-1.5 text-[10px] text-slate-400"><UserCheck className="h-3 w-3" /> {o.manager}</span>
-                    <span className="flex items-center gap-1 text-[10.5px] font-semibold text-brand-600 transition group-hover:gap-1.5 dark:text-brand-400">Open checklist <ArrowUpRight className="h-3 w-3" /></span>
+                    <span className="flex items-center gap-1 text-[10.5px] font-semibold text-brand-600 transition group-hover:gap-1.5">Open checklist <ArrowUpRight className="h-3 w-3" /></span>
                   </div>
                 </button>
               )
@@ -398,16 +398,16 @@ export default function Onboarding() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1000px]">
-              <thead className="bg-slate-50/80 dark:bg-white/[0.025]"><tr><th className="table-head">Joiner</th><th className="table-head">Role & department</th><th className="table-head">Manager</th><th className="table-head">Joining date</th><th className="table-head">Documents</th><th className="table-head">Progress</th><th className="table-head">Status</th><th className="table-head text-right">Action</th></tr></thead>
+              <thead className="bg-slate-50/80"><tr><th className="table-head">Joiner</th><th className="table-head">Role & department</th><th className="table-head">Manager</th><th className="table-head">Joining date</th><th className="table-head">Documents</th><th className="table-head">Progress</th><th className="table-head">Status</th><th className="table-head text-right">Action</th></tr></thead>
               <tbody>
                 {filtered.map((o) => (
                   <tr key={o.id} className="table-row cursor-pointer" onClick={() => { setSelectedId(o.id); setNotes(o.notes) }}>
-                    <td className="table-cell"><div className="flex items-center gap-2.5"><Avatar name={o.name} size="sm" /><div><p className="text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{o.name}</p><p className="text-[10px] text-slate-400">{o.email}</p></div></div></td>
+                    <td className="table-cell"><div className="flex items-center gap-2.5"><Avatar name={o.name} size="sm" /><div><p className="text-[12.5px] font-semibold text-slate-800">{o.name}</p><p className="text-[10px] text-slate-400">{o.email}</p></div></div></td>
                     <td className="table-cell"><p>{o.designation}</p><p className="text-[10px] text-slate-400">{o.department}</p></td>
                     <td className="table-cell">{o.manager}</td>
                     <td className="table-cell">{fmtDate(o.joiningDate)}</td>
                     <td className="table-cell"><Badge tone={o.documents.some((d) => d.status === 'Pending') ? 'amber' : 'green'}>{o.documents.filter((d) => d.status === 'Verified').length}/{o.documents.length} verified</Badge></td>
-                    <td className="table-cell"><div className="flex w-28 items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className="h-full rounded-full bg-brand-500" style={{ width: `${progressOf(o)}%` }} /></div><span className="text-[10px] font-semibold">{progressOf(o)}%</span></div></td>
+                    <td className="table-cell"><div className="flex w-28 items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${progressOf(o)}%` }} /></div><span className="text-[10px] font-semibold">{progressOf(o)}%</span></div></td>
                     <td className="table-cell"><StatusBadge status={o.status} /></td>
                     <td className="table-cell text-right"><Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setSelectedId(o.id); setNotes(o.notes) }}>Open <ArrowUpRight className="h-3 w-3" /></Button></td>
                   </tr>
@@ -439,11 +439,11 @@ export default function Onboarding() {
           const categories = ['Documents', 'IT & Access', 'People', 'Compliance'] as const
           return (
             <div className="space-y-5">
-              <div className="flex items-center gap-4 rounded-xl bg-slate-50 p-4 dark:bg-white/[0.03]">
+              <div className="flex items-center gap-4 rounded-xl bg-slate-50 p-4">
                 <Avatar name={selected.name} size="xl" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-slate-800 dark:text-slate-100">{selected.name}</p><StatusBadge status={selected.status} /></div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{selected.email}</p>
+                  <div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-slate-800">{selected.name}</p><StatusBadge status={selected.status} /></div>
+                  <p className="text-xs text-slate-500">{selected.email}</p>
                   <p className="mt-1 text-[11px] text-slate-400">Joining {fmtDate(selected.joiningDate)} · {selected.employmentType}</p>
                 </div>
                 <ProgressRing value={progress} size={62} />
@@ -451,9 +451,9 @@ export default function Onboarding() {
 
               <div className="grid gap-3 sm:grid-cols-3">
                 {[['Checklist', `${selected.checklist.filter((c) => c.done).length}/${selected.checklist.length}`, 'brand'], ['Documents', `${selected.documents.filter((d) => d.status === 'Verified').length}/${selected.documents.length}`, 'violet'], ['Systems', `${selected.systems.filter((s) => s.enabled).length}/${selected.systems.length}`, 'teal']].map(([label, value, tone]) => (
-                  <div key={label} className={`rounded-xl border p-3 ${tone === 'brand' ? 'border-brand-100 bg-brand-50/40 dark:border-brand-500/20 dark:bg-brand-500/[0.06]' : tone === 'violet' ? 'border-violet-100 bg-violet-50/40 dark:border-violet-500/20 dark:bg-violet-500/[0.06]' : 'border-teal-100 bg-teal-50/40 dark:border-teal-500/20 dark:bg-teal-500/[0.06]'}`}>
+                  <div key={label} className={`rounded-xl border p-3 ${tone === 'brand' ? 'border-brand-100 bg-brand-50/40  ' : tone === 'violet' ? 'border-violet-100 bg-violet-50/40  ' : 'border-teal-100 bg-teal-50/40  '}`}>
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-                    <p className="tabular mt-1 text-lg font-bold text-slate-800 dark:text-slate-100">{value}</p>
+                    <p className="tabular mt-1 text-lg font-bold text-slate-800">{value}</p>
                   </div>
                 ))}
               </div>
@@ -469,14 +469,14 @@ export default function Onboarding() {
                     {db.employees.filter((e) => e.status !== 'Terminated').map((e) => <option key={e.id} value={fullName(e)}>{fullName(e)} · {e.designation}</option>)}
                   </Select>
                 </Field>
-                <div className="sm:col-span-2 rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]">
+                <div className="sm:col-span-2 rounded-xl border border-slate-100 p-3.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <KeyRound className="h-4 w-4 text-brand-500" />
-                      <div><p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Employee ID</p><p className="text-[10px] text-slate-400">Reserved ahead of the joining date</p></div>
+                      <div><p className="text-xs font-semibold text-slate-700">Employee ID</p><p className="text-[10px] text-slate-400">Reserved ahead of the joining date</p></div>
                     </div>
                     {selected.employeeId ? (
-                      <div className="flex items-center gap-1.5"><code className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">{selected.employeeId}</code><button onClick={() => { navigator.clipboard?.writeText(selected.employeeId); toast('Employee ID copied', 'info') }} className="rounded-md p-1 text-slate-400 hover:text-brand-600"><Copy className="h-3.5 w-3.5" /></button></div>
+                      <div className="flex items-center gap-1.5"><code className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700">{selected.employeeId}</code><button onClick={() => { navigator.clipboard?.writeText(selected.employeeId); toast('Employee ID copied', 'info') }} className="rounded-md p-1 text-slate-400 hover:text-brand-600"><Copy className="h-3.5 w-3.5" /></button></div>
                     ) : access.can('onboarding.write') ? <Button size="sm" variant="secondary" onClick={() => generateId(selected)}>Generate ID</Button> : <span className="text-[10px] text-slate-400" title={describeMissingPermission('onboarding.write')}>Read only</span>}
                   </div>
                 </div>
@@ -484,16 +484,16 @@ export default function Onboarding() {
 
               <div>
                 <div className="mb-3 flex items-center justify-between">
-                  <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400"><MonitorSmartphone className="h-3.5 w-3.5 text-teal-500" /> ERP & systems access</h4>
+                  <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500"><MonitorSmartphone className="h-3.5 w-3.5 text-teal-500" /> ERP & systems access</h4>
                   <Badge tone="teal">{selected.systems.filter((s) => s.enabled).length}/{selected.systems.length} enabled</Badge>
                 </div>
-                <div className="space-y-1 rounded-xl border border-slate-100 p-2 dark:border-white/[0.06]">
+                <div className="space-y-1 rounded-xl border border-slate-100 p-2">
                   {selected.systems.map((s) => (
                     <div key={s.id} className="flex items-center gap-3 rounded-lg px-2 py-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-300"><MonitorSmartphone className="h-3.5 w-3.5" /></span>
-                      <span className="flex-1 text-xs font-medium text-slate-600 dark:text-slate-300">{s.name}</span>
-                      <span className={`text-[10px] font-semibold ${s.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`}>{s.enabled ? 'Enabled' : 'Not set up'}</span>
-                      <button onClick={() => toggleSystem(selected, s.id)} disabled={!access.can('onboarding.write')} role="switch" aria-checked={s.enabled} title={access.can('onboarding.write') ? `Toggle ${s.name}` : describeMissingPermission('onboarding.write')} className={`relative h-5 w-9 rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${s.enabled ? 'bg-teal-500' : 'bg-slate-200 dark:bg-white/10'}`}><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${s.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} /></button>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500"><MonitorSmartphone className="h-3.5 w-3.5" /></span>
+                      <span className="flex-1 text-xs font-medium text-slate-600">{s.name}</span>
+                      <span className={`text-[10px] font-semibold ${s.enabled ? 'text-emerald-600 ' : 'text-slate-400'}`}>{s.enabled ? 'Enabled' : 'Not set up'}</span>
+                      <button onClick={() => toggleSystem(selected, s.id)} disabled={!access.can('onboarding.write')} role="switch" aria-checked={s.enabled} title={access.can('onboarding.write') ? `Toggle ${s.name}` : describeMissingPermission('onboarding.write')} className={`relative h-5 w-9 rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${s.enabled ? 'bg-teal-500' : 'bg-slate-200 '}`}><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${s.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} /></button>
                     </div>
                   ))}
                 </div>
@@ -501,25 +501,25 @@ export default function Onboarding() {
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400"><ShieldCheck className="h-3.5 w-3.5 text-violet-500" /> Documents & verification</h4>
+                  <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500"><ShieldCheck className="h-3.5 w-3.5 text-violet-500" /> Documents & verification</h4>
                   <Badge tone={selected.documents.some((d) => d.status === 'Pending') ? 'amber' : 'green'}>{selected.documents.filter((d) => d.status === 'Verified').length}/{selected.documents.length} verified</Badge>
                 </div>
                 {access.can('onboarding.write') ? (
                   <FileDrop compact label="Upload joiner document" hint="Offer letter, ID proof, tax forms · PDF or image" onFiles={(docs) => addDocs(selected, docs)} />
                 ) : (
-                  <p className="rounded-xl border border-dashed border-slate-200 px-3 py-3 text-center text-[11px] text-slate-400 dark:border-white/10" title={describeMissingPermission('onboarding.write')}>
+                  <p className="rounded-xl border border-dashed border-slate-200 px-3 py-3 text-center text-[11px] text-slate-400" title={describeMissingPermission('onboarding.write')}>
                     Document upload requires onboarding write permission.
                   </p>
                 )}
                 <div className="mt-2.5 space-y-2">
                   {selected.documents.map((d) => <DocumentRow key={d.id} doc={d} onPreview={() => setPreview(d)} onVerify={() => verifyDoc(selected, d.id)} onRemove={() => patchOnboarding(selected.id, { documents: selected.documents.filter((x) => x.id !== d.id) })} />)}
-                  {selected.documents.length === 0 && <p className="rounded-lg border border-dashed border-slate-200 px-3 py-5 text-center text-[11px] text-slate-400 dark:border-white/10">No documents uploaded yet.</p>}
+                  {selected.documents.length === 0 && <p className="rounded-lg border border-dashed border-slate-200 px-3 py-5 text-center text-[11px] text-slate-400">No documents uploaded yet.</p>}
                 </div>
               </div>
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400"><ClipboardCheck className="h-3.5 w-3.5 text-brand-500" /> Induction checklist</h4>
+                  <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-slate-500"><ClipboardCheck className="h-3.5 w-3.5 text-brand-500" /> Induction checklist</h4>
                   <Badge tone="brand">{selected.checklist.filter((c) => c.done).length}/{selected.checklist.length} complete</Badge>
                 </div>
                 <div className="space-y-4">
@@ -531,9 +531,9 @@ export default function Onboarding() {
                         <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">{cat}</p>
                         <div className="space-y-1">
                           {items.map((c) => (
-                            <button key={c.id} onClick={() => toggleChecklist(selected, c.id)} disabled={!access.can('onboarding.write')} title={access.can('onboarding.write') ? `Toggle ${c.label}` : describeMissingPermission('onboarding.write')} className="flex w-full items-start gap-3 rounded-lg border border-slate-100 p-2.5 text-left transition hover:border-brand-200 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/[0.06] dark:hover:border-brand-500/30">
-                              <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${c.done ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 dark:border-white/20'}`}>{c.done && <Check className="h-2.5 w-2.5" />}</span>
-                              <span className="min-w-0 flex-1"><span className={`block text-[11.5px] font-medium ${c.done ? 'text-slate-400 line-through' : 'text-slate-700 dark:text-slate-200'}`}>{c.label}</span><span className="mt-0.5 block text-[10px] text-slate-400">Responsible: {c.owner}</span></span>
+                            <button key={c.id} onClick={() => toggleChecklist(selected, c.id)} disabled={!access.can('onboarding.write')} title={access.can('onboarding.write') ? `Toggle ${c.label}` : describeMissingPermission('onboarding.write')} className="flex w-full items-start gap-3 rounded-lg border border-slate-100 p-2.5 text-left transition hover:border-brand-200 disabled:cursor-not-allowed disabled:opacity-60">
+                              <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${c.done ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 '}`}>{c.done && <Check className="h-2.5 w-2.5" />}</span>
+                              <span className="min-w-0 flex-1"><span className={`block text-[11.5px] font-medium ${c.done ? 'text-slate-400 line-through' : 'text-slate-700 '}`}>{c.label}</span><span className="mt-0.5 block text-[10px] text-slate-400">Responsible: {c.owner}</span></span>
                             </button>
                           ))}
                         </div>
@@ -544,7 +544,7 @@ export default function Onboarding() {
               </div>
 
               <div>
-                <div className="mb-1.5 flex items-center justify-between"><label className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Onboarding notes</label><button onClick={saveNotes} className="text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">Save notes</button></div>
+                <div className="mb-1.5 flex items-center justify-between"><label className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Onboarding notes</label><button onClick={saveNotes} className="text-[11px] font-semibold text-brand-600 hover:underline">Save notes</button></div>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Buddy assignment, special equipment, first-week plan…" />
               </div>
             </div>
@@ -561,8 +561,8 @@ export default function Onboarding() {
           <Field label="Reporting manager"><Select value={form.manager} onChange={(e) => setForm({ ...form, manager: e.target.value })}><option value="">Select manager</option>{db.employees.filter((e) => e.status !== 'Terminated').map((e) => <option key={e.id} value={fullName(e)}>{fullName(e)} · {e.designation}</option>)}</Select></Field>
           <Field label="Employment type"><Select value={form.employmentType} onChange={(e) => setForm({ ...form, employmentType: e.target.value as EmploymentType })}>{db.settings.employmentTypes.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}</Select></Field>
           <Field label="Joining date" required error={errors.joiningDate}><Input type="date" value={form.joiningDate} onChange={(e) => setForm({ ...form, joiningDate: e.target.value })} invalid={!!errors.joiningDate} /></Field>
-          <div className="rounded-xl bg-slate-50 p-3 text-[11px] text-slate-500 dark:bg-white/[0.03] dark:text-slate-400 sm:col-span-2">
-            <p className="font-semibold text-slate-700 dark:text-slate-200">What happens next?</p>
+          <div className="rounded-xl bg-slate-50 p-3 text-[11px] text-slate-500 sm:col-span-2">
+            <p className="font-semibold text-slate-700">What happens next?</p>
             <p className="mt-1 leading-relaxed">An 8-step induction checklist and ERP access controls are created automatically. Generate an employee ID, verify documents, then complete onboarding to create the employee record.</p>
           </div>
         </div>

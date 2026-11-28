@@ -285,15 +285,15 @@ export default function Payroll() {
       )}
 
       {useApi && apiError && (
-        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           <p className="font-semibold">Unable to load payroll data</p>
           <p className="mt-0.5 text-[12px]">{apiError}</p>
-          <button onClick={() => { void runsQuery.refetch(); void payslipsQuery.refetch() }} className="mt-2 text-[12px] font-semibold text-rose-600 hover:underline dark:text-rose-300">Retry</button>
+          <button onClick={() => { void runsQuery.refetch(); void payslipsQuery.refetch() }} className="mt-2 text-[12px] font-semibold text-rose-600 hover:underline">Retry</button>
         </div>
       )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-soft dark:border-white/[0.06] dark:bg-ink-900">
-        <span className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200"><CalendarDays className="h-4 w-4 text-brand-500" /> Payroll period</span>
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-soft">
+        <span className="flex items-center gap-2 text-xs font-semibold text-slate-700"><CalendarDays className="h-4 w-4 text-brand-500" /> Payroll period</span>
         <Select value={period} onChange={(e) => { setPeriod(e.target.value); setPage(1) }} className="h-9 w-auto min-w-[170px] text-xs">
           {periods.map((p) => <option key={p} value={p}>{monthLabel(p)}</option>)}
         </Select>
@@ -318,13 +318,13 @@ export default function Payroll() {
             <div key={step.status} className="flex flex-1 items-center gap-2">
               <button
                 onClick={() => setStatus(status === step.status ? 'All' : step.status)}
-                className={`flex w-full items-center gap-2.5 rounded-xl border p-3 text-left transition ${status === step.status ? 'border-brand-300 bg-brand-50/60 shadow-sm dark:border-brand-500/40 dark:bg-brand-500/[0.08]' : 'border-slate-100 hover:border-slate-200 dark:border-white/[0.06] dark:hover:border-white/15'}`}
+                className={`flex w-full items-center gap-2.5 rounded-xl border p-3 text-left transition ${status === step.status ? 'border-brand-300 bg-brand-50/60 shadow-sm  ' : 'border-slate-100 hover:border-slate-200  '}`}
               >
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${i === 0 ? 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300' : i === FLOW.length - 1 ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400' : 'bg-brand-100 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'}`}>
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${i === 0 ? 'bg-slate-100 text-slate-500  ' : i === FLOW.length - 1 ? 'bg-emerald-100 text-emerald-600  ' : 'bg-brand-100 text-brand-600  '}`}>
                   {i === FLOW.length - 1 ? <Check className="h-3.5 w-3.5" /> : i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[11px] font-semibold text-slate-700 dark:text-slate-200">{step.status}</span>
+                  <span className="block truncate text-[11px] font-semibold text-slate-700">{step.status}</span>
                   <span className="block text-[10px] text-slate-400">{step.count} {step.count === 1 ? 'entry' : 'entries'}</span>
                 </span>
               </button>
@@ -335,7 +335,7 @@ export default function Payroll() {
       </Card>
 
       <Card className="mt-4">
-        <div className="flex flex-col gap-2 border-b border-slate-100 p-4 dark:border-white/[0.05] xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-2 border-b border-slate-100 p-4 xl:flex-row xl:items-center">
           <SearchInput value={search} onChange={setSearch} placeholder="Search employee or payroll ID…" className="w-full xl:max-w-sm" />
           <div className="flex flex-wrap gap-2 xl:ml-auto">
             <Select value={department} onChange={(e) => setDepartment(e.target.value)}><option value="All">All departments</option>{db.settings.departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}</Select>
@@ -344,7 +344,7 @@ export default function Payroll() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1180px]">
-            <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+            <thead className="bg-slate-50/80">
               <tr><th className="table-head">Employee</th><th className="table-head text-right">Basic</th><th className="table-head text-right">Allowances</th><th className="table-head text-right">Overtime</th><th className="table-head text-right">Deductions</th><th className="table-head text-right">Leave adj.</th><th className="table-head text-right">Tax</th><th className="table-head text-right">Net pay</th><th className="table-head">Attendance</th><th className="table-head">Status</th><th className="table-head text-right">Action</th></tr>
             </thead>
             <tbody>
@@ -352,14 +352,14 @@ export default function Payroll() {
                 const e = empMap.get(p.employeeId)
                 return (
                   <tr key={p.id} className="table-row cursor-pointer" onClick={() => setSelectedId(p.id)}>
-                    <td className="table-cell"><div className="flex items-center gap-2.5"><Avatar name={e ? fullName(e) : p.employeeId} src={e?.photo} size="sm" /><div><p className="text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{e ? fullName(e) : p.employeeId}</p><p className="text-[10px] text-slate-400">{e?.department} · {p.id}</p></div></div></td>
+                    <td className="table-cell"><div className="flex items-center gap-2.5"><Avatar name={e ? fullName(e) : p.employeeId} src={e?.photo} size="sm" /><div><p className="text-[12.5px] font-semibold text-slate-800">{e ? fullName(e) : p.employeeId}</p><p className="text-[10px] text-slate-400">{e?.department} · {p.id}</p></div></div></td>
                     <td className="table-cell text-right tabular">{fmtMoney(p.basic)}</td>
                     <td className="table-cell text-right tabular">{fmtMoney(p.allowances)}</td>
                     <td className="table-cell text-right tabular">{p.overtime ? fmtMoney(p.overtime) : '—'}</td>
-                    <td className="table-cell text-right tabular text-rose-600 dark:text-rose-400">{p.deductions ? `−${fmtMoney(p.deductions)}` : '—'}</td>
-                    <td className="table-cell text-right tabular text-rose-600 dark:text-rose-400">{p.leaveDeduction ? `−${fmtMoney(p.leaveDeduction)}` : '—'}</td>
-                    <td className="table-cell text-right tabular text-rose-600 dark:text-rose-400">−{fmtMoney(p.tax)}</td>
-                    <td className="table-cell text-right tabular font-bold text-slate-900 dark:text-white">{fmtMoney(net(p))}</td>
+                    <td className="table-cell text-right tabular text-rose-600">{p.deductions ? `−${fmtMoney(p.deductions)}` : '—'}</td>
+                    <td className="table-cell text-right tabular text-rose-600">{p.leaveDeduction ? `−${fmtMoney(p.leaveDeduction)}` : '—'}</td>
+                    <td className="table-cell text-right tabular text-rose-600">−{fmtMoney(p.tax)}</td>
+                    <td className="table-cell text-right tabular font-bold text-slate-900">{fmtMoney(net(p))}</td>
                     <td className="table-cell"><p className="text-[11px]">{p.attendanceDays} days · {p.leaveDays} leave</p><p className="text-[10px] text-slate-400">attendance-based</p></td>
                     <td className="table-cell"><StatusBadge status={p.status} /></td>
                     <td className="table-cell text-right"><Button variant="ghost" size="sm" onClick={(ev) => { ev.stopPropagation(); setSelectedId(p.id) }}>View <ChevronRight className="h-3 w-3" /></Button></td>
@@ -417,29 +417,29 @@ export default function Payroll() {
           const stage = FLOW.indexOf(selected.status)
           return (
             <div className="space-y-5">
-              <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 dark:bg-white/[0.03]">
+              <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4">
                 <Avatar name={e ? fullName(e) : selected.employeeId} src={e?.photo} size="lg" />
-                <div className="min-w-0 flex-1"><p className="font-semibold text-slate-800 dark:text-slate-100">{e ? fullName(e) : selected.employeeId}</p><p className="text-[11px] text-slate-400">{e?.designation} · {e?.department}</p><p className="text-[10px] text-slate-400">{e?.id} · {monthLabel(selected.period)}</p></div>
+                <div className="min-w-0 flex-1"><p className="font-semibold text-slate-800">{e ? fullName(e) : selected.employeeId}</p><p className="text-[11px] text-slate-400">{e?.designation} · {e?.department}</p><p className="text-[10px] text-slate-400">{e?.id} · {monthLabel(selected.period)}</p></div>
                 <StatusBadge status={selected.status} />
               </div>
 
               <div>
                 <h4 className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Earnings</h4>
-                <div className="overflow-hidden rounded-xl border border-slate-100 dark:border-white/[0.06]">
+                <div className="overflow-hidden rounded-xl border border-slate-100">
                   {[['Basic salary', selected.basic], ['Allowances', selected.allowances], ['Overtime', selected.overtime]].map(([label, value], i) => (
-                    <div key={label as string} className={`flex items-center justify-between px-3.5 py-2.5 text-xs ${i > 0 ? 'border-t border-slate-100 dark:border-white/[0.05]' : ''}`}><span className="text-slate-500 dark:text-slate-400">{label}</span><span className="tabular font-semibold text-slate-800 dark:text-slate-200">{fmtMoney(value as number)}</span></div>
+                    <div key={label as string} className={`flex items-center justify-between px-3.5 py-2.5 text-xs ${i > 0 ? 'border-t border-slate-100 ' : ''}`}><span className="text-slate-500">{label}</span><span className="tabular font-semibold text-slate-800">{fmtMoney(value as number)}</span></div>
                   ))}
-                  <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs dark:border-white/[0.05] dark:bg-white/[0.02]"><span className="font-semibold text-slate-600 dark:text-slate-300">Gross pay</span><span className="tabular font-bold text-slate-900 dark:text-white">{fmtMoney(gross(selected))}</span></div>
+                  <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs"><span className="font-semibold text-slate-600">Gross pay</span><span className="tabular font-bold text-slate-900">{fmtMoney(gross(selected))}</span></div>
                 </div>
               </div>
 
               <div>
                 <h4 className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Deductions & adjustments</h4>
-                <div className="overflow-hidden rounded-xl border border-slate-100 dark:border-white/[0.06]">
+                <div className="overflow-hidden rounded-xl border border-slate-100">
                   {[['Other deductions', selected.deductions], ['Leave-related adjustment', selected.leaveDeduction], ['Estimated tax', selected.tax]].map(([label, value], i) => (
-                    <div key={label as string} className={`flex items-center justify-between px-3.5 py-2.5 text-xs ${i > 0 ? 'border-t border-slate-100 dark:border-white/[0.05]' : ''}`}><span className="text-slate-500 dark:text-slate-400">{label}</span><span className="tabular font-semibold text-rose-600 dark:text-rose-400">−{fmtMoney(value as number)}</span></div>
+                    <div key={label as string} className={`flex items-center justify-between px-3.5 py-2.5 text-xs ${i > 0 ? 'border-t border-slate-100 ' : ''}`}><span className="text-slate-500">{label}</span><span className="tabular font-semibold text-rose-600">−{fmtMoney(value as number)}</span></div>
                   ))}
-                  <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs dark:border-white/[0.05] dark:bg-white/[0.02]"><span className="font-semibold text-slate-600 dark:text-slate-300">Total deductions</span><span className="tabular font-bold text-rose-600 dark:text-rose-400">−{fmtMoney(deductions(selected))}</span></div>
+                  <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs"><span className="font-semibold text-slate-600">Total deductions</span><span className="tabular font-bold text-rose-600">−{fmtMoney(deductions(selected))}</span></div>
                 </div>
               </div>
 
@@ -448,15 +448,15 @@ export default function Payroll() {
                 <p className="tabular text-2xl font-bold">{fmtMoney(net(selected))}</p>
               </div>
 
-              <div className="rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]">
+              <div className="rounded-xl border border-slate-100 p-3.5">
                 <h4 className="mb-2.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400"><CalendarDays className="h-3.5 w-3.5" /> Attendance-based adjustments</h4>
                 <div className="grid grid-cols-2 gap-3 text-[11px]">
-                  <div><p className="text-slate-400">Attendance days credited</p><p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{selected.attendanceDays} days</p></div>
-                  <div><p className="text-slate-400">Leave days deducted</p><p className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{selected.leaveDays} days</p></div>
+                  <div><p className="text-slate-400">Attendance days credited</p><p className="mt-0.5 font-semibold text-slate-700">{selected.attendanceDays} days</p></div>
+                  <div><p className="text-slate-400">Leave days deducted</p><p className="mt-0.5 font-semibold text-slate-700">{selected.leaveDays} days</p></div>
                   <div><p className="text-slate-400">Leave adjustment</p><p className="mt-0.5 font-semibold text-rose-500">{fmtMoney(selected.leaveDeduction)}</p></div>
-                  <div><p className="text-slate-400">Overtime credit</p><p className="mt-0.5 font-semibold text-emerald-600 dark:text-emerald-400">{fmtMoney(selected.overtime)}</p></div>
+                  <div><p className="text-slate-400">Overtime credit</p><p className="mt-0.5 font-semibold text-emerald-600">{fmtMoney(selected.overtime)}</p></div>
                 </div>
-                <p className="mt-2.5 border-t border-slate-100 pt-2 text-[10px] leading-relaxed text-slate-400 dark:border-white/[0.06]">Calculated from {selected.attendanceDays} credited attendance days and {selected.leaveDays} unpaid leave days in this cycle.</p>
+                <p className="mt-2.5 border-t border-slate-100 pt-2 text-[10px] leading-relaxed text-slate-400">Calculated from {selected.attendanceDays} credited attendance days and {selected.leaveDays} unpaid leave days in this cycle.</p>
               </div>
 
               <div>
@@ -464,8 +464,8 @@ export default function Payroll() {
                 <div className="space-y-2.5">
                   {FLOW.map((s, i) => (
                     <div key={s} className="flex items-center gap-2.5">
-                      <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold ${i <= stage ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400 dark:bg-white/10'}`}>{i < stage ? <Check className="h-3 w-3" /> : i + 1}</span>
-                      <span className={`flex-1 text-[11px] ${i <= stage ? 'font-semibold text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>{s}</span>
+                      <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold ${i <= stage ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400 '}`}>{i < stage ? <Check className="h-3 w-3" /> : i + 1}</span>
+                      <span className={`flex-1 text-[11px] ${i <= stage ? 'font-semibold text-slate-700 ' : 'text-slate-400'}`}>{s}</span>
                       {i === stage && <Badge tone="brand">Current</Badge>}
                       {i < stage && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
                     </div>
@@ -474,13 +474,13 @@ export default function Payroll() {
               </div>
 
               {action && (
-                <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-3.5 text-[11px] leading-relaxed text-slate-600 dark:border-brand-500/20 dark:bg-brand-500/[0.05] dark:text-slate-300">
-                  <p className="font-semibold text-brand-700 dark:text-brand-300">Next step · {action.actor}</p>
+                <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-3.5 text-[11px] leading-relaxed text-slate-600">
+                  <p className="font-semibold text-brand-700">Next step · {action.actor}</p>
                   <p className="mt-1">{action.description}</p>
                 </div>
               )}
 
-              {selected.note && <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] italic text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">{selected.note}</p>}
+              {selected.note && <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] italic text-slate-500">{selected.note}</p>}
             </div>
           )
         })()}
@@ -499,8 +499,8 @@ export default function Payroll() {
       <Modal open={runOpen} onClose={() => setRunOpen(false)} title="Run payroll" description="Prepare draft payroll entries for active employees in a period. Existing entries are never duplicated." footer={<><Button variant="secondary" onClick={() => setRunOpen(false)}>Cancel</Button><Button onClick={runPayroll}><Play className="h-4 w-4" /> Prepare payroll</Button></>}>
         <div className="space-y-4">
           <Field label="Payroll period" required><Input type="month" value={runPeriod} onChange={(e) => setRunPeriod(e.target.value)} /></Field>
-          <div className="rounded-xl bg-slate-50 p-3.5 text-[11px] leading-relaxed text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
-            <p className="mb-1 font-semibold text-slate-700 dark:text-slate-200">What this does</p>
+          <div className="rounded-xl bg-slate-50 p-3.5 text-[11px] leading-relaxed text-slate-500">
+            <p className="mb-1 font-semibold text-slate-700">What this does</p>
             <p>Creates draft entries with basic salary, allowances, estimated tax and attendance adjustments for every active employee who does not already have a payroll entry in the selected period.</p>
             <p className="mt-2 flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {db.employees.filter((e) => e.status !== 'Terminated' && !db.payroll.some((p) => p.period === runPeriod && p.employeeId === e.id)).length} employees need an entry for {runPeriod ? monthLabel(runPeriod) : 'this period'}.</p>
           </div>

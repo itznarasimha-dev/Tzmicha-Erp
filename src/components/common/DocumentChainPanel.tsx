@@ -77,20 +77,20 @@ export const DocumentChainPanel: React.FC<DocumentChainPanelProps> = ({
 
   return (
     <div
-      className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs transition-all ${className}`}
+      className={`bg-white  border border-slate-200  rounded-xl p-4 shadow-xs transition-all ${className}`}
       data-testid="document-chain-panel"
     >
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/60 mb-3">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
         <div className="flex items-center space-x-2">
-          <div className="p-1.5 bg-blue-50 dark:bg-blue-950/50 rounded-lg text-blue-600 dark:text-blue-400">
+          <div className="p-1.5 bg-blue-50 rounded-lg text-blue-600">
             <FileText className="w-4 h-4" />
           </div>
-          <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{title}</h4>
+          <h4 className="text-sm font-semibold text-slate-800">{title}</h4>
         </div>
         <button
           onClick={() => setExpanded(!expanded)}
-          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors p-1"
+          className="text-slate-400 hover:text-slate-600 transition-colors p-1"
           aria-label={expanded ? 'Collapse chain' : 'Expand chain'}
         >
           {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -111,14 +111,14 @@ export const DocumentChainPanel: React.FC<DocumentChainPanelProps> = ({
                   <div
                     className={`flex flex-col p-2.5 rounded-lg border transition-all ${
                       step.isCurrent
-                        ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 shadow-xs ring-1 ring-amber-400/30'
+                        ? 'bg-amber-50/70  border-amber-300  shadow-xs ring-1 ring-amber-400/30'
                         : step.isCompleted
-                        ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200/80 dark:border-emerald-800/40'
-                        : 'bg-slate-50/60 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800/60 opacity-60'
+                        ? 'bg-emerald-50/40  border-emerald-200/80 '
+                        : 'bg-slate-50/60  border-slate-200/70  opacity-60'
                     }`}
                   >
                     <div className="flex items-center justify-between space-x-3 mb-1">
-                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         {step.label}
                       </span>
                       {getStepIcon(step.type, step.isCompleted, step.isCurrent)}
@@ -126,13 +126,13 @@ export const DocumentChainPanel: React.FC<DocumentChainPanelProps> = ({
 
                     {hasCode ? (
                       <div className="flex items-center space-x-1.5 mt-0.5">
-                        <span className="font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                        <span className="font-mono text-xs font-bold text-slate-900">
                           {step.code}
                         </span>
                         <button
                           onClick={(e) => handleCopy(step.code!, e)}
                           title="Copy Document Number"
-                          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                          className="text-slate-400 hover:text-slate-600 transition-colors"
                         >
                           {copiedCode === step.code ? (
                             <Check className="w-3 h-3 text-emerald-600" />
@@ -151,20 +151,20 @@ export const DocumentChainPanel: React.FC<DocumentChainPanelProps> = ({
                         )}
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-400 dark:text-slate-500 italic mt-0.5">
+                      <span className="text-xs text-slate-400 italic mt-0.5">
                         Pending
                       </span>
                     )}
 
                     {/* Optional metadata (Amount or Status) */}
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1 space-x-2">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1 space-x-2">
                       {step.status && (
                         <span
                           className={`capitalize font-medium ${
                             step.isCompleted
-                              ? 'text-emerald-700 dark:text-emerald-400'
+                              ? 'text-emerald-700 '
                               : step.isCurrent
-                              ? 'text-amber-700 dark:text-amber-400'
+                              ? 'text-amber-700 '
                               : 'text-slate-400'
                           }`}
                         >
@@ -172,7 +172,7 @@ export const DocumentChainPanel: React.FC<DocumentChainPanelProps> = ({
                         </span>
                       )}
                       {step.amount !== undefined && (
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        <span className="font-semibold text-slate-700">
                           {formatAmountINR(step.amount)}
                         </span>
                       )}
@@ -184,8 +184,8 @@ export const DocumentChainPanel: React.FC<DocumentChainPanelProps> = ({
                     <ArrowRight
                       className={`w-3.5 h-3.5 shrink-0 ${
                         step.isCompleted
-                          ? 'text-emerald-500 dark:text-emerald-400'
-                          : 'text-slate-300 dark:text-slate-700'
+                          ? 'text-emerald-500 '
+                          : 'text-slate-300 '
                       }`}
                     />
                   )}

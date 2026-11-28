@@ -41,10 +41,10 @@ export function HrRouteGuard({ routeId, children }: { routeId: string; children:
     return (
       <Card className="p-8 text-center">
         <ShieldAlert className="mx-auto h-8 w-8 text-rose-500" />
-        <h2 className="mt-3 text-lg font-semibold text-slate-900 dark:text-white">
+        <h2 className="mt-3 text-lg font-semibold text-slate-900">
           Unable to verify your ERP identity
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
           {identityError ??
             'The ERP API did not return a verified identity for this session. HR data stays hidden until your access is confirmed.'}
         </p>
@@ -65,10 +65,10 @@ export function HrRouteGuard({ routeId, children }: { routeId: string; children:
     return (
       <Card className="p-8 text-center">
         <Lock className="mx-auto h-8 w-8 text-amber-500" />
-        <h2 className="mt-3 text-lg font-semibold text-slate-900 dark:text-white">
+        <h2 className="mt-3 text-lg font-semibold text-slate-900">
           HR workspace is not available for your role
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
           Your ERP role ({access.roleName || access.role || 'unknown'}) does not include any HR module
           permissions. Contact an administrator if you believe this is wrong.
         </p>
@@ -87,7 +87,7 @@ export function HrRouteGuard({ routeId, children }: { routeId: string; children:
 export function HrPermissionNotice({ message, className }: { message: string; className?: string }) {
   return (
     <div
-      className={`flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200 ${className ?? ''}`}
+      className={`flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800    ${className ?? ''}`}
     >
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <span>{message}</span>

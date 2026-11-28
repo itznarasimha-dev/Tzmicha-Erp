@@ -184,32 +184,32 @@ export const FinanceCompanyProfilesView: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* Header & Entity Bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200/80 pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Company Profiles & Document Templates
             </h1>
             <Badge variant="purple" size="sm">
               Multi-Entity
             </Badge>
           </div>
-          <p className="text-sm font-normal text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm font-normal text-slate-500 mt-1">
             Manage legal entities, Indian GST credentials, bank accounts, and invoice templates with immutable versioning.
           </p>
         </div>
 
         {/* Legal Entity Switcher */}
-        <div className="flex items-center gap-2 self-start md:self-auto bg-white/70 dark:bg-slate-900/70 backdrop-blur-md p-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-2 self-start md:self-auto bg-white/70 backdrop-blur-md p-1.5 rounded-xl border border-slate-200/80 shadow-xs">
           <Building2 className="w-4 h-4 text-slate-400 ml-2" />
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Entity:</span>
+          <span className="text-xs font-semibold text-slate-500">Entity:</span>
           <select
             value={activeCompanyProfileId}
             onChange={(e) => setActiveCompanyProfile(e.target.value)}
-            className="text-xs font-semibold bg-transparent text-slate-900 dark:text-white border-0 focus:ring-0 cursor-pointer pr-4"
+            className="text-xs font-semibold bg-transparent text-slate-900 border-0 focus:ring-0 cursor-pointer pr-4"
           >
             {(companyProfiles || []).map((cp) => (
-              <option key={cp.id} value={cp.id} className="dark:bg-slate-900">
+              <option key={cp.id} value={cp.id} className="">
                 {cp.tradeName || cp.legalName} ({cp.state}) {cp.isDefault ? '★' : ''}
               </option>
             ))}
@@ -218,14 +218,14 @@ export const FinanceCompanyProfilesView: React.FC = () => {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('profiles')}
           className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'profiles'
               ? 'bg-indigo-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              : 'text-slate-600  hover:bg-slate-100 '
           }`}
         >
           <Building2 className="w-3.5 h-3.5" />
@@ -238,7 +238,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
           className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'banks'
               ? 'bg-indigo-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              : 'text-slate-600  hover:bg-slate-100 '
           }`}
         >
           <Landmark className="w-3.5 h-3.5" />
@@ -251,7 +251,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
           className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'numbering'
               ? 'bg-indigo-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              : 'text-slate-600  hover:bg-slate-100 '
           }`}
         >
           <Receipt className="w-3.5 h-3.5" />
@@ -264,7 +264,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
           className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'templates'
               ? 'bg-indigo-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              : 'text-slate-600  hover:bg-slate-100 '
           }`}
         >
           <Palette className="w-3.5 h-3.5" />
@@ -277,7 +277,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
           className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'gst_testbench'
               ? 'bg-indigo-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              : 'text-slate-600  hover:bg-slate-100 '
           }`}
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-300" />
@@ -292,7 +292,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Registered Legal Entities</h2>
+              <h2 className="text-lg font-semibold text-slate-900">Registered Legal Entities</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Every business unit operates under its own state GSTIN and issues distinct invoice series.
               </p>
@@ -313,12 +313,12 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 key={cp.id}
                 className={`rounded-2xl border p-5 backdrop-blur-xl transition-all relative ${
                   cp.id === activeCompanyProfileId
-                    ? 'bg-white/90 dark:bg-slate-900/90 border-indigo-500 shadow-md ring-2 ring-indigo-500/20'
-                    : 'bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800 hover:border-slate-300'
+                    ? 'bg-white/90  border-indigo-500 shadow-md ring-2 ring-indigo-500/20'
+                    : 'bg-white/70  border-slate-200/80  hover:border-slate-300'
                 }`}
               >
                 {cp.isDefault && (
-                  <span className="absolute top-4 right-4 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                  <span className="absolute top-4 right-4 bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-200">
                     Primary Entity
                   </span>
                 )}
@@ -328,17 +328,17 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                     {cp.legalName.substring(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0 pr-14">
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate" title={cp.legalName}>
+                    <h3 className="text-sm font-semibold text-slate-900 truncate" title={cp.legalName}>
                       {cp.tradeName || cp.legalName}
                     </h3>
                     <p className="text-xs text-slate-500 truncate">{cp.legalName}</p>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-2 text-xs">
+                <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500">GSTIN:</span>
-                    <div className="flex items-center gap-1 font-mono font-semibold text-slate-900 dark:text-white">
+                    <div className="flex items-center gap-1 font-mono font-semibold text-slate-900">
                       <span>{cp.gstin}</span>
                       <button
                         type="button"
@@ -352,37 +352,37 @@ export const FinanceCompanyProfilesView: React.FC = () => {
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500">State & Code:</span>
-                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                    <span className="font-medium text-slate-800">
                       {cp.state} (Code {cp.stateCode})
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500">PAN:</span>
-                    <span className="font-mono font-medium text-slate-800 dark:text-slate-200">{cp.pan}</span>
+                    <span className="font-mono font-medium text-slate-800">{cp.pan}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500">Registered City:</span>
-                    <span className="text-slate-700 dark:text-slate-300 truncate max-w-[180px]">{cp.city}, {cp.pincode}</span>
+                    <span className="text-slate-700 truncate max-w-[180px]">{cp.city}, {cp.pincode}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500">Bank Accounts:</span>
-                    <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                    <span className="font-semibold text-indigo-600">
                       {(cp.bankAccounts || []).length} Configured
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => setActiveCompanyProfile(cp.id)}
                     className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                       cp.id === activeCompanyProfileId
                         ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                        : 'bg-slate-100  text-slate-700  hover:bg-slate-200'
                     }`}
                   >
                     {cp.id === activeCompanyProfileId ? 'Active Entity' : 'Select Entity'}
@@ -394,7 +394,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                       setActiveCompanyProfile(cp.id);
                       setActiveTab('banks');
                     }}
-                    className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                    className="text-xs font-medium text-indigo-600 hover:underline flex items-center gap-1"
                   >
                     Manage Banks <ArrowRight className="w-3 h-3" />
                   </button>
@@ -412,7 +412,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-semibold text-slate-900">
                 Bank Accounts for {activeProfile.tradeName || activeProfile.legalName}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -438,15 +438,15 @@ export const FinanceCompanyProfilesView: React.FC = () => {
               return (
                 <div
                   key={bank.id}
-                  className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-5 shadow-xs relative"
+                  className="rounded-2xl border border-slate-200/80 bg-white/70 backdrop-blur-xl p-5 shadow-xs relative"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
                         <Landmark className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{bank.bankName}</h3>
+                        <h3 className="text-sm font-semibold text-slate-900">{bank.bankName}</h3>
                         <p className="text-xs text-slate-500">{bank.accountName}</p>
                       </div>
                     </div>
@@ -465,17 +465,17 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+                  <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500">Account Number:</span>
-                      <div className="flex items-center gap-2 font-mono font-semibold text-slate-900 dark:text-white">
+                      <div className="flex items-center gap-2 font-mono font-semibold text-slate-900">
                         <span>{isUnmasked ? bank.accountNumber : maskAccountNumber(bank.accountNumber)}</span>
                         <button
                           type="button"
                           onClick={() =>
                             setShowFullAccountMap((prev) => ({ ...prev, [bank.id]: !prev[bank.id] }))
                           }
-                          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                          className="text-slate-400 hover:text-slate-600 cursor-pointer"
                           title={isUnmasked ? 'Mask Account Number' : 'Reveal Full Account Number'}
                         >
                           {isUnmasked ? <EyeOff className="w-3.5 h-3.5 text-amber-500" /> : <Eye className="w-3.5 h-3.5" />}
@@ -485,26 +485,26 @@ export const FinanceCompanyProfilesView: React.FC = () => {
 
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500">IFSC Code:</span>
-                      <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{bank.ifsc}</span>
+                      <span className="font-mono font-semibold text-slate-800">{bank.ifsc}</span>
                     </div>
 
                     {bank.branch && (
                       <div className="flex items-center justify-between">
                         <span className="text-slate-500">Branch Location:</span>
-                        <span className="text-slate-700 dark:text-slate-300">{bank.branch}</span>
+                        <span className="text-slate-700">{bank.branch}</span>
                       </div>
                     )}
 
                     {bank.upiId && (
                       <div className="flex items-center justify-between">
                         <span className="text-slate-500">UPI VPA:</span>
-                        <span className="font-mono font-medium text-indigo-600 dark:text-indigo-400">{bank.upiId}</span>
+                        <span className="font-mono font-medium text-indigo-600">{bank.upiId}</span>
                       </div>
                     )}
                   </div>
 
                   {bank.qrCodeUrl && (
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                       <div className="flex items-center gap-2 text-xs text-slate-500">
                         <QrCode className="w-4 h-4 text-slate-400" />
                         <span>Dynamic UPI QR Code Ready</span>
@@ -513,7 +513,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                         href={bank.qrCodeUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline flex items-center gap-1"
+                        className="text-xs text-indigo-600 font-semibold hover:underline flex items-center gap-1"
                       >
                         Preview QR <ExternalLink className="w-3 h-3" />
                       </a>
@@ -531,10 +531,10 @@ export const FinanceCompanyProfilesView: React.FC = () => {
       {/* ───────────────────────────────────────────────────────────── */}
       {activeTab === 'numbering' && (
         <div className="space-y-6">
-          <div className="bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl p-4 flex items-start gap-3">
+          <div className="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4 flex items-start gap-3">
             <HelpCircle className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-            <div className="text-xs text-indigo-950 dark:text-indigo-200 space-y-1">
-              <p className="font-semibold text-indigo-900 dark:text-indigo-100">
+            <div className="text-xs text-indigo-950 space-y-1">
+              <p className="font-semibold text-indigo-900">
                 Indian GST Rule 46(b) Numbering Mandate:
               </p>
               <p>
@@ -543,9 +543,9 @@ export const FinanceCompanyProfilesView: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 backdrop-blur-md">
-            <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
-              <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-slate-500 uppercase tracking-wider font-semibold">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/70 backdrop-blur-md">
+            <table className="min-w-full divide-y divide-slate-200 text-xs">
+              <thead className="bg-slate-50/80 text-slate-500 uppercase tracking-wider font-semibold">
                 <tr>
                   <th className="px-4 py-3 text-left">Document Type</th>
                   <th className="px-4 py-3 text-left">Company Entity</th>
@@ -556,26 +556,26 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                   <th className="px-4 py-3 text-center">GST Compliance (&le; 16 Chars)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100">
                 {(numberingSeries || []).map((s) => {
                   const comp = (companyProfiles || []).find((c) => c.id === s.companyProfileId);
                   const sample = generateDocumentNumber(s.prefix, s.currentNumber + 1, s.paddingLength);
                   return (
-                    <tr key={s.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
-                      <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white capitalize">
+                    <tr key={s.id} className="hover:bg-slate-50/50">
+                      <td className="px-4 py-3 font-semibold text-slate-900 capitalize">
                         {s.docType.replace('_', ' ')}
                       </td>
-                      <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                      <td className="px-4 py-3 text-slate-700">
                         {comp?.tradeName || comp?.legalName || 'Default'}
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400">{s.fiscalYear}</td>
-                      <td className="px-4 py-3 font-mono text-indigo-600 dark:text-indigo-400 font-semibold">
+                      <td className="px-4 py-3 font-mono text-slate-600">{s.fiscalYear}</td>
+                      <td className="px-4 py-3 font-mono text-indigo-600 font-semibold">
                         {s.prefix}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900">
                         {s.currentNumber}
                       </td>
-                      <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 font-mono font-bold text-slate-900">
                         {sample.documentNumber}
                       </td>
                       <td className="px-4 py-3 text-center">
@@ -606,19 +606,19 @@ export const FinanceCompanyProfilesView: React.FC = () => {
           {/* Left Controls */}
           <div className="space-y-5 lg:col-span-1 min-w-0">
             <Card className="p-5 space-y-4">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                 <Palette className="w-4 h-4 text-indigo-600" />
                 Template Styling Controls
               </h3>
 
               <div className="space-y-1.5">
-                <label className="text-[13px] font-medium text-slate-700 dark:text-slate-300">
+                <label className="text-[13px] font-medium text-slate-700">
                   Select Template
                 </label>
                 <select
                   value={selectedTemplateId}
                   onChange={(e) => setSelectedTemplateId(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5"
+                  className="w-full text-xs rounded-xl border border-slate-200 bg-white p-2.5"
                 >
                   {(documentTemplates || []).map((t) => (
                     <option key={t.id} value={t.id}>
@@ -631,7 +631,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
               {activeTemplate && (
                 <>
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-[13px] font-medium text-slate-700">
                       Layout Style
                     </label>
                     <select
@@ -641,7 +641,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                           layoutDesign: e.target.value as any,
                         })
                       }
-                      className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5"
+                      className="w-full text-xs rounded-xl border border-slate-200 bg-white p-2.5"
                     >
                       <option value="modern_glass">Modern Glassmorphic Enterprise</option>
                       <option value="classic_enterprise">Classic Corporate Ledger</option>
@@ -650,7 +650,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-medium text-slate-700 dark:text-slate-300">
+                    <label className="text-[13px] font-medium text-slate-700">
                       Accent Color
                     </label>
                     <div className="flex items-center gap-2">
@@ -662,17 +662,17 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                         }
                         className="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer"
                       />
-                      <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                      <span className="font-mono text-xs text-slate-600">
                         {activeTemplate.accentColor}
                       </span>
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs">
-                    <span className="font-semibold text-slate-900 dark:text-white block">
+                  <div className="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
+                    <span className="font-semibold text-slate-900 block">
                       Toggle Document Sections:
                     </span>
-                    <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-700">
                       <input
                         type="checkbox"
                         checked={activeTemplate.showBankDetails}
@@ -684,7 +684,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                       <span>Show Bank Account Details</span>
                     </label>
 
-                    <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-700">
                       <input
                         type="checkbox"
                         checked={activeTemplate.showQrCode}
@@ -696,7 +696,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                       <span>Show Dynamic UPI Payment QR</span>
                     </label>
 
-                    <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-700">
                       <input
                         type="checkbox"
                         checked={activeTemplate.showHsnSummary}
@@ -708,7 +708,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                       <span>Show HSN / SAC Tax Summary Table</span>
                     </label>
 
-                    <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-700">
                       <input
                         type="checkbox"
                         checked={activeTemplate.showAmountInWords}
@@ -895,8 +895,8 @@ export const FinanceCompanyProfilesView: React.FC = () => {
       {activeTab === 'gst_testbench' && (
         <div className="space-y-6">
           <Card className="p-6">
-            <CardHeader className="p-0 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-              <CardTitle className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <CardHeader className="p-0 pb-4 border-b border-slate-200/80">
+              <CardTitle className="text-base font-semibold text-slate-900 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-500" />
                 Interactive GST Place of Supply Calculator
               </CardTitle>
@@ -907,13 +907,13 @@ export const FinanceCompanyProfilesView: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-5">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-slate-700">
                   Supplier Entity State:
                 </label>
                 <select
                   value={testCompanyState}
                   onChange={(e) => setTestCompanyState(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5"
+                  className="w-full text-xs rounded-xl border border-slate-200 bg-white p-2.5"
                 >
                   {INDIAN_GST_STATES.map((s) => (
                     <option key={s.code} value={s.code}>
@@ -924,13 +924,13 @@ export const FinanceCompanyProfilesView: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-slate-700">
                   Customer / Destination State:
                 </label>
                 <select
                   value={testCustomerState}
                   onChange={(e) => setTestCustomerState(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5"
+                  className="w-full text-xs rounded-xl border border-slate-200 bg-white p-2.5"
                 >
                   {INDIAN_GST_STATES.map((s) => (
                     <option key={s.code} value={s.code}>
@@ -941,25 +941,25 @@ export const FinanceCompanyProfilesView: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-slate-700">
                   Taxable Value (₹):
                 </label>
                 <input
                   type="number"
                   value={testAmount}
                   onChange={(e) => setTestAmount(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 font-mono"
+                  className="w-full text-xs rounded-xl border border-slate-200 bg-white p-2.5 font-mono"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-slate-700">
                   GST Rate (%):
                 </label>
                 <select
                   value={testGstRate}
                   onChange={(e) => setTestGstRate(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5"
+                  className="w-full text-xs rounded-xl border border-slate-200 bg-white p-2.5"
                 >
                   <option value="0">0% (Nil)</option>
                   <option value="5">5% (Essential)</option>
@@ -971,17 +971,17 @@ export const FinanceCompanyProfilesView: React.FC = () => {
             </div>
 
             {/* Result Box */}
-            <div className="mt-6 p-5 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/20 backdrop-blur-md">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-indigo-200/80 dark:border-indigo-800/80">
+            <div className="mt-6 p-5 rounded-2xl border border-indigo-200 bg-indigo-50/50 backdrop-blur-md">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-indigo-200/80">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-indigo-950 dark:text-indigo-200">
+                  <span className="text-sm font-bold text-indigo-950">
                     Tax Rule Applied:
                   </span>
                   <Badge variant={testGstResult.isInterstate ? 'purple' : 'success'}>
                     {testGstResult.isInterstate ? 'Inter-State Transaction (IGST)' : 'Intra-State Transaction (CGST + SGST)'}
                   </Badge>
                 </div>
-                <div className="text-xs text-indigo-800 dark:text-indigo-300">
+                <div className="text-xs text-indigo-800">
                   {testGstResult.isInterstate
                     ? 'Different state codes detected. 100% tax allocated to Integrated GST.'
                     : 'Same state codes detected. Tax split 50/50 into Central GST and State GST.'}
@@ -991,14 +991,14 @@ export const FinanceCompanyProfilesView: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 font-mono text-xs">
                 <div>
                   <span className="text-slate-500 block">Subtotal:</span>
-                  <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <span className="text-sm font-semibold text-slate-900">
                     {formatINR(testGstResult.subtotal)}
                   </span>
                 </div>
                 {testGstResult.isInterstate ? (
                   <div>
                     <span className="text-slate-500 block">IGST ({testGstRate}%):</span>
-                    <span className="text-sm font-semibold text-purple-600 dark:text-purple-400">
+                    <span className="text-sm font-semibold text-purple-600">
                       {formatINR(testGstResult.igstTotal)}
                     </span>
                   </div>
@@ -1006,13 +1006,13 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                   <>
                     <div>
                       <span className="text-slate-500 block">CGST ({Number(testGstRate) / 2}%):</span>
-                      <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                      <span className="text-sm font-semibold text-emerald-600">
                         {formatINR(testGstResult.cgstTotal)}
                       </span>
                     </div>
                     <div>
                       <span className="text-slate-500 block">SGST ({Number(testGstRate) / 2}%):</span>
-                      <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                      <span className="text-sm font-semibold text-emerald-600">
                         {formatINR(testGstResult.sgstTotal)}
                       </span>
                     </div>
@@ -1020,13 +1020,13 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 )}
                 <div>
                   <span className="text-slate-500 block">Total Invoiced Amount:</span>
-                  <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                  <span className="text-sm font-bold text-indigo-600">
                     {formatINR(testGstResult.grandTotal)}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-indigo-200/60 dark:border-indigo-800/60 text-xs italic text-slate-600 dark:text-slate-300">
+              <div className="mt-4 pt-3 border-t border-indigo-200/60 text-xs italic text-slate-600">
                 <strong>In Words:</strong> {numberToIndianWords(testGstResult.grandTotal)}
               </div>
             </div>
@@ -1045,7 +1045,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
         <form onSubmit={handleCreateProfile} className="space-y-4 text-xs">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 Legal Registered Name *
               </label>
               <input
@@ -1054,11 +1054,11 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={formLegalName}
                 onChange={(e) => setFormLegalName(e.target.value)}
                 placeholder="e.g. Tzmicha Chemicals Ltd"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 bg-white"
               />
             </div>
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 Trade Name (DBA)
               </label>
               <input
@@ -1066,14 +1066,14 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={formTradeName}
                 onChange={(e) => setFormTradeName(e.target.value)}
                 placeholder="e.g. ApexFlow Chemicals"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 bg-white"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 GSTIN (15 Chars) *
               </label>
               <input
@@ -1089,7 +1089,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                   }
                 }}
                 placeholder="e.g. 07AABCT1234F1Z5"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 font-mono uppercase bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 font-mono uppercase bg-white"
               />
               <span className={`text-[11px] mt-0.5 block ${gstinValidation.isValid ? 'text-emerald-600' : 'text-slate-400'}`}>
                 {formGstin ? gstinValidation.message : 'Enter 15-digit GSTIN with 2-digit state prefix'}
@@ -1097,7 +1097,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 PAN (10 Chars) *
               </label>
               <input
@@ -1107,7 +1107,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={formPan}
                 onChange={(e) => setFormPan(e.target.value.toUpperCase())}
                 placeholder="e.g. AABCT1234F"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 font-mono uppercase bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 font-mono uppercase bg-white"
               />
               <span className={`text-[11px] mt-0.5 block ${panValidation.isValid ? 'text-emerald-600' : 'text-slate-400'}`}>
                 {formPan ? panValidation.message : 'Enter 10-character Permanent Account Number'}
@@ -1116,7 +1116,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
           </div>
 
           <div>
-            <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+            <label className="font-semibold text-slate-700 block mb-1">
               Registered Street Address *
             </label>
             <input
@@ -1125,13 +1125,13 @@ export const FinanceCompanyProfilesView: React.FC = () => {
               value={formAddress}
               onChange={(e) => setFormAddress(e.target.value)}
               placeholder="e.g. Plot 18, Industrial Area"
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 bg-white dark:bg-slate-900"
+              className="w-full rounded-xl border border-slate-200 p-2.5 bg-white"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 City *
               </label>
               <input
@@ -1140,18 +1140,18 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={formCity}
                 onChange={(e) => setFormCity(e.target.value)}
                 placeholder="e.g. New Delhi"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 bg-white"
               />
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 GST State & Code *
               </label>
               <select
                 value={formStateCode}
                 onChange={(e) => setFormStateCode(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 bg-white dark:bg-slate-900 text-xs"
+                className="w-full rounded-xl border border-slate-200 p-2.5 bg-white text-xs"
               >
                 {INDIAN_GST_STATES.map((s) => (
                   <option key={s.code} value={s.code}>
@@ -1162,7 +1162,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 Pincode *
               </label>
               <input
@@ -1172,12 +1172,12 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={formPincode}
                 onChange={(e) => setFormPincode(e.target.value)}
                 placeholder="e.g. 110020"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 bg-white"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
             <Button variant="secondary" size="sm" onClick={() => setNewProfileModalOpen(false)}>
               Cancel
             </Button>
@@ -1198,7 +1198,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
       >
         <form onSubmit={handleAddBankAccount} className="space-y-4 text-xs">
           <div>
-            <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+            <label className="font-semibold text-slate-700 block mb-1">
               Bank Name *
             </label>
             <input
@@ -1207,13 +1207,13 @@ export const FinanceCompanyProfilesView: React.FC = () => {
               value={bankName}
               onChange={(e) => setBankName(e.target.value)}
               placeholder="e.g. HDFC Bank Ltd"
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 bg-white dark:bg-slate-900"
+              className="w-full rounded-xl border border-slate-200 p-2.5 bg-white"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 Account Number *
               </label>
               <input
@@ -1222,12 +1222,12 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
                 placeholder="e.g. 502000889921"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 font-mono bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 font-mono bg-white"
               />
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 IFSC Code (11 Chars) *
               </label>
               <input
@@ -1237,14 +1237,14 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={ifsc}
                 onChange={(e) => setIfsc(e.target.value.toUpperCase())}
                 placeholder="e.g. HDFC0000128"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 font-mono uppercase bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 font-mono uppercase bg-white"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 Branch Location
               </label>
               <input
@@ -1252,12 +1252,12 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
                 placeholder="e.g. Okhla Phase 3 Branch"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 bg-white"
               />
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="font-semibold text-slate-700 block mb-1">
                 UPI ID (Virtual Payment Address)
               </label>
               <input
@@ -1265,12 +1265,12 @@ export const FinanceCompanyProfilesView: React.FC = () => {
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="e.g. tzmicha@hdfcbank"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 font-mono bg-white dark:bg-slate-900"
+                className="w-full rounded-xl border border-slate-200 p-2.5 font-mono bg-white"
               />
             </div>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 pt-1">
+          <label className="flex items-center gap-2 cursor-pointer text-slate-700 pt-1">
             <input
               type="checkbox"
               checked={isDefaultForInv}
@@ -1280,7 +1280,7 @@ export const FinanceCompanyProfilesView: React.FC = () => {
             <span>Set as primary default bank for customer invoices & quotes</span>
           </label>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
             <Button variant="secondary" size="sm" onClick={() => setNewBankModalOpen(false)}>
               Cancel
             </Button>

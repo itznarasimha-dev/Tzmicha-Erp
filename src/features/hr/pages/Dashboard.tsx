@@ -248,7 +248,7 @@ export default function Dashboard() {
         }
       />
       {hasError && (
-        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {syncError}
         </div>
       )}
@@ -285,19 +285,19 @@ export default function Dashboard() {
           <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
             <div>
               <h3 className="text-[15px] font-semibold">Attendance overview</h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Workforce presence across the selected period · demo records</p>
+              <p className="mt-0.5 text-xs text-slate-500">Workforce presence across the selected period · demo records</p>
             </div>
-            <div className="flex rounded-lg bg-slate-100 p-0.5 dark:bg-white/[0.05]">
+            <div className="flex rounded-lg bg-slate-100 p-0.5">
               {(['daily', 'weekly', 'monthly'] as Period[]).map((p) => (
-                <button key={p} onClick={() => setPeriod(p)} className={`rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize transition ${period === p ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'}`}>{p}</button>
+                <button key={p} onClick={() => setPeriod(p)} className={`rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize transition ${period === p ? 'bg-white text-slate-900 shadow-sm  ' : 'text-slate-500 hover:text-slate-800  '}`}>{p}</button>
               ))}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-5 px-5 pt-4 text-[11px] text-slate-500 dark:text-slate-400">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-brand-500" /> Present <b className="text-slate-700 dark:text-slate-200">{sum(attendanceSeries.map((d) => d.present))}</b></span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" /> Absent <b className="text-slate-700 dark:text-slate-200">{sum(attendanceSeries.map((d) => d.absent))}</b></span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" /> On leave <b className="text-slate-700 dark:text-slate-200">{sum(attendanceSeries.map((d) => d.leave))}</b></span>
-            <button onClick={() => navigate('/hr/attendance')} className="ml-auto flex items-center gap-1 font-semibold text-brand-600 hover:underline dark:text-brand-400">View attendance <ArrowUpRight className="h-3 w-3" /></button>
+          <div className="flex flex-wrap items-center gap-5 px-5 pt-4 text-[11px] text-slate-500">
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-brand-500" /> Present <b className="text-slate-700">{sum(attendanceSeries.map((d) => d.present))}</b></span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" /> Absent <b className="text-slate-700">{sum(attendanceSeries.map((d) => d.absent))}</b></span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" /> On leave <b className="text-slate-700">{sum(attendanceSeries.map((d) => d.leave))}</b></span>
+            <button onClick={() => navigate('/hr/attendance')} className="ml-auto flex items-center gap-1 font-semibold text-brand-600 hover:underline">View attendance <ArrowUpRight className="h-3 w-3" /></button>
           </div>
           <div className="px-2 pb-4 pt-2">
             <AreaTrend data={attendanceSeries} series={[{ key: 'present', name: 'Present', color: '#6366f1' }, { key: 'absent', name: 'Absent', color: '#f43f5e' }, { key: 'leave', name: 'On leave', color: '#f59e0b' }]} height={262} />
@@ -308,7 +308,7 @@ export default function Dashboard() {
           <div className="flex items-start justify-between px-5 pt-5">
             <div>
               <h3 className="text-[15px] font-semibold">By department</h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{activeEmployees.length} active employees</p>
+              <p className="mt-0.5 text-xs text-slate-500">{activeEmployees.length} active employees</p>
             </div>
             <Badge tone="slate">{deptData.length} teams</Badge>
           </div>
@@ -319,11 +319,11 @@ export default function Dashboard() {
             {deptData.slice(0, 6).map((d) => (
               <div key={d.name} className="flex items-center gap-2 text-[11px]">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.color }} />
-                <span className="min-w-0 flex-1 truncate text-slate-500 dark:text-slate-400">{d.name}</span>
-                <span className="font-semibold tabular text-slate-800 dark:text-slate-200">{d.value}</span>
+                <span className="min-w-0 flex-1 truncate text-slate-500">{d.name}</span>
+                <span className="font-semibold tabular text-slate-800">{d.value}</span>
               </div>
             ))}
-            {deptData.length > 6 && <button onClick={() => navigate('/hr/employees')} className="col-span-2 text-left text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">+{deptData.length - 6} more teams</button>}
+            {deptData.length > 6 && <button onClick={() => navigate('/hr/employees')} className="col-span-2 text-left text-[11px] font-semibold text-brand-600 hover:underline">+{deptData.length - 6} more teams</button>}
           </div>
         </Card>
 
@@ -331,75 +331,75 @@ export default function Dashboard() {
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-[15px] font-semibold">Contract status</h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{db.contracts.length} contracts in register</p>
+              <p className="mt-0.5 text-xs text-slate-500">{db.contracts.length} contracts in register</p>
             </div>
             <StatusBadge status={`${db.contracts.filter((c) => c.status === 'Expiring Soon').length} expiring`} />
           </div>
           <div className="mt-4 space-y-2.5">
             {contractSummary.slice(0, 5).map((c) => (
               <div key={c.status} className="flex items-center gap-2.5">
-                <span className="w-[92px] shrink-0 text-[11px] text-slate-500 dark:text-slate-400">{c.status}</span>
+                <span className="w-[92px] shrink-0 text-[11px] text-slate-500">{c.status}</span>
                 <ProgressBar value={(c.count / db.contracts.length) * 100} tone={c.status === 'Active' ? 'green' : c.status === 'Expiring Soon' ? 'amber' : c.status === 'Expired' ? 'red' : 'violet'} size="sm" />
-                <span className="tabular w-5 text-right text-[11px] font-semibold text-slate-700 dark:text-slate-200">{c.count}</span>
+                <span className="tabular w-5 text-right text-[11px] font-semibold text-slate-700">{c.count}</span>
               </div>
             ))}
           </div>
-          <button onClick={() => navigate('/hr/contracts')} className="mt-4 flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.06]">Contract directory <ArrowUpRight className="h-3.5 w-3.5" /></button>
+          <button onClick={() => navigate('/hr/contracts')} className="mt-4 flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">Contract directory <ArrowUpRight className="h-3.5 w-3.5" /></button>
         </Card>
 
         <Card className="p-5">
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-[15px] font-semibold">Daily payments</h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Last 7 days payout curve</p>
+              <p className="mt-0.5 text-xs text-slate-500">Last 7 days payout curve</p>
             </div>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"><Banknote className="h-4 w-4" /></div>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><Banknote className="h-4 w-4" /></div>
           </div>
           <div className="mt-4 flex items-end justify-between gap-3">
             <div>
-              <p className="tabular text-2xl font-bold text-slate-900 dark:text-white">{fmtMoney(paymentSummary.todayPaid.reduce((a, p) => a + p.amount, 0))}</p>
+              <p className="tabular text-2xl font-bold text-slate-900">{fmtMoney(paymentSummary.todayPaid.reduce((a, p) => a + p.amount, 0))}</p>
               <p className="mt-0.5 text-[11px] text-slate-400">paid today · {paymentSummary.todayPaid.length} payments</p>
             </div>
             <div className="text-right">
-              <p className="tabular text-sm font-bold text-amber-600 dark:text-amber-400">{fmtMoney(paymentSummary.pendingAmount, true)}</p>
+              <p className="tabular text-sm font-bold text-amber-600">{fmtMoney(paymentSummary.pendingAmount, true)}</p>
               <p className="text-[10px] text-slate-400">pending</p>
             </div>
           </div>
           <Sparkline data={paymentSummary.week} color="#10b981" height={54} />
-          <div className="mt-1 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] dark:bg-white/[0.03]">
-            <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400"><TrendingUp className="h-3.5 w-3.5 text-emerald-500" /> {fmtMoney(paymentSummary.paidAmount, true)} total paid</span>
+          <div className="mt-1 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px]">
+            <span className="flex items-center gap-1.5 text-slate-500"><TrendingUp className="h-3.5 w-3.5 text-emerald-500" /> {fmtMoney(paymentSummary.paidAmount, true)} total paid</span>
             {paymentSummary.failed > 0 && <span className="font-semibold text-rose-500">{paymentSummary.failed} need attention</span>}
           </div>
-          <button onClick={() => navigate('/hr/payments')} className="mt-2.5 flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.06]">Payment workspace <ArrowUpRight className="h-3.5 w-3.5" /></button>
+          <button onClick={() => navigate('/hr/payments')} className="mt-2.5 flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">Payment workspace <ArrowUpRight className="h-3.5 w-3.5" /></button>
         </Card>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/[0.05]">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h3 className="text-[15px] font-semibold">Upcoming moments</h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Birthdays, anniversaries, interviews and new joiners</p>
+              <p className="mt-0.5 text-xs text-slate-500">Birthdays, anniversaries, interviews and new joiners</p>
             </div>
             <CalendarClock className="h-4 w-4 text-slate-400" />
           </div>
           <div className="grid gap-5 p-5 sm:grid-cols-2">
-            <MomentList title="Birthdays" icon={Cake} tone="bg-pink-50 text-pink-500 dark:bg-pink-500/10 dark:text-pink-400" items={upcoming.birthdays.map((b) => ({ key: b.employee.id, name: fullName(b.employee), photo: b.employee.photo, detail: `${fmtDate(b.date)} · turns ${new Date().getFullYear() - new Date(b.employee.dob).getFullYear()}`, tag: b.inDays === 0 ? 'Today' : `in ${b.inDays}d`, to: `/hr/employees/${b.employee.id}` }))} empty="No birthdays in the next 30 days" />
-            <MomentList title="Work anniversaries" icon={PartyPopper} tone="bg-violet-50 text-violet-500 dark:bg-violet-500/10 dark:text-violet-400" items={upcoming.anniversaries.map((a) => ({ key: a.employee.id, name: fullName(a.employee), photo: a.employee.photo, detail: `${fmtDate(a.date)} · ${a.years} years`, tag: `in ${a.inDays}d`, to: `/hr/employees/${a.employee.id}` }))} empty="No anniversaries in the next 30 days" />
-            <MomentList title="Interviews" icon={Video} tone="bg-sky-50 text-sky-500 dark:bg-sky-500/10 dark:text-sky-400" items={upcoming.interviews.map((c) => ({ key: c.id, name: c.name, detail: `${c.interview!.round} · ${c.interview!.time}`, tag: fmtDateShort(c.interview!.date), to: '/hr/recruitment' }))} empty="No interviews scheduled" />
-            <MomentList title="New joiners" icon={UserPlus} tone="bg-emerald-50 text-emerald-500 dark:bg-emerald-500/10 dark:text-emerald-400" items={upcoming.joiners.map((j) => ({ key: j.id, name: j.name, detail: `${j.designation} · ${j.department}`, tag: j.joiningDate === today ? 'Today' : `in ${diffDays(today, j.joiningDate)}d`, to: `/hr/onboarding` }))} empty="No upcoming joiners" />
+            <MomentList title="Birthdays" icon={Cake} tone="bg-pink-50 text-pink-500  " items={upcoming.birthdays.map((b) => ({ key: b.employee.id, name: fullName(b.employee), photo: b.employee.photo, detail: `${fmtDate(b.date)} · turns ${new Date().getFullYear() - new Date(b.employee.dob).getFullYear()}`, tag: b.inDays === 0 ? 'Today' : `in ${b.inDays}d`, to: `/hr/employees/${b.employee.id}` }))} empty="No birthdays in the next 30 days" />
+            <MomentList title="Work anniversaries" icon={PartyPopper} tone="bg-violet-50 text-violet-500  " items={upcoming.anniversaries.map((a) => ({ key: a.employee.id, name: fullName(a.employee), photo: a.employee.photo, detail: `${fmtDate(a.date)} · ${a.years} years`, tag: `in ${a.inDays}d`, to: `/hr/employees/${a.employee.id}` }))} empty="No anniversaries in the next 30 days" />
+            <MomentList title="Interviews" icon={Video} tone="bg-sky-50 text-sky-500  " items={upcoming.interviews.map((c) => ({ key: c.id, name: c.name, detail: `${c.interview!.round} · ${c.interview!.time}`, tag: fmtDateShort(c.interview!.date), to: '/hr/recruitment' }))} empty="No interviews scheduled" />
+            <MomentList title="New joiners" icon={UserPlus} tone="bg-emerald-50 text-emerald-500  " items={upcoming.joiners.map((j) => ({ key: j.id, name: j.name, detail: `${j.designation} · ${j.department}`, tag: j.joiningDate === today ? 'Today' : `in ${diffDays(today, j.joiningDate)}d`, to: `/hr/onboarding` }))} empty="No upcoming joiners" />
           </div>
         </Card>
 
         <SectionCard title="Pending HR tasks" subtitle="Actions that need a people team decision" bodyClassName="p-3" action={<Badge tone="amber">{pendingTasks.reduce((a, t) => a + t.count, 0)} open</Badge>}>
           <div className="space-y-1">
             {pendingTasks.map((task) => (
-              <button key={task.label} onClick={() => navigate(task.to)} className="group flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.03]">
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${task.tone === 'amber' ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : task.tone === 'violet' ? 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400' : task.tone === 'blue' ? 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400' : task.tone === 'green' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' : task.tone === 'orange' ? 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400'}`}>
+              <button key={task.label} onClick={() => navigate(task.to)} className="group flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-slate-50">
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${task.tone === 'amber' ? 'bg-amber-50 text-amber-600  ' : task.tone === 'violet' ? 'bg-violet-50 text-violet-600  ' : task.tone === 'blue' ? 'bg-sky-50 text-sky-600  ' : task.tone === 'green' ? 'bg-emerald-50 text-emerald-600  ' : task.tone === 'orange' ? 'bg-orange-50 text-orange-600  ' : 'bg-rose-50 text-rose-600  '}`}>
                   <Clock className="h-3.5 w-3.5" />
                 </span>
-                <span className="min-w-0 flex-1 text-[12px] font-medium text-slate-600 dark:text-slate-300">{task.label}</span>
-                <span className={task.count > 0 ? 'rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/[0.07] dark:text-slate-300' : 'text-[10px] font-semibold text-emerald-500'}>{task.count > 0 ? task.count : '0'}</span>
+                <span className="min-w-0 flex-1 text-[12px] font-medium text-slate-600">{task.label}</span>
+                <span className={task.count > 0 ? 'rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600  ' : 'text-[10px] font-semibold text-emerald-500'}>{task.count > 0 ? task.count : '0'}</span>
                 <ArrowUpRight className="h-3 w-3 text-slate-300 transition group-hover:text-brand-500" />
               </button>
             ))}
@@ -409,15 +409,15 @@ export default function Dashboard() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/[0.05]">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h3 className="text-[15px] font-semibold">Recent activity</h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Actions across the HR workspace</p>
+              <p className="mt-0.5 text-xs text-slate-500">Actions across the HR workspace</p>
             </div>
             <Badge tone="slate">{db.activities.length} events</Badge>
           </div>
           <div className="p-5">
-            <div className="relative space-y-5 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-slate-200 dark:before:bg-white/10">
+            <div className="relative space-y-5 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-slate-200">
               {db.activities.slice(0, 6).map((act) => {
                 const iconMap = {
                   employee: Users, leave: CalendarDays, contract: FileSignature, payment: Wallet,
@@ -426,23 +426,23 @@ export default function Dashboard() {
                 }
                 const Icon = iconMap[act.type] || Sparkles
                 const colors: Record<string, string> = {
-                  employee: 'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400',
-                  leave: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
-                  contract: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400',
-                  payment: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
-                  recruitment: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400',
-                  onboarding: 'bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400',
-                  request: 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400',
-                  performance: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400',
-                  offboarding: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300',
-                  attendance: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400',
+                  employee: 'bg-brand-50 text-brand-600  ',
+                  leave: 'bg-amber-50 text-amber-600  ',
+                  contract: 'bg-violet-50 text-violet-600  ',
+                  payment: 'bg-emerald-50 text-emerald-600  ',
+                  recruitment: 'bg-sky-50 text-sky-600  ',
+                  onboarding: 'bg-teal-50 text-teal-600  ',
+                  request: 'bg-orange-50 text-orange-600  ',
+                  performance: 'bg-rose-50 text-rose-600  ',
+                  offboarding: 'bg-slate-100 text-slate-600  ',
+                  attendance: 'bg-indigo-50 text-indigo-600  ',
                 }
                 return (
                   <div key={act.id} className="relative flex gap-3.5">
-                    <span className={`relative z-10 flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-full ring-4 ring-white dark:ring-ink-900 ${colors[act.type]}`}><Icon className="h-3.5 w-3.5" /></span>
+                    <span className={`relative z-10 flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-full ring-4 ring-white  ${colors[act.type]}`}><Icon className="h-3.5 w-3.5" /></span>
                     <div className="min-w-0 flex-1 pb-0.5">
-                      <p className="text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{act.title}</p>
-                      <p className="mt-0.5 truncate text-[11.5px] text-slate-500 dark:text-slate-400">{act.detail}</p>
+                      <p className="text-[12.5px] font-semibold text-slate-800">{act.title}</p>
+                      <p className="mt-0.5 truncate text-[11.5px] text-slate-500">{act.detail}</p>
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="text-[10px] text-slate-400">{relativeTime(act.date)}</p>
@@ -488,9 +488,9 @@ export default function Dashboard() {
                 ]
                   .filter((a) => access.can(a.capability))
                   .map((a) => (
-                  <button key={a.label} onClick={() => navigate(a.to)} className="flex flex-col items-start gap-2 rounded-xl border border-slate-100 p-3 text-left transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-sm dark:border-white/[0.06] dark:hover:border-brand-500/30">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"><a.icon className="h-3.5 w-3.5" /></span>
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">{a.label}</span>
+                  <button key={a.label} onClick={() => navigate(a.to)} className="flex flex-col items-start gap-2 rounded-xl border border-slate-100 p-3 text-left transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-sm">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><a.icon className="h-3.5 w-3.5" /></span>
+                    <span className="text-[11px] font-semibold text-slate-600">{a.label}</span>
                   </button>
                 ))}
               </div>
@@ -507,21 +507,21 @@ function MomentList({ title, icon: Icon, tone, items, empty }: { title: string; 
     <div>
       <div className="mb-2.5 flex items-center gap-2">
         <span className={`flex h-6 w-6 items-center justify-center rounded-lg ${tone}`}><Icon className="h-3.5 w-3.5" /></span>
-        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">{title}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{title}</p>
         <span className="ml-auto text-[10px] text-slate-400">{items.length} upcoming</span>
       </div>
       {items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-white/10">{empty}</p>
+        <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400">{empty}</p>
       ) : (
         <div className="space-y-1">
           {items.map((item) => (
-            <button key={item.key} onClick={() => navigate(item.to)} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.03]">
-              {item.photo ? <Avatar name={item.name} src={item.photo} size="sm" /> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">{item.name.split(' ').map((n) => n[0]).join('')}</span>}
+            <button key={item.key} onClick={() => navigate(item.to)} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition hover:bg-slate-50">
+              {item.photo ? <Avatar name={item.name} src={item.photo} size="sm" /> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-500">{item.name.split(' ').map((n) => n[0]).join('')}</span>}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12px] font-semibold text-slate-700 dark:text-slate-200">{item.name}</span>
+                <span className="block truncate text-[12px] font-semibold text-slate-700">{item.name}</span>
                 <span className="block truncate text-[10.5px] text-slate-400">{item.detail}</span>
               </span>
-              <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">{item.tag}</span>
+              <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-500">{item.tag}</span>
             </button>
           ))}
         </div>

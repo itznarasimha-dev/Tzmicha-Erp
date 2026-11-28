@@ -235,7 +235,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
       )}
 
       {/* ─── HEADER & TAB SWITCHER ─── */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-3xl backdrop-blur-xl bg-white/70 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-3xl backdrop-blur-xl bg-white/70 border border-slate-200/80 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -309,7 +309,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
 
       {/* ─── DEPARTMENT BUDGETS MATRIX TAB ─── */}
       {activeTab === 'department_budgets' && (
-        <Card className="backdrop-blur-md bg-white/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 p-4">
+        <Card className="backdrop-blur-md bg-white/90 border border-slate-200/80 shadow-xs space-y-4 p-4">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">Active Department Spending &amp; Threshold Tracking</h3>
@@ -325,7 +325,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
           </div>
 
           {!budgetRequests.length ? (
-            <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div className="py-8 text-center text-xs text-slate-500">
               No allocation ledger: no Marketing campaign budget requests have been recorded yet.
             </div>
           ) : null}
@@ -426,26 +426,26 @@ export const FinanceBudgetRequestsView: React.FC = () => {
             </select>
           </div>
 
-          <Card className="backdrop-blur-md bg-white/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+          <Card className="backdrop-blur-md bg-white/90 border border-slate-200/80 shadow-xs">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-200">
+              <table className="w-full text-left text-xs text-slate-700">
                 <thead>
-                  <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase text-[10px] bg-slate-50/70 dark:text-slate-300 dark:bg-slate-800/50 dark:border-slate-800">
-                    <th className="py-3 px-4 text-slate-600 dark:text-slate-300">Campaign Name</th>
-                    <th className="py-3 px-4 text-slate-600 dark:text-slate-300">Requesting User &amp; Dept</th>
-                    <th className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">Requested</th>
-                    <th className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">Approved</th>
-                    <th className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">Spent to Date</th>
-                    <th className="py-3 px-4 text-center text-slate-600 dark:text-slate-300">Status</th>
-                    <th className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">Actions</th>
+                  <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase text-[10px] bg-slate-50/70">
+                    <th className="py-3 px-4 text-slate-600">Campaign Name</th>
+                    <th className="py-3 px-4 text-slate-600">Requesting User &amp; Dept</th>
+                    <th className="py-3 px-4 text-right text-slate-600">Requested</th>
+                    <th className="py-3 px-4 text-right text-slate-600">Approved</th>
+                    <th className="py-3 px-4 text-right text-slate-600">Spent to Date</th>
+                    <th className="py-3 px-4 text-center text-slate-600">Status</th>
+                    <th className="py-3 px-4 text-right text-slate-600">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
                   {filteredRequests.map((b) => (
                     <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
+                      <td className="py-3 px-4 font-bold text-slate-900">
                         {b.campaignName}
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal block font-sans truncate max-w-xs">
+                        <span className="text-[10px] text-slate-400 font-normal block font-sans truncate max-w-xs">
                           {b.objective}
                         </span>
                       </td>
@@ -793,7 +793,7 @@ export const FinanceBudgetRequestsView: React.FC = () => {
                   <span className="text-slate-500 block text-[10px]">Supporting documents</span>
                   <div className="flex flex-wrap gap-1.5 mt-1">
                     {selectedRequest.supportingDocuments.map((document) => (
-                      <span key={document} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">{document}</span>
+                      <span key={document} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-700">{document}</span>
                     ))}
                   </div>
                 </div>

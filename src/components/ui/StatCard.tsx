@@ -73,8 +73,8 @@ export const StatCard: React.FC<StatCardProps> = ({
                   change.isNeutral
                     ? 'text-[var(--text-secondary)] bg-[var(--surface-2)]'
                     : change.isPositive
-                    ? 'text-[var(--success)] bg-[var(--success-soft)] border border-emerald-200 dark:border-emerald-900/50'
-                    : 'text-[var(--danger)] bg-[var(--danger-soft)] border border-rose-200 dark:border-rose-900/50'
+                    ? 'text-[var(--success)] bg-[var(--success-soft)] border border-emerald-200 '
+                    : 'text-[var(--danger)] bg-[var(--danger-soft)] border border-rose-200 '
                 )}
               >
                 {!change.isNeutral && (

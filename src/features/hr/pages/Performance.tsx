@@ -334,19 +334,19 @@ export default function Performance() {
         <div className="text-center py-12">
           <div className="flex flex-col items-center gap-3 animate-pulse">
             <div className="w-12 h-12 rounded-full border-4 border-brand-500 border-t-transparent" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading performance data…</p>
+            <p className="text-sm text-slate-500">Loading performance data…</p>
           </div>
         </div>
       )}
       {useApi && reviewsQuery.error && (
         <div className="text-center py-12">
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto dark:bg-rose-500/10 dark:border-rose-500/20">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto">
             <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-rose-900 dark:text-rose-300">Unable to load performance data</h3>
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{reviewsQuery.error}</p>
+            <h3 className="text-lg font-semibold text-rose-900">Unable to load performance data</h3>
+            <p className="mt-2 text-sm text-rose-700">{reviewsQuery.error}</p>
             <button
               onClick={() => reviewsQuery.refetch()}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-300"
+              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700"
             >
               Retry
             </button>
@@ -412,7 +412,7 @@ export default function Performance() {
         <Card className="mt-3">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1120px]">
-              <thead className="bg-slate-50/80 dark:bg-white/[0.025]">
+              <thead className="bg-slate-50/80">
                 <tr><th className="table-head">Employee</th><th className="table-head">Cycle</th><th className="table-head">Due</th><th className="table-head">Self</th><th className="table-head">Manager</th><th className="table-head">HR</th><th className="table-head min-w-[160px]">Goal progress</th><th className="table-head">Status</th><th className="table-head text-right">Actions</th></tr>
               </thead>
               <tbody>
@@ -424,11 +424,11 @@ export default function Performance() {
                       <td className="table-cell">
                         <div className="flex items-center gap-2.5">
                           <Avatar name={e ? `${e.firstName} ${e.lastName}` : r.employeeId} src={e?.photo} size="sm" />
-                          <div><p className="text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{e ? `${e.firstName} ${e.lastName}` : r.employeeId}</p><p className="text-[10px] text-slate-400">{e?.designation} · {e?.department}</p></div>
+                          <div><p className="text-[12.5px] font-semibold text-slate-800">{e ? `${e.firstName} ${e.lastName}` : r.employeeId}</p><p className="text-[10px] text-slate-400">{e?.designation} · {e?.department}</p></div>
                         </div>
                       </td>
                       <td className="table-cell"><p className="text-[12px]">{r.cycle}</p><p className="text-[10px] text-slate-400">{r.id}</p></td>
-                      <td className="table-cell"><p className={`text-[12px] ${overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : ''}`}>{fmtDate(r.dueDate)}</p><p className="text-[10px] text-slate-400">{overdue ? 'Overdue' : r.status === 'Completed' ? 'Closed' : 'Scheduled'}</p></td>
+                      <td className="table-cell"><p className={`text-[12px] ${overdue ? 'font-semibold text-rose-600 ' : ''}`}>{fmtDate(r.dueDate)}</p><p className="text-[10px] text-slate-400">{overdue ? 'Overdue' : r.status === 'Completed' ? 'Closed' : 'Scheduled'}</p></td>
                       <td className="table-cell"><span className="inline-flex items-center gap-1 text-[12px]"><Star className="h-3 w-3 text-amber-400" /> {r.selfRating || '—'}</span></td>
                       <td className="table-cell"><span className="inline-flex items-center gap-1 text-[12px]"><Star className="h-3 w-3 text-amber-400" /> {r.managerRating || '—'}</span></td>
                       <td className="table-cell"><span className="inline-flex items-center gap-1 text-[12px]"><Star className="h-3 w-3 text-amber-400" /> {r.hrRating || '—'}</span></td>
@@ -463,13 +463,13 @@ export default function Performance() {
         </Card>
       ) : (
         <Card className="mt-3">
-          <div className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+          <div className="divide-y divide-slate-100">
             {goalRows.slice(0, 20).map((g) => (
               <div key={`${g.reviewId}-${g.id}`} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${g.status === 'Completed' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' : g.status === 'At Risk' ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400' : 'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400'}`}><Flag className="h-4 w-4" /></span>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${g.status === 'Completed' ? 'bg-emerald-50 text-emerald-600  ' : g.status === 'At Risk' ? 'bg-rose-50 text-rose-600  ' : 'bg-brand-50 text-brand-600  '}`}><Flag className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{g.title}</p>
+                    <p className="truncate text-[13px] font-semibold text-slate-800">{g.title}</p>
                     <p className="text-[11px] text-slate-400">{g.owner ? `${g.owner.firstName} ${g.owner.lastName}` : ''} · target: {g.target} · weight {g.weight}%</p>
                   </div>
                 </div>
@@ -494,7 +494,7 @@ export default function Performance() {
         footer={selected ? (
           <>
             {access.can('performance.write') && (
-              <Button variant="ghost" className="mr-auto text-rose-600 dark:text-rose-400" onClick={() => setDeleteTarget(selected)}><Trash2 className="h-4 w-4" /> Delete</Button>
+              <Button variant="ghost" className="mr-auto text-rose-600" onClick={() => setDeleteTarget(selected)}><Trash2 className="h-4 w-4" /> Delete</Button>
             )}
             {access.can('performance.write') && (
               <Button variant="secondary" onClick={() => openEdit(selected)}><Pencil className="h-4 w-4" /> Edit</Button>
@@ -516,9 +516,9 @@ export default function Performance() {
           const next = nextStatus(selected.status)
           return (
             <div className="space-y-5">
-              <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 dark:bg-white/[0.03]">
+              <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4">
                 <Avatar name={e ? `${e.firstName} ${e.lastName}` : selected.employeeId} src={e?.photo} size="lg" />
-                <div className="min-w-0 flex-1"><p className="font-semibold text-slate-800 dark:text-slate-100">{e ? `${e.firstName} ${e.lastName}` : selected.employeeId}</p><p className="text-[11px] text-slate-400">{e?.designation} · {e?.department}</p><p className="text-[10px] text-slate-400">Due {fmtDate(selected.dueDate)} · manager {selected.manager}</p></div>
+                <div className="min-w-0 flex-1"><p className="font-semibold text-slate-800">{e ? `${e.firstName} ${e.lastName}` : selected.employeeId}</p><p className="text-[11px] text-slate-400">{e?.designation} · {e?.department}</p><p className="text-[10px] text-slate-400">Due {fmtDate(selected.dueDate)} · manager {selected.manager}</p></div>
                 <StatusBadge status={selected.status} />
               </div>
 
@@ -527,8 +527,8 @@ export default function Performance() {
                 <div className="space-y-2.5">
                   {FLOW.map((s, i) => (
                     <div key={s} className="flex items-center gap-2.5">
-                      <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold ${i < stage ? 'bg-emerald-500 text-white' : i === stage ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400 dark:bg-white/10'}`}>{i < stage ? <Check className="h-3 w-3" /> : i + 1}</span>
-                      <span className={`flex-1 text-[11px] ${i <= stage ? 'font-semibold text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>{s}</span>
+                      <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold ${i < stage ? 'bg-emerald-500 text-white' : i === stage ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400 '}`}>{i < stage ? <Check className="h-3 w-3" /> : i + 1}</span>
+                      <span className={`flex-1 text-[11px] ${i <= stage ? 'font-semibold text-slate-700 ' : 'text-slate-400'}`}>{s}</span>
                       {i === stage && <Badge tone="brand">Current</Badge>}
                       {i < stage && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
                     </div>
@@ -538,10 +538,10 @@ export default function Performance() {
 
               <div className="grid grid-cols-3 gap-2.5">
                 {[{ label: 'Self', value: selected.selfRating, tone: 'brand' }, { label: 'Manager', value: selected.managerRating, tone: 'violet' }, { label: 'HR', value: selected.hrRating, tone: 'amber' }].map((rating) => (
-                  <div key={rating.label} className="rounded-xl border border-slate-100 p-3 text-center dark:border-white/[0.06]">
+                  <div key={rating.label} className="rounded-xl border border-slate-100 p-3 text-center">
                     <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">{rating.label} rating</p>
                     <p className="mt-1 flex items-center justify-center gap-1 text-xl font-bold">{rating.value || '—'} <Star className="h-3.5 w-3.5 text-amber-400" /></p>
-                    <div className="mt-1 flex justify-center gap-0.5">{Array.from({ length: 5 }).map((_, i) => <span key={i} className={`h-1 w-3 rounded-full ${i < rating.value ? 'bg-amber-400' : 'bg-slate-100 dark:bg-white/10'}`} />)}</div>
+                    <div className="mt-1 flex justify-center gap-0.5">{Array.from({ length: 5 }).map((_, i) => <span key={i} className={`h-1 w-3 rounded-full ${i < rating.value ? 'bg-amber-400' : 'bg-slate-100 '}`} />)}</div>
                   </div>
                 ))}
               </div>
@@ -550,32 +550,32 @@ export default function Performance() {
                 <div className="mb-2.5 flex items-center justify-between"><h4 className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Goals & objectives</h4><span className="text-[10px] text-slate-400">Avg. {avgProgress(selected)}% complete</span></div>
                 <div className="space-y-3">
                   {selected.goals.map((g) => (
-                    <div key={g.id} className="rounded-xl border border-slate-100 p-3 dark:border-white/[0.06]">
+                    <div key={g.id} className="rounded-xl border border-slate-100 p-3">
                       <div className="flex items-start gap-2">
-                        <div className="min-w-0 flex-1"><p className="text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">{g.title}</p><p className="text-[10px] text-slate-400">{g.target} · weight {g.weight}%</p></div>
+                        <div className="min-w-0 flex-1"><p className="text-[12.5px] font-semibold text-slate-800">{g.title}</p><p className="text-[10px] text-slate-400">{g.target} · weight {g.weight}%</p></div>
                         <StatusBadge status={g.status} />
                       </div>
                       <div className="mt-2.5 flex items-center gap-2">
                         <ProgressBar value={g.progress} tone={g.status === 'Completed' ? 'green' : g.status === 'At Risk' ? 'red' : 'brand'} className="flex-1" />
                         <span className="tabular w-9 text-right text-[10px] font-semibold">{g.progress}%</span>
-                        <button onClick={() => adjustGoal(selected.id, g.id, -5)} disabled={g.progress <= 0} className="rounded-md border border-slate-200 p-0.5 text-slate-500 transition hover:bg-slate-50 disabled:opacity-30 dark:border-white/10 dark:hover:bg-white/5"><Minus className="h-3 w-3" /></button>
-                        <button onClick={() => adjustGoal(selected.id, g.id, 5)} disabled={g.progress >= 100} className="rounded-md border border-slate-200 p-0.5 text-slate-500 transition hover:bg-slate-50 disabled:opacity-30 dark:border-white/10 dark:hover:bg-white/5"><Plus className="h-3 w-3" /></button>
+                        <button onClick={() => adjustGoal(selected.id, g.id, -5)} disabled={g.progress <= 0} className="rounded-md border border-slate-200 p-0.5 text-slate-500 transition hover:bg-slate-50 disabled:opacity-30"><Minus className="h-3 w-3" /></button>
+                        <button onClick={() => adjustGoal(selected.id, g.id, 5)} disabled={g.progress >= 100} className="rounded-md border border-slate-200 p-0.5 text-slate-500 transition hover:bg-slate-50 disabled:opacity-30"><Plus className="h-3 w-3" /></button>
                       </div>
                     </div>
                   ))}
-                  {!selected.goals.length && <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400 dark:bg-white/[0.03]">No goals have been set for this review.</p>}
+                  {!selected.goals.length && <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400">No goals have been set for this review.</p>}
                 </div>
               </div>
 
               <div className="space-y-3">
-                <div className="rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]"><p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Strengths</p><p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{selected.strengths || 'Not captured yet.'}</p></div>
-                <div className="rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Development areas</p><p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{selected.improvements || 'Not captured yet.'}</p></div>
-                <div className="rounded-xl border border-slate-100 p-3.5 dark:border-white/[0.06]"><p className="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Overall comments</p><p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{selected.comments || 'Not captured yet.'}</p></div>
+                <div className="rounded-xl border border-slate-100 p-3.5"><p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Strengths</p><p className="mt-1 text-xs leading-relaxed text-slate-600">{selected.strengths || 'Not captured yet.'}</p></div>
+                <div className="rounded-xl border border-slate-100 p-3.5"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-600">Development areas</p><p className="mt-1 text-xs leading-relaxed text-slate-600">{selected.improvements || 'Not captured yet.'}</p></div>
+                <div className="rounded-xl border border-slate-100 p-3.5"><p className="text-[10px] font-bold uppercase tracking-wider text-brand-600">Overall comments</p><p className="mt-1 text-xs leading-relaxed text-slate-600">{selected.comments || 'Not captured yet.'}</p></div>
               </div>
 
               {next && (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/60 p-3.5 dark:border-brand-500/20 dark:bg-brand-500/[0.06]">
-                  <div><p className="text-[11px] font-semibold text-brand-700 dark:text-brand-300">Next step · {next}</p><p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">Advance the review when this stage is complete.</p></div>
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/60 p-3.5">
+                  <div><p className="text-[11px] font-semibold text-brand-700">Next step · {next}</p><p className="mt-0.5 text-[10px] text-slate-500">Advance the review when this stage is complete.</p></div>
                   <Button size="sm" onClick={() => setConfirmAdvance(selected)}>Advance</Button>
                 </div>
               )}

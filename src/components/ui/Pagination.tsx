@@ -53,17 +53,17 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <div
       className={clsx(
-        'flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 px-4 py-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-100 dark:border-slate-800 text-xs shadow-[0_2px_12px_rgba(0,0,0,0.02)] transition-all',
+        'flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 px-4 py-3 bg-white/80  backdrop-blur-xl rounded-2xl border border-slate-100  text-xs shadow-[0_2px_12px_rgba(0,0,0,0.02)] transition-all',
         className
       )}
     >
       {/* Left: Entries Info & Rows Per Page */}
-      <div className="flex flex-wrap items-center gap-3 text-slate-500 dark:text-slate-400">
+      <div className="flex flex-wrap items-center gap-3 text-slate-500">
         {showItemCount && (
           <span className="font-medium whitespace-nowrap">
-            Showing <strong className="text-slate-800 dark:text-slate-100 font-semibold">{startItem}</strong> to{' '}
-            <strong className="text-slate-800 dark:text-slate-100 font-semibold">{endItem}</strong> of{' '}
-            <strong className="text-slate-800 dark:text-slate-100 font-semibold">{totalItems}</strong> entries
+            Showing <strong className="text-slate-800 font-semibold">{startItem}</strong> to{' '}
+            <strong className="text-slate-800 font-semibold">{endItem}</strong> of{' '}
+            <strong className="text-slate-800 font-semibold">{totalItems}</strong> entries
           </span>
         )}
 
@@ -73,7 +73,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             <select
               value={itemsPerPage}
               onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
-              className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:border-slate-300 transition-colors"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -90,7 +90,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(1)}
           disabled={currentPage === 1}
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="First Page"
           aria-label="First Page"
         >
@@ -100,7 +100,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="Previous Page"
           aria-label="Previous Page"
         >
@@ -124,8 +124,8 @@ export const Pagination: React.FC<PaginationProps> = ({
                 className={clsx(
                   'min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center',
                   isCurrent
-                    ? 'bg-slate-900 dark:bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-slate-900  text-white shadow-xs'
+                    : 'text-slate-600  hover:bg-slate-100 '
                 )}
               >
                 {p}
@@ -137,7 +137,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages || totalPages === 0}
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="Next Page"
           aria-label="Next Page"
         >
@@ -147,7 +147,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage === totalPages || totalPages === 0}
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="Last Page"
           aria-label="Last Page"
         >

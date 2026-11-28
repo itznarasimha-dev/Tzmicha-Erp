@@ -534,19 +534,19 @@ export default function Recruitment() {
         <div className="text-center py-12">
           <div className="flex flex-col items-center gap-3 animate-pulse">
             <div className="w-12 h-12 rounded-full border-4 border-brand-500 border-t-transparent" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading recruitment data…</p>
+            <p className="text-sm text-slate-500">Loading recruitment data…</p>
           </div>
         </div>
       )}
       {useApi && (jobsQuery.error || candidatesQuery.error) && (
         <div className="text-center py-12">
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto dark:bg-rose-500/10 dark:border-rose-500/20">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-6 py-8 max-w-md mx-auto">
             <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-rose-900 dark:text-rose-300">Unable to load recruitment data</h3>
-            <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{jobsQuery.error || candidatesQuery.error}</p>
+            <h3 className="text-lg font-semibold text-rose-900">Unable to load recruitment data</h3>
+            <p className="mt-2 text-sm text-rose-700">{jobsQuery.error || candidatesQuery.error}</p>
             <button
               onClick={() => { jobsQuery.refetch(); candidatesQuery.refetch() }}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-300"
+              className="mt-4 px-4 py-2 text-sm font-semibold text-rose-600 hover:text-rose-700"
             >
               Retry
             </button>
@@ -590,19 +590,19 @@ export default function Recruitment() {
       </div>
 
       <Card className="mt-4">
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-4 pt-2 dark:border-white/[0.05] lg:flex-row lg:items-end lg:justify-between sm:px-5">
+        <div className="flex flex-col gap-3 border-b border-slate-100 px-4 pt-2 lg:flex-row lg:items-end lg:justify-between sm:px-5">
           <Tabs<'pipeline' | 'jobs'> value={tab} onChange={setTab} items={[{ id: 'pipeline', label: 'Candidate pipeline', count: activeCandidates.length }, { id: 'jobs', label: 'Job openings', count: openJobs.length }]} />
           {tab === 'pipeline' && (
-            <div className="flex rounded-lg bg-slate-100 p-0.5 mb-2 dark:bg-white/[0.05]">
-              <button onClick={() => setView('board')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'board' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}><LayoutGrid className="h-3.5 w-3.5" /> Board</button>
-              <button onClick={() => setView('table')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'table' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}><List className="h-3.5 w-3.5" /> Table</button>
+            <div className="flex rounded-lg bg-slate-100 p-0.5 mb-2">
+              <button onClick={() => setView('board')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'board' ? 'bg-white text-slate-900 shadow-sm  ' : 'text-slate-500 '}`}><LayoutGrid className="h-3.5 w-3.5" /> Board</button>
+              <button onClick={() => setView('table')} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${view === 'table' ? 'bg-white text-slate-900 shadow-sm  ' : 'text-slate-500 '}`}><List className="h-3.5 w-3.5" /> Table</button>
             </div>
           )}
         </div>
 
         {tab === 'pipeline' && (
           <>
-            <div className="flex flex-col gap-2 border-b border-slate-100 p-4 dark:border-white/[0.05] sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-2 border-b border-slate-100 p-4 sm:flex-row sm:items-center">
               <SearchInput value={search} onChange={setSearch} placeholder="Search candidates, roles or sources…" className="w-full sm:max-w-sm" />
               <div className="flex flex-wrap gap-2 sm:ml-auto">
                 <Select value={jobFilter} onChange={(e) => setJobFilter(e.target.value)}><option value="All">All job openings</option>{allJobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</Select>
@@ -631,14 +631,14 @@ export default function Recruitment() {
                           const candidate = allCandidates.find((c) => c.id === id)
                           if (candidate) moveStage(candidate, stage.key)
                         }}
-                        className={`flex min-h-[420px] flex-col rounded-xl border p-2 transition-colors ${dragOver === stage.key ? 'border-brand-400 bg-brand-50/60 dark:bg-brand-500/10' : 'border-slate-100 bg-slate-50/60 dark:border-white/[0.06] dark:bg-white/[0.015]'}`}
+                        className={`flex min-h-[420px] flex-col rounded-xl border p-2 transition-colors ${dragOver === stage.key ? 'border-brand-400 bg-brand-50/60 ' : 'border-slate-100 bg-slate-50/60  '}`}
                       >
                         <div className="mb-2 flex items-center justify-between px-1.5 py-1">
                           <div className="flex items-center gap-2">
                             <span className="h-2 w-2 rounded-full" style={{ background: stage.color }} />
-                            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600 dark:text-slate-300">{stage.label}</span>
+                            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">{stage.label}</span>
                           </div>
-                          <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-500 shadow-sm dark:bg-white/10 dark:text-slate-300">{cards.length}</span>
+                          <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-500 shadow-sm">{cards.length}</span>
                         </div>
                         <div className="space-y-2">
                           {cards.map((c) => {
@@ -649,43 +649,43 @@ export default function Recruitment() {
                                 draggable={access.can('recruitment.write')}
                                 onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move' }}
                                 onClick={() => setSelectedId(c.id)}
-                                className="group cursor-grab rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md active:cursor-grabbing dark:border-white/[0.08] dark:bg-ink-900 dark:hover:border-brand-500/40"
+                                className="group cursor-grab rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md active:cursor-grabbing"
                               >
                                 <div className="flex items-start gap-2.5">
                                   <Avatar name={c.name} size="sm" />
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[12px] font-semibold text-slate-800 dark:text-slate-100">{c.name}</p>
+                                    <p className="truncate text-[12px] font-semibold text-slate-800">{c.name}</p>
                                     <p className="truncate text-[10px] text-slate-400">{job?.title}</p>
                                   </div>
-                                  {c.rating > 0 && <span className="flex shrink-0 items-center gap-0.5 rounded bg-amber-50 px-1 py-0.5 text-[9px] font-bold text-amber-600 dark:bg-amber-500/10 dark:text-amber-400"><Star className="h-2.5 w-2.5 fill-current" /> {c.rating}</span>}
+                                  {c.rating > 0 && <span className="flex shrink-0 items-center gap-0.5 rounded bg-amber-50 px-1 py-0.5 text-[9px] font-bold text-amber-600"><Star className="h-2.5 w-2.5 fill-current" /> {c.rating}</span>}
                                 </div>
                                 <div className="mt-2.5 flex items-center justify-between text-[9.5px] text-slate-400">
                                   <span className="flex items-center gap-1"><span className="h-1 w-1 rounded-full bg-slate-300" />{c.source}</span>
                                   <span>{c.experience} yrs exp</span>
                                 </div>
                                 {stage.key === 'Interview' && c.interview && (
-                                  <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-violet-50 px-2 py-1.5 text-[9.5px] font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                                  <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-violet-50 px-2 py-1.5 text-[9.5px] font-medium text-violet-700">
                                     <CalendarClock className="h-3 w-3" /> {fmtDateShort(c.interview.date)} · {c.interview.time}
                                   </div>
                                 )}
                                 {stage.key === 'Offer' && (
-                                  <div className="mt-2 flex items-center justify-between rounded-lg bg-amber-50 px-2 py-1.5 text-[9.5px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                                  <div className="mt-2 flex items-center justify-between rounded-lg bg-amber-50 px-2 py-1.5 text-[9.5px] font-medium text-amber-700">
                                     <span>{fmtMoney(c.offerSalary || c.expectedSalary, true)}</span><span>{c.offerStatus || 'Draft'}</span>
                                   </div>
                                 )}
                                 {stage.key === 'Hired' && (
-                                  <div className={`mt-2 flex items-center gap-1 rounded-lg px-2 py-1.5 text-[9.5px] font-semibold ${c.convertedEmployeeId ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400'}`}>
+                                  <div className={`mt-2 flex items-center gap-1 rounded-lg px-2 py-1.5 text-[9.5px] font-semibold ${c.convertedEmployeeId ? 'bg-emerald-50 text-emerald-700  ' : 'bg-slate-100 text-slate-500  '}`}>
                                     {c.convertedEmployeeId ? <><Check className="h-3 w-3" /> {c.convertedEmployeeId}</> : 'Awaiting conversion'}
                                   </div>
                                 )}
-                                <div className="mt-2 flex items-center justify-between border-t border-slate-50 pt-1.5 dark:border-white/[0.04]">
+                                <div className="mt-2 flex items-center justify-between border-t border-slate-50 pt-1.5">
                                   <span className="text-[9px] text-slate-400">Applied {relativeTime(c.appliedOn)}</span>
                                   <ChevronRight className="h-3 w-3 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500" />
                                 </div>
                               </div>
                             )
                           })}
-                          {cards.length === 0 && <div className="rounded-xl border border-dashed border-slate-200 px-3 py-7 text-center text-[10px] text-slate-400 dark:border-white/10">Drop candidates here</div>}
+                          {cards.length === 0 && <div className="rounded-xl border border-dashed border-slate-200 px-3 py-7 text-center text-[10px] text-slate-400">Drop candidates here</div>}
                         </div>
                       </div>
                     )
@@ -697,18 +697,18 @@ export default function Recruitment() {
               <>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1050px]">
-                    <thead className="bg-slate-50/80 dark:bg-white/[0.025]"><tr><th className="table-head">Candidate</th><th className="table-head">Applied for</th><th className="table-head">Stage</th><th className="table-head">Experience</th><th className="table-head">Source</th><th className="table-head">Rating</th><th className="table-head">Applied</th><th className="table-head text-right">Actions</th></tr></thead>
+                    <thead className="bg-slate-50/80"><tr><th className="table-head">Candidate</th><th className="table-head">Applied for</th><th className="table-head">Stage</th><th className="table-head">Experience</th><th className="table-head">Source</th><th className="table-head">Rating</th><th className="table-head">Applied</th><th className="table-head text-right">Actions</th></tr></thead>
                     <tbody>
                       {tableRows.map((c) => {
                         const job = jobMap.get(c.jobId)
                         return (
                           <tr key={c.id} className="table-row cursor-pointer" onClick={() => setSelectedId(c.id)}>
-                            <td className="table-cell"><div className="flex items-center gap-2.5"><Avatar name={c.name} size="sm" /><div><p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">{c.name}</p><p className="text-[10px] text-slate-400">{c.email}</p></div></div></td>
+                            <td className="table-cell"><div className="flex items-center gap-2.5"><Avatar name={c.name} size="sm" /><div><p className="text-[13px] font-semibold text-slate-800">{c.name}</p><p className="text-[10px] text-slate-400">{c.email}</p></div></div></td>
                             <td className="table-cell"><p className="max-w-[180px] truncate">{job?.title}</p><p className="text-[10px] text-slate-400">{job?.department}</p></td>
                             <td className="table-cell"><Badge tone={stageTone(c.stage)} dot>{c.stage}</Badge></td>
                             <td className="table-cell tabular">{c.experience} yrs</td>
                             <td className="table-cell">{c.source}</td>
-                            <td className="table-cell"><span className="flex items-center gap-0.5">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-3 w-3 ${i < c.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200 dark:text-slate-600'}`} />)}</span></td>
+                            <td className="table-cell"><span className="flex items-center gap-0.5">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-3 w-3 ${i < c.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200 '}`} />)}</span></td>
                             <td className="table-cell">{fmtDate(c.appliedOn)}</td>
                             <td className="table-cell text-right"><Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setSelectedId(c.id) }}>View <ArrowUpRight className="h-3 w-3" /></Button></td>
                           </tr>
@@ -727,7 +727,7 @@ export default function Recruitment() {
         {tab === 'jobs' && (
           <div className="p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400">Manage vacancy details, hiring owners and application deadlines.</p>
+              <p className="text-xs text-slate-500">Manage vacancy details, hiring owners and application deadlines.</p>
               <Button size="sm" onClick={() => openJobModal()}><Plus className="h-3.5 w-3.5" /> New job opening</Button>
             </div>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -735,29 +735,29 @@ export default function Recruitment() {
                 const applicants = allCandidates.filter((c) => c.jobId === job.id)
                 const active = applicants.filter((c) => c.stage !== 'Rejected' && c.stage !== 'Hired')
                 return (
-                  <div key={job.id} className="group flex flex-col rounded-xl border border-slate-200 p-4 transition hover:border-brand-300 hover:shadow-md dark:border-white/[0.07] dark:hover:border-brand-500/40">
+                  <div key={job.id} className="group flex flex-col rounded-xl border border-slate-200 p-4 transition hover:border-brand-300 hover:shadow-md">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{job.title}</p>
+                        <p className="truncate text-sm font-semibold text-slate-800">{job.title}</p>
                         <p className="mt-0.5 text-[11px] text-slate-400">{job.id} · {job.department}</p>
                       </div>
                       <Badge tone={job.status === 'Open' ? 'green' : job.status === 'On Hold' ? 'amber' : 'slate'} dot>{job.status}</Badge>
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-slate-500">
                       <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {job.location}</span>
                       <span className="flex items-center gap-1"><BriefcaseBusiness className="h-3 w-3" /> {job.employmentType}</span>
                       <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {job.openings} opening{job.openings > 1 ? 's' : ''}</span>
                     </div>
-                    <p className="mt-2.5 line-clamp-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">{job.description}</p>
-                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2.5 text-[10px] dark:bg-white/[0.03]">
-                      <div><p className="text-slate-400">Applicants</p><p className="mt-0.5 text-base font-bold text-slate-800 dark:text-slate-100">{applicants.length}</p></div>
-                      <div><p className="text-slate-400">Active pipeline</p><p className="mt-0.5 text-base font-bold text-slate-800 dark:text-slate-100">{active.length}</p></div>
+                    <p className="mt-2.5 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{job.description}</p>
+                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2.5 text-[10px]">
+                      <div><p className="text-slate-400">Applicants</p><p className="mt-0.5 text-base font-bold text-slate-800">{applicants.length}</p></div>
+                      <div><p className="text-slate-400">Active pipeline</p><p className="mt-0.5 text-base font-bold text-slate-800">{active.length}</p></div>
                     </div>
                     <div className="mt-3 flex items-center gap-2 text-[10px] text-slate-400">
                       <span>Posted {fmtDateShort(job.posted)}</span><span>·</span><span>Closes {fmtDateShort(job.deadline)}</span>
                     </div>
-                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-white/[0.06]">
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-[8px] font-bold text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">{job.hiringManager.split(' ').map((n) => n[0]).join('')}</span>{job.hiringManager}</div>
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-[8px] font-bold text-brand-700">{job.hiringManager.split(' ').map((n) => n[0]).join('')}</span>{job.hiringManager}</div>
                       <div className="flex gap-1">
                         <Button variant="ghost" size="sm" onClick={() => openJobModal(job)}>Edit</Button>
                         <Button variant="subtle" size="sm" onClick={() => { setJobFilter(job.id); setTab('pipeline'); setView('board') }}>Pipeline <ArrowUpRight className="h-3 w-3" /></Button>
@@ -811,13 +811,13 @@ export default function Recruitment() {
                 <Avatar name={selected.name} size="xl" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-semibold">{selected.name}</h3><Badge tone={stageTone(selected.stage)} dot>{selected.stage}</Badge></div>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{job?.title} · {job?.department}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{job?.title} · {job?.department}</p>
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400">
                     <span className="flex items-center gap-1"><Mail className="h-3 w-3" /> {selected.email}</span>
                     <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {selected.phone}</span>
                   </div>
                   <div className="mt-2 flex items-center gap-1">
-                    {Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-3.5 w-3.5 ${i < selected.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200 dark:text-slate-600'}`} />)}
+                    {Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-3.5 w-3.5 ${i < selected.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200 '}`} />)}
                     <span className="ml-1 text-[11px] text-slate-400">{selected.rating}/5 rating</span>
                   </div>
                 </div>
@@ -828,45 +828,45 @@ export default function Recruitment() {
                   const done = selected.stage !== 'Rejected' && i <= stageIndex
                   return (
                     <div key={s.key} className="flex flex-1 items-center gap-1">
-                      <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${done ? 'text-white' : 'bg-slate-100 text-slate-400 dark:bg-white/10'}`} style={done ? { background: s.color } : undefined}>{done ? <Check className="h-3 w-3" /> : i + 1}</div>
-                      {i < STAGES.length - 1 && <div className={`h-0.5 flex-1 rounded ${i < stageIndex && selected.stage !== 'Rejected' ? 'bg-brand-400' : 'bg-slate-100 dark:bg-white/10'}`} />}
+                      <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${done ? 'text-white' : 'bg-slate-100 text-slate-400 '}`} style={done ? { background: s.color } : undefined}>{done ? <Check className="h-3 w-3" /> : i + 1}</div>
+                      {i < STAGES.length - 1 && <div className={`h-0.5 flex-1 rounded ${i < stageIndex && selected.stage !== 'Rejected' ? 'bg-brand-400' : 'bg-slate-100 '}`} />}
                     </div>
                   )
                 })}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3.5 dark:bg-white/[0.03]">
+              <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3.5">
                 {[['Experience', `${selected.experience} years`], ['Current company', selected.currentCompany || '—'], ['Expected salary', fmtMoney(selected.expectedSalary)], ['Source', selected.source]].map(([label, value]) => (
-                  <div key={label}><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-0.5 text-xs font-medium text-slate-700 dark:text-slate-200">{value}</p></div>
+                  <div key={label}><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-0.5 text-xs font-medium text-slate-700">{value}</p></div>
                 ))}
               </div>
 
-              <button onClick={() => setResumeOpen(true)} className="flex w-full items-center gap-3 rounded-xl border border-slate-100 p-3 text-left transition hover:border-brand-200 dark:border-white/[0.06] dark:hover:border-brand-500/30">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-500 dark:bg-rose-500/10"><FileText className="h-4 w-4" /></span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-slate-700 dark:text-slate-200">{selected.resumeName}</span><span className="block text-[10px] text-slate-400">Resume · demo attachment</span></span>
+              <button onClick={() => setResumeOpen(true)} className="flex w-full items-center gap-3 rounded-xl border border-slate-100 p-3 text-left transition hover:border-brand-200">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-500"><FileText className="h-4 w-4" /></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-slate-700">{selected.resumeName}</span><span className="block text-[10px] text-slate-400">Resume · demo attachment</span></span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
               </button>
 
-              <div className="rounded-xl border border-slate-100 p-4 dark:border-white/[0.06]">
+              <div className="rounded-xl border border-slate-100 p-4">
                 <div className="flex items-center justify-between">
                   <h4 className="flex items-center gap-1.5 text-xs font-semibold"><Video className="h-3.5 w-3.5 text-violet-500" /> Interview</h4>
-                  <button onClick={openSchedule} className="text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">{selected.interview ? 'Edit' : 'Schedule'}</button>
+                  <button onClick={openSchedule} className="text-[11px] font-semibold text-brand-600 hover:underline">{selected.interview ? 'Edit' : 'Schedule'}</button>
                 </div>
                 {selected.interview ? (
                   <div className="mt-3">
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                       <Badge tone="violet">{selected.interview.round}</Badge>
-                      <span className="font-medium text-slate-700 dark:text-slate-200">{fmtDate(selected.interview.date)} · {selected.interview.time}</span>
+                      <span className="font-medium text-slate-700">{fmtDate(selected.interview.date)} · {selected.interview.time}</span>
                       <span className="text-slate-400">· {selected.interview.mode} · {selected.interview.interviewer}</span>
                     </div>
                     {selected.interview.feedback ? (
-                      <div className="mt-2.5 rounded-lg bg-slate-50 p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
-                        <div className="mb-1 flex items-center gap-1">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-2.5 w-2.5 ${i < (selected.interview?.rating || 0) ? 'fill-amber-400 text-amber-400' : 'text-slate-200 dark:text-slate-600'}`} />)}</div>
+                      <div className="mt-2.5 rounded-lg bg-slate-50 p-2.5 text-[11px] leading-relaxed text-slate-600">
+                        <div className="mb-1 flex items-center gap-1">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-2.5 w-2.5 ${i < (selected.interview?.rating || 0) ? 'fill-amber-400 text-amber-400' : 'text-slate-200 '}`} />)}</div>
                         {selected.interview.feedback}
                       </div>
                     ) : <p className="mt-2 text-[11px] text-slate-400">No feedback recorded yet.</p>}
                     {access.can('recruitment.write') ? (
-                      <button onClick={() => { setFeedback({ rating: selected.interview?.rating || 4, feedback: selected.interview?.feedback || '' }); setFeedbackOpen(true) }} className="mt-2 text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">{selected.interview.feedback ? 'Update feedback' : 'Add interview feedback'}</button>
+                      <button onClick={() => { setFeedback({ rating: selected.interview?.rating || 4, feedback: selected.interview?.feedback || '' }); setFeedbackOpen(true) }} className="mt-2 text-[11px] font-semibold text-brand-600 hover:underline">{selected.interview.feedback ? 'Update feedback' : 'Add interview feedback'}</button>
                     ) : (
                       <p className="mt-2 text-[11px] text-slate-400" title={describeMissingPermission('recruitment.write')}>Feedback requires recruitment write permission.</p>
                     )}
@@ -875,7 +875,7 @@ export default function Recruitment() {
               </div>
 
               {(selected.stage === 'Offer' || selected.stage === 'Hired' || selected.offerSalary) && (
-                <div className="rounded-xl border border-amber-200/70 bg-amber-50/40 p-4 dark:border-amber-500/20 dark:bg-amber-500/[0.04]">
+                <div className="rounded-xl border border-amber-200/70 bg-amber-50/40 p-4">
                   <div className="flex items-center justify-between">
                     <h4 className="flex items-center gap-1.5 text-xs font-semibold"><CircleDollarSign className="h-3.5 w-3.5 text-amber-500" /> Offer</h4>
                     {selected.offerStatus && <Badge tone={selected.offerStatus === 'Accepted' ? 'green' : selected.offerStatus === 'Declined' ? 'red' : 'amber'}>{selected.offerStatus}</Badge>}
@@ -897,11 +897,11 @@ export default function Recruitment() {
               )}
 
               {selected.stage === 'Rejected' && selected.rejectionReason && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5 text-xs text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/[0.06] dark:text-rose-300"><p className="font-semibold">Rejection reason</p><p className="mt-1 leading-relaxed">{selected.rejectionReason}</p></div>
+                <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5 text-xs text-rose-700"><p className="font-semibold">Rejection reason</p><p className="mt-1 leading-relaxed">{selected.rejectionReason}</p></div>
               )}
 
               <div>
-                <div className="mb-1.5 flex items-center justify-between"><label className="text-[12px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">Notes</label>{access.can('recruitment.write') && <button onClick={saveNotes} className="text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">Save notes</button>}</div>
+                <div className="mb-1.5 flex items-center justify-between"><label className="text-[12px] font-semibold uppercase tracking-[0.06em] text-slate-500">Notes</label>{access.can('recruitment.write') && <button onClick={saveNotes} className="text-[11px] font-semibold text-brand-600 hover:underline">Save notes</button>}</div>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Interview notes, salary discussion, references…" disabled={!access.can('recruitment.write')} />
               </div>
 
@@ -909,7 +909,7 @@ export default function Recruitment() {
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Move to another stage</p>
                 <div className="flex flex-wrap gap-1.5">
                   {[...STAGES.map((s) => s.key), 'Rejected' as const].map((stage) => (
-                    <button key={stage} disabled={selected.stage === stage} onClick={() => { if (stage === 'Rejected') setRejectOpen(true); else moveStage(selected, stage) }} className={`rounded-lg px-2.5 py-1.5 text-[10.5px] font-semibold transition disabled:cursor-default ${selected.stage === stage ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/[0.05] dark:text-slate-400 dark:hover:bg-white/10'}`}>{stage}</button>
+                    <button key={stage} disabled={selected.stage === stage} onClick={() => { if (stage === 'Rejected') setRejectOpen(true); else moveStage(selected, stage) }} className={`rounded-lg px-2.5 py-1.5 text-[10.5px] font-semibold transition disabled:cursor-default ${selected.stage === stage ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200   '}`}>{stage}</button>
                   ))}
                 </div>
               </div>
@@ -919,11 +919,11 @@ export default function Recruitment() {
       </Drawer>
 
       <Modal open={resumeOpen} onClose={() => setResumeOpen(false)} title={selected?.resumeName || 'Resume'} description="Demo attachment — no real file is stored." size="md" footer={<><Button variant="secondary" onClick={() => setResumeOpen(false)}>Close</Button><Button onClick={downloadCandidateResume}><Download className="h-4 w-4" /> Download placeholder</Button></>}>
-        <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center dark:border-white/10 dark:bg-white/[0.02]">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 dark:bg-rose-500/10"><FileText className="h-6 w-6" /></div>
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{selected?.name}</p>
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center">
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500"><FileText className="h-6 w-6" /></div>
+          <p className="text-sm font-semibold text-slate-800">{selected?.name}</p>
           <p className="mt-1 text-xs text-slate-400">{selected?.experience} years experience · {selected?.currentCompany}</p>
-          <p className="mt-3 max-w-sm text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">Resume previews are simulated for the demo. Uploaded candidate files would be rendered here in a production integration.</p>
+          <p className="mt-3 max-w-sm text-[11px] leading-relaxed text-slate-500">Resume previews are simulated for the demo. Uploaded candidate files would be rendered here in a production integration.</p>
         </div>
       </Modal>
 
@@ -974,9 +974,9 @@ export default function Recruitment() {
           <Field label="Overall rating">
             <div className="flex gap-1.5">
               {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} onClick={() => setFeedback({ ...feedback, rating: n })} className="rounded-lg p-1"><Star className={`h-7 w-7 transition ${n <= feedback.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200 hover:text-amber-200 dark:text-slate-600'}`} /></button>
+                <button key={n} onClick={() => setFeedback({ ...feedback, rating: n })} className="rounded-lg p-1"><Star className={`h-7 w-7 transition ${n <= feedback.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200 hover:text-amber-200 '}`} /></button>
               ))}
-              <span className="ml-2 self-center text-sm font-semibold text-slate-600 dark:text-slate-300">{feedback.rating}.0 / 5</span>
+              <span className="ml-2 self-center text-sm font-semibold text-slate-600">{feedback.rating}.0 / 5</span>
             </div>
           </Field>
           <Field label="Feedback notes"><Textarea value={feedback.feedback} onChange={(e) => setFeedback({ ...feedback, feedback: e.target.value })} placeholder="Technical depth, communication, collaboration, areas of concern…" /></Field>
